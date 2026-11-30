@@ -529,14 +529,24 @@ describe('pack models', () => {
     expect(item).toBeDefined();
     expect(item.variantOf).toBeUndefined();
     expect(item.wallSnap).toBe(true);
-    expect(assetModels(item).map((m) => m.id)).toEqual(['styled', 'empty']);
+    expect(assetModels(item).map((m) => m.id)).toEqual(['styled', 'white-drawers', 'white-drawers-styled', 'empty']);
 
     const sz = item.defaultSize;
     const styledParts = withModel(item, 'styled').build(sz);
+    const drawerParts = withModel(item, 'white-drawers').build(sz);
+    const drawerStyledParts = withModel(item, 'white-drawers-styled').build(sz);
     const emptyParts = withModel(item, 'empty').build(sz);
 
     // Empty has only the structural oak & back-panel joinery (zero decor slots).
     expect(emptyParts.every((p) => p.slot === 'oak' || p.slot === 'back')).toBe(true);
+
+    // White-drawers adds under-table white drawer fronts and brass knobs below the 0.81 m tabletop.
+    const drawerFronts = drawerParts.filter((p) => p.slot === 'front');
+    expect(drawerFronts.length).toBeGreaterThanOrEqual(2);
+    expect(drawerFronts.every((p) => worldBounds(p).max[1] < 0.81)).toBe(true);
+    expect(drawerParts.some((p) => p.slot === 'knob')).toBe(true);
+    expect(drawerStyledParts.some((p) => p.slot === 'front')).toBe(true);
+    expect(drawerStyledParts.some((p) => p.slot === 'glass')).toBe(true);
 
     // Full-width oak slab legs touch the floor at BOTH ends: curved waterfall at +d/2 and straight square-cornered leg flush with -d/2 under the hutch.
     const floorLegs = emptyParts
@@ -1119,6 +1129,29 @@ describe('pack models', () => {
     const cys = circleParts.flatMap((p) => [worldBounds(p).min[1], worldBounds(p).max[1]]);
     expect(Math.max(...cxs) - Math.min(...cxs)).toBeCloseTo(0.9, 3);
     expect(Math.max(...cys) - Math.min(...cys)).toBeCloseTo(0.9, 3);
+  });
+
+  it('builds arch-shoe-cabinet:arch-groove-shoe-cabinet with right-coat-niche and right-coat-niche-empty models', () => {
+    const cab = ASSETS_BY_ID['arch-shoe-cabinet:arch-groove-shoe-cabinet'];
+    expect(cab).toBeDefined();
+    expect(assetModels(cab).map((m) => m.id)).toEqual(['standard', 'right-coat-niche', 'right-coat-niche-empty']);
+    const sz = { w: 1.3, d: 0.38, h: 2.4 };
+    const coatModel = withModel(cab, 'right-coat-niche');
+    const emptyCoatModel = withModel(cab, 'right-coat-niche-empty');
+    const coatParts = coatModel.build(sz);
+    const emptyCoatParts = emptyCoatModel.build(sz);
+
+    // Hanging coats/garments exist in right-coat-niche and are omitted in right-coat-niche-empty.
+    expect(coatParts.some((p) => p.slot === 'coat')).toBe(true);
+    expect(coatParts.some((p) => p.slot === 'scarf')).toBe(true);
+    expect(emptyCoatParts.some((p) => p.slot === 'coat' || p.slot === 'scarf')).toBe(false);
+
+    // Two LED strips (one in the left middle oak niche, one in the right tall coat niche).
+    expect(coatParts.filter((p) => p.slot === 'light')).toHaveLength(2);
+    // Shoes sit in both the left and right bottom shoe bays.
+    const shoeSoles = coatParts.filter((p) => p.slot === 'knob' && worldBounds(p).max[1] < 0.05);
+    expect(shoeSoles.some((p) => worldBounds(p).min[0] < 0)).toBe(true);
+    expect(shoeSoles.some((p) => worldBounds(p).max[0] > 0.3)).toBe(true);
   });
 });
 

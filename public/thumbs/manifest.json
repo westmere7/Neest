@@ -105,6 +105,14 @@
    "file": "arch-shoe-cabinet_arch-groove-shoe-cabinet.webp",
    "fp": "567cfef55bad892f"
   },
+  "arch-shoe-cabinet:arch-groove-shoe-cabinet@model:right-coat-niche": {
+   "file": "arch-shoe-cabinet_arch-groove-shoe-cabinet_model_right-coat-niche.webp",
+   "fp": "265bae7d00f3ecee"
+  },
+  "arch-shoe-cabinet:arch-groove-shoe-cabinet@model:right-coat-niche-empty": {
+   "file": "arch-shoe-cabinet_arch-groove-shoe-cabinet_model_right-coat-niche-empty.webp",
+   "fp": "d499e9c6cdd17ae0"
+  },
   "armchair": {
    "file": "armchair.webp",
    "fp": "47582cdf3f2e6ad0"
@@ -5788,6 +5796,14 @@
   "wardrobe-study:waterfall-bar-shelf-table@model:styled": {
    "file": "wardrobe-study_waterfall-bar-shelf-table_model_styled.webp",
    "fp": "1419c7e4e3fa6f5f"
+  },
+  "wardrobe-study:waterfall-bar-shelf-table@model:white-drawers": {
+   "file": "wardrobe-study_waterfall-bar-shelf-table_model_white-drawers.webp",
+   "fp": "85b195bad44b3e1f"
+  },
+  "wardrobe-study:waterfall-bar-shelf-table@model:white-drawers-styled": {
+   "file": "wardrobe-study_waterfall-bar-shelf-table_model_white-drawers-styled.webp",
+   "fp": "628ba82903505def"
   },
   "wardrobes-fullheight:acrylic-gloss-wardrobe-open-shelves-vn": {
    "file": "wardrobes-fullheight_acrylic-gloss-wardrobe-open-shelves-vn.webp",

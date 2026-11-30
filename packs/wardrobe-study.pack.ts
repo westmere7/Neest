@@ -991,6 +991,11 @@ function waterfallHutchPlan(size: Size3, params?: ParamValues): PlanStroke[] {
   ];
 }
 
+const HUTCH_DRAWER_SLOTS = [
+  matSlot('front', 'Drawer fronts', 'laminate-white-matte'),
+  matSlot('knob', 'Drawer knobs', 'metal-brass'),
+];
+
 const HUTCH_DECOR_SLOTS = [
   matSlot('glass', 'Dry-goods glass jars', 'glass-clear'),
   matSlot('lid', 'Acacia lids & tray', 'wood-acacia'),
@@ -1002,6 +1007,76 @@ const HUTCH_DECOR_SLOTS = [
   matSlot('wicker', 'Woven pantry basket', 'wicker-fine'),
   matSlot('accent', 'Tabletop fruit', 'terracotta-pot'),
 ];
+
+function sideKnob(slot: string, xFace: number, dir: 1 | -1, y: number, z: number, r = 0.011): Part[] {
+  const xNeck = xFace + dir * (r * 0.65);
+  const xCap = xFace + dir * (r * 1.35);
+  return [
+    rod(slot, [xFace - dir * 0.002, y, z], [xNeck, y, z], r * 0.44, { segments: 12, plan: false }),
+    rod(slot, [xNeck, y, z], [xCap, y, z], r, { segments: 16, plan: false }),
+  ];
+}
+
+function buildWaterfallHutchDrawers(size: Size3, params?: ParamValues): Part[] {
+  const { w, d, tableH, topT, R } = hutchTableGeo(size, params);
+  const x0 = -w / 2;
+  const x1 = w / 2;
+  const z0 = -d / 2;
+  const z1 = d / 2;
+
+  const apronDrop = clamp(tableH * 0.19, 0.095, 0.15);
+  const yBot = tableH - apronDrop;
+  const yTop = tableH - topT;
+  const doorT = 0.018;
+  const frameT = 0.012;
+
+  const yDoorBot = yBot + frameT + 0.003;
+  const yDoorTop = yTop - 0.004;
+  const dyBend = Math.max(0, yDoorTop - (tableH - R));
+  const rIn = R - topT;
+  const zBendInner = dyBend < rIn ? z1 - R + Math.sqrt(rIn * rIn - dyBend * dyBend) : z1 - topT;
+  const zStart = z0 + topT;
+  const frontCheekInner = Math.min(z1 - topT - frameT, zBendInner - 0.006);
+
+  const xFrontFaceP = x1 - 0.026;
+  const xCarcassP = xFrontFaceP - doorT;
+  const xSurroundP = xFrontFaceP + 0.003;
+  const xFrontFaceN = x0 + 0.026;
+  const xCarcassN = xFrontFaceN + doorT;
+  const xSurroundN = xFrontFaceN - 0.003;
+
+  const parts: Part[] = [
+    // Oak under-table drawer box carcass + perimeter surround cheeks & bottom lip framing the inset white drawers.
+    sp('oak', [xCarcassN, xCarcassP], [yBot, yTop + 0.004], [zStart - 0.002, z1 - topT + 0.004]),
+    sp('oak', [xSurroundN, xSurroundP], [yBot, yBot + frameT], [zStart - 0.002, z1 - topT + 0.004]),
+    sp('oak', [xSurroundN, xSurroundP], [yBot + frameT, yTop + 0.004], [zStart - 0.002, zStart + frameT]),
+    sp('oak', [xSurroundN, xSurroundP], [yBot + frameT, yDoorTop + 0.002], [frontCheekInner, z1 - topT + 0.004]),
+  ];
+
+  const dz0 = zStart + frameT + 0.003;
+  const dz1 = frontCheekInner - 0.003;
+  const clearZ = Math.max(0.12, dz1 - dz0);
+  const nD = clearZ < 0.55 ? 1 : clearZ < 1.38 ? 2 : 3;
+  const gap = 0.004;
+  const cellZ = (clearZ - gap * (nD - 1)) / nD;
+  const doorH = yDoorTop - yDoorBot;
+  const frontBevel = Math.min(0.003, doorH * 0.2, (doorT - 0.002) * 0.3);
+  const kr = clamp(apronDrop * 0.08, 0.0085, 0.012);
+  const ky = (yDoorBot + yDoorTop) / 2;
+
+  for (const i of range(nD)) {
+    const a = dz0 + i * (cellZ + gap);
+    const kz = a + cellZ / 2;
+    parts.push(
+      sp('front', [xCarcassP + 0.002, xFrontFaceP], [yDoorBot, yDoorTop], [a, a + cellZ], frontBevel),
+      ...sideKnob('knob', xFrontFaceP, 1, ky, kz, kr),
+      sp('front', [xFrontFaceN, xCarcassN - 0.002], [yDoorBot, yDoorTop], [a, a + cellZ], frontBevel),
+      ...sideKnob('knob', xFrontFaceN, -1, ky, kz, kr),
+    );
+  }
+
+  return parts;
+}
 
 function dryGoodsJar(
   cx: number,
@@ -1232,6 +1307,18 @@ const waterfallBarHutchTable = defineItem({
       name: 'With dry goods & decor',
       slots: HUTCH_DECOR_SLOTS,
       props: buildWaterfallHutchProps,
+    },
+    {
+      id: 'white-drawers',
+      name: 'With white under-table drawers',
+      slots: HUTCH_DRAWER_SLOTS,
+      props: buildWaterfallHutchDrawers,
+    },
+    {
+      id: 'white-drawers-styled',
+      name: 'With white drawers & dry goods',
+      slots: [...HUTCH_DRAWER_SLOTS, ...HUTCH_DECOR_SLOTS],
+      props: (s, p) => [...buildWaterfallHutchDrawers(s, p), ...buildWaterfallHutchProps(s, p)],
     },
     {
       id: 'empty',

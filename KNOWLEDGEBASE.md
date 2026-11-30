@@ -2995,3 +2995,15 @@ Known limitations (also in README):
      light-oak wood (`wood-oak-light`) as the default frame and door leaf finish (`addOpening` in
      `src/domain/commands/entities.ts`, `OpeningToolFinish` in `src/features/editor/OpeningFinishes.tsx`, and `Inspector.tsx`) and a
      matte-black lever handle and keyhole escutcheon, plus unit tests in `src/features/scene-3d/openings.test.ts` (done).
+268. "Curved-waterfall bar table with 3-tier shelf hutch — Bàn này tạo 1 variant có ngăn kéo bàn trắng" → added `white-drawers`
+     (**With white under-table drawers**) and `white-drawers-styled` (**With white drawers & dry goods**) models with inset white matte
+     drawer fronts (`front`: `laminate-white-matte`) and brass knobs (`knob`: `metal-brass`) in an oak under-table apron box on
+     `wardrobe-study:waterfall-bar-shelf-table` (`packs/wardrobe-study.pack.ts`), re-rendered thumbnails, and updated tests in
+     `src/packs/packs.test.ts` (done).
+269. "Arch-groove shoe cabinet with oak niche — Tủ này làm thêm 1 variant bên phải có chỗ treo đồ, dưới có 1 ô và khoản hở để nhét giày
+     gép" → added `right-coat-niche` (**With right coat niche, lower cubby & shoe gap**) and `right-coat-niche-empty` (**With right coat
+     niche (hooks only)**) models to `arch-shoe-cabinet:arch-groove-shoe-cabinet` (`packs/arch-shoe-cabinet.pack.ts`), adding a right-hand
+     tall oak-lined LED coat-hanging niche with peg rail, 2 wooden peg hooks and draped hanging garments (`coat` and `scarf` slots), a
+     closed lower arch-groove compartment (`1 ô`) with black knob below the coat niche, a bottom open shoe gap with shoes underneath,
+     and shape-editor handles (`coatBayWidth` and `coatNicheBottom`). Re-rendered thumbnails and added unit tests in
+     `src/packs/packs.test.ts` (done).
