@@ -7,15 +7,22 @@
  */
 import {
   clamp,
+  cushion,
   defineItem,
   definePack,
   knob,
   line,
   matSlot,
+  prism,
   range,
+  rod,
+  rodX,
   span,
   sphere,
+  torus,
+  vcyl,
   type AssetParam,
+  type PackMaterial,
   type ParamValues,
   type Part,
   type PlanStroke,
@@ -51,6 +58,38 @@ function panelXY(slot: string, pts: V2[], z0: number, t: number, plan = false): 
     slot,
     plan,
   };
+}
+
+/** A shape seen from the side: `pts` are [z, y], extruded `t` along +x from x0. */
+function sidePlate(slot: string, pts: V2[], x0: number, t: number): Part {
+  const zs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  return {
+    shape: 'prism',
+    outline: pts.map(([z, y]) => [-(y - cy), z - cz] as V2),
+    height: t,
+    position: [x0, cy, cz],
+    rotation: [0, 0, -Math.PI / 2],
+    slot,
+    plan: false,
+  };
+}
+
+/** Plan outline of a rectangle whose front-right (+x, +z) corner is gently rounded with radius `r`. */
+function roundedCorner(x0: number, x1: number, z0: number, z1: number, r: number, seg = 16): V2[] {
+  const rr = clamp(r, 0.005, Math.min(x1 - x0 - 0.002, z1 - z0 - 0.002));
+  const pts: V2[] = [
+    [x0, z0],
+    [x1, z0],
+  ];
+  for (const i of range(seg + 1)) {
+    const a = (i / seg) * (Math.PI / 2);
+    pts.push([x1 - rr + Math.cos(a) * rr, z1 - rr + Math.sin(a) * rr]);
+  }
+  pts.push([x0, z1]);
+  return dedupe(pts);
 }
 
 /** Points on a circular arc (centre cx, cy) from angle a0 to a1, both ends included. */
@@ -205,25 +244,35 @@ function shoePlan(size: Size3, p?: ParamValues): PlanStroke[] {
  * Layout when the right-hand coat-hanging bay, lower closed compartment and bottom open shoe gap are
  * included alongside the main left shoe cabinet.
  */
-function coatGeo(size: Size3, p?: ParamValues) {
+function coatGeo(size: Size3, p?: ParamValues, openRight = false) {
   const base = geo(size, p);
-  const { h, y0, n, xi0, xi1, lower, upper } = base;
-  const totalInner = Math.max(0.4, xi1 - xi0 - T);
+  const { w, h, zb, zf, y0, n, xi0, xi1, lower, upper } = base;
+  const xRightOut = openRight ? w / 2 : xi1;
+  const totalInner = Math.max(0.4, xRightOut - xi0 - T);
   const coatW = clamp(num(p, 'coatBayWidth', 0.36), Math.min(0.22, totalInner * 0.34), Math.max(0.22, totalInner - 0.24));
-  const xDiv1 = xi1 - coatW;
+  const xDiv1 = xRightOut - coatW;
   const xDiv0 = xDiv1 - T;
   const leftW = Math.max(0.18, xDiv0 - xi0);
   const dw = (leftW - (n + 1) * GAP) / n;
   const doorX = range(n).map((i) => [xi0 + GAP + i * (dw + GAP), xi0 + GAP + i * (dw + GAP) + dw] as V2);
   const yCoatBot = clamp(num(p, 'coatNicheBottom', 0.65), y0 + 0.22, Math.max(y0 + 0.22, h - 0.55));
+  const rawTopBox = openRight ? num(p, 'coatTopBoxHeight', 0.38) : 0;
+  const topBoxH = openRight ? clamp(rawTopBox, 0, Math.max(0, h - yCoatBot - 0.6)) : 0;
+  const hasTopBox = openRight && topBoxH >= 0.14;
+  const yCoatTop = hasTopBox ? h - topBoxH - T : h - T - LINE;
+  const rr = openRight ? clamp(num(p, 'cornerRadius', 0.085), 0.03, Math.min(0.16, coatW * 0.38, (zf - zb) * 0.38)) : 0;
+  const xf = xRightOut - rr;
   const coatLower: V2 = [y0 + T + GAP, yCoatBot - T - GAP];
+  const coatDoorSpan = Math.max(0.1, (openRight ? xf : xi1) - xDiv1 - 2 * GAP);
   const shortest = Math.min(dw, lower[1] - lower[0], upper[1] - upper[0]);
   const inset = clamp(num(p, 'groove', 0.07), 0.02, Math.max(0.02, shortest / 2 - GW - 0.02));
-  const coatShortest = Math.min(coatW - 2 * GAP, coatLower[1] - coatLower[0]);
+  const coatShortest = Math.min(coatDoorSpan, coatLower[1] - coatLower[0]);
   const coatInset = clamp(num(p, 'groove', 0.055), 0.02, Math.max(0.02, coatShortest / 2 - GW - 0.015));
   const finX = xDiv0 - LINE - leftW * 0.2;
   return {
     ...base,
+    openRight,
+    xRightOut,
     coatW,
     xDiv0,
     xDiv1,
@@ -232,50 +281,195 @@ function coatGeo(size: Size3, p?: ParamValues) {
     inset,
     finX,
     yCoatBot,
+    topBoxH,
+    hasTopBox,
+    yCoatTop,
+    rr,
+    xf,
     coatLower,
     coatInset,
   };
 }
 
-const COAT_NICHE_SLOTS = [
-  matSlot('coat', 'Hanging cardigan & coat', 'leather-cognac'),
-  matSlot('scarf', 'Second hanging garment', 'fabric-linen-sage'),
+const PACK_MATERIALS: PackMaterial[] = [
+  { id: 'clothes-black', name: 'Black wool fabric', category: 'fabric', color: '#26272b', roughness: 0.93 },
+  { id: 'clothes-mint', name: 'Mint linen fabric', category: 'fabric', color: '#a8dccb', roughness: 0.94 },
 ];
 
-function buildCoatBayShoeCabinet(size: Size3, p: ParamValues | undefined, withClothes: boolean): Part[] {
-  const g = coatGeo(size, p);
-  const { w, h, zb, zf, y0, nb, nt, xi0, xi1, xDiv0, xDiv1, yCoatBot, coatLower, coatInset } = g;
+const COAT_NICHE_SLOTS = [
+  matSlot('clothesBlack', 'Black hanging coat', 'clothes-black'),
+  matSlot('clothesWhite', 'White hanging shirt', 'fabric-white-cotton'),
+  matSlot('clothesMint', 'Mint hanging jacket', 'clothes-mint'),
+];
+
+/**
+ * One sculpted garment hanging on a wooden coat hanger from a horizontal rail along X (`rodX`).
+ * Shoulders span along Z (`zRail - sh .. zRail + sh`) with sloped shoulders, collar dip, draped torso
+ * silhouette, soft 3D fullness and distinct front/back hanging sleeves.
+ */
+function hangingOutfit(
+  slot: string,
+  gx: number,
+  zRail: number,
+  yRail: number,
+  sh: number,
+  len: number,
+  opts: { thick: number; sleeveFrac: number; hemFlare: number; sleeveTilt?: number },
+): Part[] {
+  const { thick, sleeveFrac, hemFlare, sleeveTilt = 0.008 } = opts;
+  const yApex = yRail - 0.046;
+  const ySh = yApex - clamp(sh * 0.38, 0.032, 0.052);
+  const yCollar = yApex - 0.015;
+  const yHem = yCollar - len;
+  const neck = sh * 0.34;
+  const wArmpit = sh * 0.66;
+  const wWaist = sh * 0.64;
+  const wHem = sh * (hemFlare * 0.84);
+  const yArmpit = ySh - clamp(len * 0.22, 0.09, 0.16);
+  const yWaist = ySh - len * 0.5;
+  const ySleeveBot = ySh - clamp(len * sleeveFrac, 0.14, Math.max(0.16, len * 0.72));
+  const sleeveR = clamp(thick * 0.68, 0.011, 0.017);
+
+  // Tailored torso silhouette with sloped shoulders, V-collar opening, inset armpits, waist taper & gently draped hem.
+  const torsoPts = dedupe([
+    [zRail - neck, yCollar],
+    [zRail - sh * 0.86, ySh],
+    [zRail - wArmpit, yArmpit],
+    [zRail - wWaist, yWaist],
+    [zRail - wHem, yHem + 0.01],
+    [zRail - wHem * 0.35, yHem],
+    [zRail + wHem * 0.35, yHem + 0.006],
+    [zRail + wHem, yHem + 0.01],
+    [zRail + wWaist, yWaist],
+    [zRail + wArmpit, yArmpit],
+    [zRail + sh * 0.86, ySh],
+    [zRail + neck, yCollar],
+    [zRail, yCollar - 0.038],
+  ]);
+
+  const parts: Part[] = [
+    // Metal hook looped over the horizontal rail + stem down to the wooden hanger apex.
+    torus('knob', [gx, yRail + 0.004, zRail], 0.014, 0.0024, { arc: Math.PI * 1.15, rotation: [0, Math.PI / 2, 0], plan: false }),
+    rod('knob', [gx, yRail - 0.01, zRail], [gx, yApex + 0.004, zRail], 0.0025, { plan: false }),
+    // Sloped wooden coat hanger arms clearly visible at the neckline and shoulder tips.
+    rod('wood', [gx, yApex, zRail], [gx, ySh + 0.007, zRail - sh], 0.0055, { plan: false }),
+    rod('wood', [gx, yApex, zRail], [gx, ySh + 0.007, zRail + sh], 0.0055, { plan: false }),
+    // Contoured torso + soft 3D fabric fullness down the chest/back.
+    sidePlate(slot, torsoPts, gx - thick / 2, thick),
+    cushion(slot, [gx - thick * 0.82, gx + thick * 0.82], [yHem + 0.025, ySh - 0.006], [zRail - wWaist * 0.92, zRail + wWaist * 0.92], {
+      softness: 0.58,
+      plan: false,
+    }),
+    // Soft fabric shoulder slopes & folded collar lapels.
+    rod(slot, [gx, yCollar - 0.012, zRail - neck * 0.95], [gx, ySh - 0.005, zRail - sh * 0.92], clamp(thick * 0.65, 0.01, 0.015), { plan: false }),
+    rod(slot, [gx, yCollar - 0.012, zRail + neck * 0.95], [gx, ySh - 0.005, zRail + sh * 0.92], clamp(thick * 0.65, 0.01, 0.015), { plan: false }),
+    // Distinct hanging front (+z) and back (-z) sleeves angled gently away from the torso with tapered cuffs.
+    rod(slot, [gx, ySh - 0.008, zRail + sh * 0.86], [gx + sleeveTilt, ySleeveBot, zRail + sh * 1.02], sleeveR * 0.78, {
+      rTop: sleeveR * 1.1,
+      plan: false,
+    }),
+    rod(slot, [gx, ySh - 0.008, zRail - sh * 0.86], [gx - sleeveTilt, ySleeveBot, zRail - sh * 1.02], sleeveR * 0.78, {
+      rTop: sleeveR * 1.1,
+      plan: false,
+    }),
+  ];
+  return parts;
+}
+
+function buildCoatBayShoeCabinet(size: Size3, p: ParamValues | undefined, opts: { withClothes: boolean; openRight: boolean }): Part[] {
+  const { withClothes, openRight } = opts;
+  const g = coatGeo(size, p, openRight);
+  const { w, h, zb, zf, y0, nb, nt, xi0, xi1, xRightOut, xDiv0, xDiv1, yCoatBot, hasTopBox, yCoatTop, rr, xf, coatLower, coatInset } = g;
   const ySide = g.sides ? 0 : y0;
   const parts: Part[] = [
-    // Outer carcass + central vertical divider separating the left shoe cabinet and the right coat bay.
+    // Left outer side panel + central vertical divider separating the left shoe cabinet and the right coat bay.
     span('body', [-w / 2, xi0], [ySide, h], [zb, zf]),
-    span('body', [xi1, w / 2], [ySide, h], [zb, zf]),
-    span('body', [xi0, xi1], [h - T, h], [zb, zf]),
-    span('body', [xi0, xi1], [y0, y0 + T], [zb, zf]),
-    span('body', [xi0, xi1], [y0 + T, h - T], [zb, zb + BACK], { plan: false }),
     span('body', [xDiv0, xDiv1], [y0 + T, h - T], [zb + BACK, zf]),
     ...(g.sides && y0 > 0.005 ? [span('body', [xDiv0, xDiv1], [0, y0], [zb, zf])] : []),
+  ];
 
-    // Left bay oak middle niche: floor, top, back and side linings + LED strip.
+  if (!openRight) {
+    // Closed right side panel + full-width top, bottom and back panels.
+    parts.push(
+      span('body', [xi1, w / 2], [ySide, h], [zb, zf]),
+      span('body', [xi0, xi1], [h - T, h], [zb, zf]),
+      span('body', [xi0, xi1], [y0, y0 + T], [zb, zf]),
+      span('body', [xi0, xi1], [y0 + T, h - T], [zb, zb + BACK], { plan: false }),
+    );
+  } else {
+    // Left shoe-cabinet top, bottom and back panels.
+    parts.push(
+      span('body', [xi0, xDiv1], [h - T, h], [zb, zf]),
+      span('body', [xi0, xDiv1], [y0, y0 + T], [zb, zf]),
+      span('body', [xi0, xDiv1], [y0 + T, h - T], [zb, zb + BACK], { plan: false }),
+      // Right open bay back panel behind the oak lining.
+      span('body', [xDiv1, xRightOut - 0.002], [y0, h], [zb, zb + BACK], { plan: false }),
+      // Gently rounded lower closed cubby (right rounded corner column + carcass behind the lower door).
+      prism('body', roundedCorner(xf, xRightOut, zb + BACK, zf, rr), y0, Math.max(0.02, yCoatBot - T - y0)),
+      span('body', [xDiv1, xf], [y0, yCoatBot - T], [zb + BACK, zf - DT]),
+      // Slim recessed back-right leg to the floor when sides-to-floor is on (keeps the front-right shoe gap open).
+      ...(g.sides && y0 > 0.005 ? [span('body', [xRightOut - T, xRightOut], [0, y0], [zb, Math.max(zb + 0.04, zf - rr - 0.01)])] : []),
+    );
+    if (hasTopBox) {
+      // Gently rounded top closed cubby matching the open corner design.
+      const yBox0 = yCoatTop + T;
+      parts.push(
+        prism('body', roundedCorner(xf, xRightOut, zb + BACK, zf, rr), yBox0, Math.max(0.02, h - yBox0)),
+        span('body', [xDiv1, xf], [yBox0, h], [zb + BACK, zf - DT]),
+      );
+      const topDoorY: V2 = [yBox0 + GAP, h - T - GAP];
+      if (topDoorY[1] - topDoorY[0] >= 0.1 && xf - xDiv1 - 2 * GAP >= 0.12) {
+        const tx0 = xDiv1 + GAP;
+        const tx1 = xf - GAP;
+        const topShortest = Math.min(tx1 - tx0, topDoorY[1] - topDoorY[0]);
+        const topInset = clamp(g.inset * 0.7, 0.02, Math.max(0.02, topShortest / 2 - GW - 0.012));
+        parts.push(
+          ...grooveDoor([tx0, tx1], topDoorY, zf, topInset, true),
+          ...knob('knob', [tx0 + Math.min(0.04, (tx1 - tx0) * 0.28), topDoorY[0] + Math.min(0.055, (topDoorY[1] - topDoorY[0]) / 3), zf], 0.011),
+        );
+      }
+    } else {
+      // No upper box: gently rounded white top cap resting directly over the rounded oak ceiling soffit.
+      parts.push(prism('body', roundedCorner(xDiv1, xRightOut, zb + BACK, zf, rr), h - T, T));
+    }
+  }
+
+  // Left bay oak middle niche: floor, top, back and side linings + LED strip.
+  parts.push(
     span('wood', [xi0, xDiv0], [nb - T, nb], [zb + BACK, zf]),
     span('wood', [xi0, xDiv0], [nt, nt + T], [zb + BACK, zf]),
     span('wood', [xi0, xDiv0], [nb, nt], [zb + BACK, zb + BACK + LINE], { plan: false }),
     span('wood', [xi0, xi0 + LINE], [nb, nt], [zb + BACK + LINE, zf], { plan: false }),
     span('wood', [xDiv0 - LINE, xDiv0], [nb, nt], [zb + BACK + LINE, zf], { plan: false }),
     span('light', [xi0 + LINE + 0.01, xDiv0 - LINE - 0.01], [nt - 0.01, nt - 0.001], [zf - 0.06, zf - 0.04], { plan: false }),
+  );
 
-    // Right bay tall oak coat-hanging niche: floor board at yCoatBot, top lining, back and side linings + LED strip.
-    span('wood', [xDiv1, xi1], [yCoatBot - T, yCoatBot], [zb + BACK, zf]),
-    span('wood', [xDiv1, xi1], [h - T - LINE, h - T], [zb + BACK, zf], { plan: false }),
-    span('wood', [xDiv1, xi1], [yCoatBot, h - T - LINE], [zb + BACK, zb + BACK + LINE], { plan: false }),
-    span('wood', [xDiv1, xDiv1 + LINE], [yCoatBot, h - T - LINE], [zb + BACK + LINE, zf], { plan: false }),
-    span('wood', [xi1 - LINE, xi1], [yCoatBot, h - T - LINE], [zb + BACK + LINE, zf], { plan: false }),
-    span('light', [xDiv1 + LINE + 0.01, xi1 - LINE - 0.01], [h - T - LINE - 0.01, h - T - LINE - 0.001], [zf - 0.06, zf - 0.04], { plan: false }),
-  ];
+  // Right bay tall oak coat-hanging niche (closed on +x, or open with gently rounded oak floor & soffit).
+  if (!openRight) {
+    parts.push(
+      span('wood', [xDiv1, xi1], [yCoatBot - T, yCoatBot], [zb + BACK, zf]),
+      span('wood', [xDiv1, xi1], [yCoatTop, h - T], [zb + BACK, zf], { plan: false }),
+      span('wood', [xDiv1, xi1], [yCoatBot, yCoatTop], [zb + BACK, zb + BACK + LINE], { plan: false }),
+      span('wood', [xDiv1, xDiv1 + LINE], [yCoatBot, yCoatTop], [zb + BACK + LINE, zf], { plan: false }),
+      span('wood', [xi1 - LINE, xi1], [yCoatBot, yCoatTop], [zb + BACK + LINE, zf], { plan: false }),
+      span('light', [xDiv1 + LINE + 0.01, xi1 - LINE - 0.01], [yCoatTop - 0.01, yCoatTop - 0.001], [zf - 0.06, zf - 0.04], { plan: false }),
+    );
+  } else {
+    const oakSlab = roundedCorner(xDiv1, xRightOut, zb + BACK, zf, rr);
+    parts.push(
+      { ...prism('wood', oakSlab, yCoatBot - T, T), plan: false },
+      { ...prism('wood', oakSlab, yCoatTop, hasTopBox ? T : LINE), plan: false },
+      span('wood', [xDiv1, xRightOut - 0.002], [yCoatBot, yCoatTop], [zb + BACK, zb + BACK + LINE], { plan: false }),
+      span('wood', [xDiv1, xDiv1 + LINE], [yCoatBot, yCoatTop], [zb + BACK + LINE, zf - 0.001], { plan: false }),
+      span('light', [xDiv1 + LINE + 0.01, Math.max(xDiv1 + LINE + 0.03, xf - 0.01)], [yCoatTop - 0.01, yCoatTop - 0.001], [zf - 0.06, zf - 0.04], {
+        plan: false,
+      }),
+    );
+  }
 
   // Shoes in both bottom open shoe gaps (left main bay and right coat bay).
   if (g.shoes) {
-    parts.push(...shoesInRange(xi0, xDiv0, g, 3), ...shoesInRange(xDiv1, xi1, g, 2));
+    parts.push(...shoesInRange(xi0, xDiv0, g, 3), ...shoesInRange(xDiv1, openRight ? xRightOut - T : xi1, g, 2));
   }
   if (g.fin) parts.push(span('wood', [g.finX - 0.012, g.finX + 0.012], [nb, nt], [zb + BACK + LINE, zf - 0.004], { plan: false }));
 
@@ -291,64 +485,80 @@ function buildCoatBayShoeCabinet(size: Size3, p: ParamValues | undefined, withCl
     }
   });
 
-  // Right bay lower closed 1-compartment ("dưới có 1 ô") with routed arch groove and centered black knob.
-  if (coatLower[1] - coatLower[0] >= 0.12 && xi1 - xDiv1 - 2 * GAP >= 0.14) {
-    const cx0 = xDiv1 + GAP;
-    const cx1 = xi1 - GAP;
-    parts.push(...grooveDoor([cx0, cx1], coatLower, zf, coatInset, false));
-    const ky = coatLower[1] - Math.min(0.08, (coatLower[1] - coatLower[0]) / 3);
-    parts.push(...knob('knob', [(cx0 + cx1) / 2, ky, zf], 0.012));
+  // Right bay lower closed 1-compartment ("dưới có 1 ô") with routed arch groove and black knob.
+  const lowerX1 = (openRight ? xf : xi1) - GAP;
+  const lowerX0 = xDiv1 + GAP;
+  if (coatLower[1] - coatLower[0] >= 0.12 && lowerX1 - lowerX0 >= 0.12) {
+    parts.push(...grooveDoor([lowerX0, lowerX1], coatLower, zf, coatInset, false));
+    const ky = coatLower[1] - Math.min(0.075, (coatLower[1] - coatLower[0]) / 3);
+    const kx = openRight ? lowerX0 + Math.min(0.04, (lowerX1 - lowerX0) * 0.28) : (lowerX0 + lowerX1) / 2;
+    parts.push(...knob('knob', [kx, ky, zf], 0.012));
   }
 
-  // Right bay coat peg rail, 2 wooden peg hooks, and optional hanging coats/garments.
+  // Right bay hanging rail, hangers, and 3 sculpted outfits (black, white, mint) — or hooks when empty.
   const nx0 = xDiv1 + LINE;
-  const nx1 = xi1 - LINE;
+  const nx1 = openRight ? xRightOut - 0.015 : xi1 - LINE;
   const nw = nx1 - nx0;
-  const ny1 = h - T - LINE;
+  const ny1 = yCoatTop;
   const nhCoat = ny1 - yCoatBot;
-  if (nw >= 0.12 && nhCoat >= 0.35) {
-    const zBack = zb + BACK + LINE;
-    const depthAvail = Math.max(0.08, zf - zBack);
-    const zRail = zBack + Math.min(0.018, depthAvail * 0.08);
-    const yRail = yCoatBot + nhCoat * 0.72;
-    const px1 = nx0 + nw * 0.33;
-    const px2 = nx0 + nw * 0.69;
-    parts.push(
-      span('wood', [nx0 + 0.008, nx1 - 0.008], [yRail - 0.024, yRail + 0.024], [zBack, zRail], { bevel: 0.003, plan: false }),
-    );
-    const zPegNeck = Math.min(zf - 0.03, zRail + Math.min(0.068, depthAvail * 0.26));
-    const zPegTip = Math.min(zf - 0.014, zPegNeck + 0.015);
-    for (const px of [px1, px2]) {
+  const zBack = zb + BACK + LINE;
+  const depthAvail = Math.max(0.08, zf - zBack);
+  if (nw >= 0.14 && nhCoat >= 0.42) {
+    const zRail = zBack + depthAvail * 0.5;
+    const yRail = Math.min(ny1 - 0.09, yCoatBot + Math.min(1.42, nhCoat * 0.88));
+    if (!openRight) {
       parts.push(
-        span('wood', [px - 0.01, px + 0.01], [yRail - 0.01, yRail + 0.01], [zRail, zPegNeck], { bevel: 0.004, plan: false }),
-        span('wood', [px - 0.016, px + 0.016], [yRail - 0.016, yRail + 0.016], [zPegNeck, zPegTip], { bevel: 0.006, plan: false }),
+        rodX('knob', nx0 + 0.002, nx1 - 0.002, yRail, zRail, 0.0085, { plan: false }),
+        rod('knob', [nx0 + 0.001, yRail, zRail], [nx0 + 0.009, yRail, zRail], 0.016, { plan: false }),
+        rod('knob', [nx1 - 0.009, yRail, zRail], [nx1 - 0.001, yRail, zRail], 0.016, { plan: false }),
+      );
+    } else {
+      const railEnd = Math.max(nx0 + 0.08, nx1 - 0.012);
+      const dropX = Math.max(nx0 + 0.05, railEnd - 0.02);
+      parts.push(
+        rodX('knob', nx0 + 0.002, railEnd, yRail, zRail, 0.0085, { plan: false }),
+        rod('knob', [nx0 + 0.001, yRail, zRail], [nx0 + 0.009, yRail, zRail], 0.016, { plan: false }),
+        sphere('knob', [railEnd, yRail, zRail], 0.0105, { plan: false }),
+        vcyl('knob', dropX, zRail, yRail, ny1 - 0.002, 0.007, { plan: false }),
+        vcyl('knob', dropX, zRail, ny1 - 0.01, ny1 - 0.001, 0.015, { plan: false }),
       );
     }
 
-    if (withClothes && depthAvail >= 0.12) {
-      const zG0 = zRail + 0.004;
-      const zG1 = Math.min(zf - 0.022, zRail + Math.min(0.145, depthAvail * 0.48));
-      const zGMid = (zG0 + zG1) / 2;
-      const gTop = yRail - 0.018;
-      const gBot1 = yCoatBot + nhCoat * 0.14;
-      const gBot2 = yCoatBot + nhCoat * 0.22;
-      const hw1 = clamp(nw * 0.155, 0.022, 0.062);
-      const hw2 = clamp(nw * 0.135, 0.02, 0.054);
-      if (gTop - gBot1 > 0.18 && zG1 - zG0 > 0.025) {
+    if (withClothes) {
+      const dropAvail = Math.max(0.28, yRail - 0.06 - (yCoatBot + 0.06));
+      const sh = clamp((depthAvail - 0.055) / 2, 0.065, 0.135);
+      const thick = clamp(nw * 0.072, 0.014, 0.024);
+      const railRight = openRight ? Math.max(nx0 + 0.08, nx1 - 0.032) : nx1;
+      const spanX = Math.max(0.09, railRight - nx0);
+      const garments: { slot: string; fracX: number; lenFrac: number; maxLen: number; sleeveFrac: number; hemFlare: number; tilt: number }[] = [
+        { slot: 'clothesBlack', fracX: 0.21, lenFrac: 0.84, maxLen: 0.94, sleeveFrac: 0.62, hemFlare: 1.02, tilt: -0.006 },
+        { slot: 'clothesWhite', fracX: 0.5, lenFrac: 0.6, maxLen: 0.66, sleeveFrac: 0.34, hemFlare: 0.95, tilt: 0.005 },
+        { slot: 'clothesMint', fracX: 0.79, lenFrac: 0.72, maxLen: 0.78, sleeveFrac: 0.58, hemFlare: 1.0, tilt: 0.007 },
+      ];
+      for (const gm of garments) {
+        const gx = nx0 + spanX * gm.fracX;
+        const len = clamp(dropAvail * gm.lenFrac, 0.24, Math.min(dropAvail, gm.maxLen));
         parts.push(
-          // Left hanging cognac coat/cardigan with softly draped folds and sleeves.
-          span('coat', [px1 - hw1 * 0.46, px1 + hw1 * 0.46], [gTop - 0.05, gTop], [zG0 + 0.003, zG1 - 0.008], { bevel: 0.008, plan: false }),
-          span('coat', [px1 - hw1, px1 + hw1], [gBot1 + 0.055, gTop - 0.038], [zG0, zG1], { bevel: 0.014, plan: false }),
-          span('coat', [px1 - hw1 * 0.88, px1 - hw1 * 0.06], [gBot1, gBot1 + 0.068], [zG0 + 0.003, zGMid + 0.012], { bevel: 0.009, plan: false }),
-          span('coat', [px1 + hw1 * 0.06, px1 + hw1 * 0.84], [gBot1 + 0.016, gBot1 + 0.068], [zGMid - 0.012, zG1 - 0.003], { bevel: 0.009, plan: false }),
+          ...hangingOutfit(gm.slot, gx, zRail, yRail, sh, len, {
+            thick,
+            sleeveFrac: gm.sleeveFrac,
+            hemFlare: gm.hemFlare,
+            sleeveTilt: gm.tilt,
+          }),
         );
       }
-      if (gTop - gBot2 > 0.16 && zG1 - zG0 > 0.025) {
+    } else {
+      // Hooks-only model: wooden peg rail with 3 round wooden hooks below the empty hanging rod.
+      const zPegRail = zBack + Math.min(0.016, depthAvail * 0.08);
+      const yPegRail = yCoatBot + nhCoat * 0.64;
+      const zPegNeck = Math.min(zf - 0.03, zPegRail + Math.min(0.052, depthAvail * 0.22));
+      const zPegTip = Math.min(zf - 0.014, zPegNeck + 0.013);
+      parts.push(span('wood', [nx0 + 0.008, nx1 - 0.008], [yPegRail - 0.022, yPegRail + 0.022], [zBack, zPegRail], { bevel: 0.003, plan: false }));
+      for (const frac of [0.22, 0.5, 0.78]) {
+        const px = nx0 + nw * frac;
         parts.push(
-          // Right hanging sage linen jacket / scarf.
-          span('scarf', [px2 - hw2 * 0.44, px2 + hw2 * 0.44], [gTop - 0.045, gTop], [zG0 + 0.003, zG1 - 0.01], { bevel: 0.007, plan: false }),
-          span('scarf', [px2 - hw2 * 0.9, px2 + hw2 * 0.9], [gBot2 + 0.045, gTop - 0.034], [zG0 + 0.002, zG1 - 0.004], { bevel: 0.012, plan: false }),
-          span('scarf', [px2 - hw2 * 0.74, px2 + hw2 * 0.58], [gBot2, gBot2 + 0.054], [zG0 + 0.004, zG1 - 0.006], { bevel: 0.008, plan: false }),
+          span('wood', [px - 0.009, px + 0.009], [yPegRail - 0.009, yPegRail + 0.009], [zPegRail, zPegNeck], { bevel: 0.004, plan: false }),
+          span('wood', [px - 0.014, px + 0.014], [yPegRail - 0.014, yPegRail + 0.014], [zPegNeck, zPegTip], { bevel: 0.005, plan: false }),
         );
       }
     }
@@ -357,10 +567,10 @@ function buildCoatBayShoeCabinet(size: Size3, p: ParamValues | undefined, withCl
   return parts;
 }
 
-function coatShoePlan(size: Size3, p?: ParamValues): PlanStroke[] {
-  const g = coatGeo(size, p);
+function coatShoePlan(size: Size3, p?: ParamValues, openRight = false): PlanStroke[] {
+  const g = coatGeo(size, p, openRight);
   const strokes: PlanStroke[] = [
-    line([g.xi0, g.zf], [g.xi1, g.zf]),
+    line([g.xi0, g.zf], [openRight ? g.xf : g.xi1, g.zf]),
     line([g.xDiv0 + T / 2, g.zb], [g.xDiv0 + T / 2, g.zf]),
   ];
   for (const [, x1] of g.doorX.slice(0, -1)) strokes.push(line([x1 + GAP / 2, g.zf], [x1 + GAP / 2, g.zf - 0.05]));
@@ -394,6 +604,38 @@ const coatBayParams: AssetParam[] = [
     handle: (size, p) => {
       const g = coatGeo(size, p);
       return { at: [(g.xDiv1 + g.xi1) / 2, g.yCoatBot, g.zf + 0.01], dir: [0, 1, 0] };
+    },
+  },
+];
+
+const openCoatBayParams: AssetParam[] = [
+  ...coatBayParams,
+  {
+    id: 'coatTopBoxHeight',
+    label: 'Top corner cubby height',
+    kind: 'length',
+    default: 0.38,
+    min: 0,
+    max: 0.75,
+    step: 0.01,
+    hint: 'Height of the rounded upper cupboard above the open coat niche (0 = full-height open niche)',
+    handle: (size, p) => {
+      const g = coatGeo(size, p, true);
+      return { at: [(g.xDiv1 + g.xf) / 2, g.h - g.topBoxH, g.zf + 0.01], dir: [0, -1, 0] };
+    },
+  },
+  {
+    id: 'cornerRadius',
+    label: 'Right corner radius',
+    kind: 'length',
+    default: 0.085,
+    min: 0.03,
+    max: 0.16,
+    step: 0.005,
+    hint: 'Gentle rounding of the open right outer corner',
+    handle: (size, p) => {
+      const g = coatGeo(size, p, true);
+      return { at: [g.xf, g.yCoatBot - T / 2, g.zf + 0.01], dir: [-1, 0, 0] };
     },
   },
 ];
@@ -439,15 +681,23 @@ const archShoeCabinet = defineItem({
       name: 'With right coat niche, lower cubby & shoe gap',
       slots: COAT_NICHE_SLOTS,
       params: coatBayParams,
-      build: (size, p) => buildCoatBayShoeCabinet(size, p, true),
-      planDetail: (size, p) => coatShoePlan(size, p),
+      build: (size, p) => buildCoatBayShoeCabinet(size, p, { withClothes: true, openRight: false }),
+      planDetail: (size, p) => coatShoePlan(size, p, false),
+    },
+    {
+      id: 'right-open-coat-niche',
+      name: 'With open rounded-corner right coat niche',
+      slots: COAT_NICHE_SLOTS,
+      params: openCoatBayParams,
+      build: (size, p) => buildCoatBayShoeCabinet(size, p, { withClothes: true, openRight: true }),
+      planDetail: (size, p) => coatShoePlan(size, p, true),
     },
     {
       id: 'right-coat-niche-empty',
       name: 'With right coat niche (hooks only)',
       params: coatBayParams,
-      build: (size, p) => buildCoatBayShoeCabinet(size, p, false),
-      planDetail: (size, p) => coatShoePlan(size, p),
+      build: (size, p) => buildCoatBayShoeCabinet(size, p, { withClothes: false, openRight: false }),
+      planDetail: (size, p) => coatShoePlan(size, p, false),
     },
   ],
   variants: [
@@ -468,5 +718,6 @@ export default definePack({
   author: 'Neest team',
   description: 'A tall entry shoe cabinet with routed arch grooves on its doors, an oak niche with an LED strip and an open shoe gap underneath; fully shape-editable.',
   license: 'CC0 (made for Neest)',
+  materials: PACK_MATERIALS,
   items: [archShoeCabinet],
 });

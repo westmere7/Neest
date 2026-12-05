@@ -12,16 +12,21 @@
  * wooden desk chair and a bouclé swivel chair. Plus a desk set: keyboard, mouse, notebook and pens.
  */
 import {
+  box,
   cells,
+  clamp,
   containParts,
   cyl,
   defineItem,
   definePack,
+  line,
   matSlot,
   plantBox,
+  prism,
   range,
   rod,
   rodX,
+  roundRectPoints,
   span,
   sphere,
   torus,
@@ -58,6 +63,56 @@ const patterns: PackPattern[] = [
       }
     },
   },
+  {
+    id: 'monitor-wallpaper',
+    name: 'Sunset desktop wallpaper',
+    colored: true,
+    normalStrength: 0,
+    draw(ctx, size) {
+      // Seamless periodic sunset-amber & sky-blue flowing petals (tileable in both u & v so no seam ever shows on a monitor).
+      const N = size;
+      const img = ctx.createImageData(N, N);
+      const tau = Math.PI * 2;
+      for (let y = 0; y < N; y++) {
+        const v = y / N;
+        for (let x = 0; x < N; x++) {
+          const u = x / N;
+          // Smooth periodic wave layers (gold-amber, warm orange, deep coral over crisp sky blue).
+          const w1 = 0.5 + 0.5 * Math.sin(tau * (u + v) + 0.8 * Math.sin(tau * v));
+          const w2 = 0.5 + 0.5 * Math.cos(tau * (u - v) + 0.9 * Math.sin(tau * u));
+          const petal = Math.max(0, Math.min(1, 0.65 * w1 + 0.45 * w2 - 0.08));
+          let r: number;
+          let g: number;
+          let b: number;
+          if (petal < 0.28) {
+            // Soft Ventura sky blue peeking between petals.
+            const t = petal / 0.28;
+            r = 72 + 46 * t;
+            g = 142 + 34 * t;
+            b = 216 - 26 * t;
+          } else if (petal < 0.62) {
+            // Warm coral-orange transition.
+            const t = (petal - 0.28) / 0.34;
+            r = 210 + 32 * t;
+            g = 94 + 62 * t;
+            b = 58 - 10 * t;
+          } else {
+            // Glowing golden-amber highlight.
+            const t = (petal - 0.62) / 0.38;
+            r = 242 + 8 * t;
+            g = 156 + 52 * t;
+            b = 48 + 38 * t;
+          }
+          const idx = (y * N + x) * 4;
+          img.data[idx] = Math.round(r);
+          img.data[idx + 1] = Math.round(g);
+          img.data[idx + 2] = Math.round(b);
+          img.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    },
+  },
 ];
 
 const materials: PackMaterial[] = [
@@ -69,6 +124,16 @@ const materials: PackMaterial[] = [
   { id: 'leather-cognac', name: 'Cognac leather', category: 'leather', color: '#8e4f27', roughness: 0.5, pattern: { id: 'leather', scale: 0.1, contrast: 0.5 } },
   { id: 'paper-white', name: 'Notebook paper', category: 'solid', color: '#f4f1e8', roughness: 0.9 },
   { id: 'rgb-glow', name: 'RGB strip', category: 'solid', color: '#7a5cff', roughness: 0.4, emissive: '#7a5cff', emissiveIntensity: 1.2 },
+  {
+    id: 'monitor-wallpaper',
+    name: 'Glowing desktop display',
+    category: 'glass',
+    color: '#ffffff',
+    roughness: 0.14,
+    emissive: '#e08b3c',
+    emissiveIntensity: 0.26,
+    pattern: { id: 'monitor-wallpaper', scale: 0.68 },
+  },
 ];
 
 // ───────────────────────── Desks ─────────────────────────
@@ -391,6 +456,168 @@ const deskSet = defineItem({
     ),
 });
 
+function buildDesktopScreenArm(size: Size3, withWebcam: boolean): Part[] {
+  const { w, d, h } = size;
+  const monW = clamp(w * 0.81, 0.38, w - 0.09);
+  const monH = clamp(monW * 0.585, 0.24, h - 0.15);
+  const xMon = -w / 2 + monW / 2 + 0.012;
+  const webcamH = withWebcam ? 0.026 : 0;
+  const yMonTop = h - webcamH - 0.004;
+  const yMonBot = yMonTop - monH;
+  const zFront = d / 2 - 0.032;
+  const zBack = zFront - 0.016;
+  const bezel = 0.0065;
+  const chin = 0.018;
+
+  // Articulated gas-spring arm geometry: desk clamp base (back-right) -> angled lower arm -> right elbow knuckle -> horizontal upper arm -> VESA mount behind monitor center.
+  const zBase = -d / 2 + clamp(d * 0.22, 0.048, 0.072);
+  const xBase = clamp(xMon + monW * 0.34, -w / 2 + 0.08, w / 2 - 0.12);
+  const xElbow = w / 2 - 0.036;
+  const yVesa = yMonBot + monH * 0.52;
+  const yElbow = clamp(yVesa - 0.035, 0.16, yMonTop - 0.07);
+  const zRearBoss = zBack - 0.022;
+  const zVesa = zRearBoss - 0.012;
+
+  const baseW = clamp(w * 0.145, 0.085, 0.115);
+  const baseD = clamp(d * 0.34, 0.075, 0.105);
+  const baseH = 0.02;
+  const collarTop = 0.056;
+
+  // Lower diagonal gas-spring strut (base swivel collar -> right elbow joint).
+  const loDx = xElbow - xBase;
+  const loDy = yElbow - (collarTop + 0.008);
+  const loLen = Math.hypot(loDx, loDy);
+  const loAng = Math.atan2(loDy, loDx);
+
+  // Upper horizontal gas-spring arm (right elbow joint -> VESA tilt head behind monitor).
+  const upDx = xMon - xElbow;
+  const upDz = zVesa - 0.016 - zBase;
+  const upLen = Math.hypot(upDx, upDz);
+  const upYaw = Math.atan2(-upDz, upDx);
+
+  const parts: Part[] = [
+    // 1. Monitor panel: matte-black outer frame, slim rear housing boss, glowing display, lower chin & silver emblem.
+    span('body', [xMon - monW / 2, xMon + monW / 2], [yMonBot, yMonTop], [zBack, zFront - 0.003], { bevel: 0.0025 }),
+    span('body', [xMon - monW * 0.36, xMon + monW * 0.36], [yMonBot + monH * 0.14, yMonTop - monH * 0.16], [zRearBoss, zBack], { bevel: 0.01, plan: false }),
+    span('screen', [xMon - monW / 2 + bezel, xMon + monW / 2 - bezel], [yMonBot + chin, yMonTop - bezel], [zFront - 0.002, zFront], o),
+    span('trim', [xMon - 0.016, xMon + 0.016], [yMonBot + chin * 0.32, yMonBot + chin * 0.64], [zFront - 0.002, zFront - 0.0005], o),
+
+    // 2. Desk C-clamp base & lower swivel turret.
+    prism('arm', roundRectPoints(xBase, zBase, baseW, baseD, 0.014, 5), 0, baseH),
+    vcyl('arm', xBase, zBase, baseH, collarTop - 0.006, 0.025, { rTop: 0.021, segments: 20, plan: false }),
+    vcyl('body', xBase, zBase, collarTop - 0.005, collarTop - 0.001, 0.022, { segments: 20, plan: false }),
+    vcyl('arm', xBase, zBase, collarTop, collarTop + 0.028, 0.021, { segments: 20, plan: false }),
+
+    // 3. Lower diagonal gas-spring arm + dark underside cable cover.
+    box('arm', [(xBase + xElbow) / 2, (collarTop + 0.008 + yElbow) / 2, zBase], [loLen, 0.04, 0.03], {
+      rotation: [0, 0, loAng],
+      bevel: 0.007,
+      plan: false,
+    }),
+    box(
+      'body',
+      [(xBase + xElbow) / 2 + Math.sin(loAng) * 0.018, (collarTop + 0.008 + yElbow) / 2 - Math.cos(loAng) * 0.018, zBase],
+      [Math.max(0.05, loLen - 0.06), 0.01, 0.02],
+      { rotation: [0, 0, loAng], bevel: 0.003, plan: false },
+    ),
+
+    // 4. Right elbow swivel knuckle with thin matte-black joint seam ring.
+    vcyl('arm', xElbow, zBase, yElbow - 0.028, yElbow + 0.022, 0.023, { segments: 20, plan: false }),
+    vcyl('body', xElbow, zBase, yElbow + 0.023, yElbow + 0.027, 0.0235, { segments: 20, plan: false }),
+    vcyl('arm', xElbow, zBase, yElbow + 0.028, yVesa + 0.032, 0.023, { segments: 20, plan: false }),
+
+    // 5. Upper sculpted gas-spring arm reaching from the elbow behind the monitor to the VESA tilt head.
+    box('arm', [(xElbow + xMon) / 2, yVesa, (zBase + zVesa - 0.016) / 2], [upLen, 0.052, 0.034], {
+      rotation: [0, upYaw, 0],
+      bevel: 0.008,
+      plan: false,
+    }),
+    box('arm', [(xElbow + xMon) / 2, yVesa + 0.004, (zBase + zVesa - 0.016) / 2], [upLen * 0.62, 0.03, 0.042], {
+      rotation: [0, upYaw, 0],
+      bevel: 0.006,
+      plan: false,
+    }),
+
+    // 6. VESA 100×100 rear mounting plate & tilt joint behind monitor center.
+    span('arm', [xMon - 0.05, xMon + 0.05], [yVesa - 0.05, yVesa + 0.05], [zVesa, zRearBoss - 0.001], { bevel: 0.003, plan: false }),
+    span('body', [xMon - 0.022, xMon + 0.022], [yVesa - 0.022, yVesa + 0.022], [zVesa - 0.022, zVesa - 0.001], { bevel: 0.004, plan: false }),
+  ];
+
+  if (withWebcam) {
+    // Sleek clip-on desktop webcam perched on the top center of the bezel with recessed lens & silver ring.
+    const wcW = 0.072;
+    const wcH = 0.024;
+    parts.push(
+      span('body', [xMon - wcW / 2, xMon + wcW / 2], [yMonTop + 0.001, yMonTop + wcH], [zFront - 0.022, zFront + 0.008], { bevel: 0.004, plan: false }),
+      span('body', [xMon - wcW * 0.28, xMon + wcW * 0.28], [yMonTop - 0.006, yMonTop + 0.001], [zBack - 0.012, zBack - 0.001], { bevel: 0.002, plan: false }),
+      cyl('trim', [xMon, yMonTop + wcH * 0.52, zFront + 0.009], 0.0075, 0.003, { rotation: [Math.PI / 2, 0, 0], segments: 18, plan: false }),
+      cyl('body', [xMon, yMonTop + wcH * 0.52, zFront + 0.011], 0.005, 0.002, { rotation: [Math.PI / 2, 0, 0], segments: 16, plan: false }),
+    );
+  }
+
+  return keep(parts, size);
+}
+
+const desktopScreenArm = defineItem({
+  ...desk,
+  type: 'electronics',
+  group: 'Computers',
+  id: 'desktop-screen-arm',
+  name: 'Desktop screen with monitor arm',
+  tags: [
+    'monitor',
+    'desktop screen',
+    'monitor arm',
+    'computer screen',
+    'display',
+    'vesa arm',
+    'webcam',
+    'home office',
+    'workspace',
+    'màn hình máy tính',
+    'tay nâng màn hình',
+    'arm màn hình',
+  ],
+  description:
+    'A slim-bezel 27-inch desktop monitor floated on an articulated gas-spring desk-clamp monitor arm, shown with a glowing sunset wallpaper and a clip-on top webcam.',
+  defaultSize: { w: 0.72, d: 0.28, h: 0.56 },
+  minSize: { w: 0.5, d: 0.22, h: 0.42 },
+  maxSize: { w: 1.05, d: 0.42, h: 0.78 },
+  defaultElevation: 0.75,
+  price: { vnd: 5_800_000, estimate: true },
+  slots: [
+    matSlot('arm', 'Monitor arm & clamp', 'paint-pure-white'),
+    matSlot('body', 'Monitor housing & webcam', 'nylon-black'),
+    matSlot('screen', 'Screen display', 'monitor-wallpaper'),
+    matSlot('trim', 'Badge & lens ring', 'metal-brushed-steel'),
+  ],
+  models: [
+    { id: 'with-webcam', name: 'With clip-on webcam', build: (s) => buildDesktopScreenArm(s, true) },
+    { id: 'no-webcam', name: 'Clean monitor (no webcam)', build: (s) => buildDesktopScreenArm(s, false) },
+  ],
+  variants: [
+    { id: 'white-arm', name: 'White arm & glowing screen', materials: { arm: 'paint-pure-white', screen: 'monitor-wallpaper' } },
+    { id: 'black-arm', name: 'Matte black arm', materials: { arm: 'nylon-black', screen: 'monitor-wallpaper' } },
+    { id: 'silver-arm', name: 'Brushed silver arm', materials: { arm: 'metal-brushed-steel', screen: 'monitor-wallpaper' } },
+    { id: 'white-arm-off', name: 'White arm, screen off', materials: { arm: 'paint-pure-white', screen: 'screen-black' } },
+    { id: 'black-arm-off', name: 'Black arm, screen off', materials: { arm: 'nylon-black', screen: 'screen-black' } },
+  ],
+  build: (size) => buildDesktopScreenArm(size, true),
+  planDetail: ({ w, d }) => {
+    const monW = clamp(w * 0.81, 0.38, w - 0.09);
+    const xMon = -w / 2 + monW / 2 + 0.012;
+    const zFront = d / 2 - 0.032;
+    const zBase = -d / 2 + clamp(d * 0.22, 0.048, 0.072);
+    const xBase = clamp(xMon + monW * 0.34, -w / 2 + 0.08, w / 2 - 0.12);
+    const xElbow = w / 2 - 0.036;
+    return [
+      line([xMon - monW / 2, zFront], [xMon + monW / 2, zFront]),
+      line([xBase, zBase], [xElbow, zBase]),
+      line([xElbow, zBase], [xMon, zFront - 0.04]),
+    ];
+  },
+});
+
 // ───────────────────────── Chairs ─────────────────────────
 
 /** Five-star swivel base with castors and a gas column up to `colTop`. */
@@ -582,6 +809,7 @@ const items: PackItem[] = [
   wallDesk,
   ladderDesk,
   deskSet,
+  desktopScreenArm,
   taskChair,
   execChair,
   draftingStool,

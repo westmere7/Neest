@@ -3003,7 +3003,21 @@ Known limitations (also in README):
 269. "Arch-groove shoe cabinet with oak niche — Tủ này làm thêm 1 variant bên phải có chỗ treo đồ, dưới có 1 ô và khoản hở để nhét giày
      gép" → added `right-coat-niche` (**With right coat niche, lower cubby & shoe gap**) and `right-coat-niche-empty` (**With right coat
      niche (hooks only)**) models to `arch-shoe-cabinet:arch-groove-shoe-cabinet` (`packs/arch-shoe-cabinet.pack.ts`), adding a right-hand
-     tall oak-lined LED coat-hanging niche with peg rail, 2 wooden peg hooks and draped hanging garments (`coat` and `scarf` slots), a
-     closed lower arch-groove compartment (`1 ô`) with black knob below the coat niche, a bottom open shoe gap with shoes underneath,
-     and shape-editor handles (`coatBayWidth` and `coatNicheBottom`). Re-rendered thumbnails and added unit tests in
-     `src/packs/packs.test.ts` (done).
+     tall oak-lined LED coat-hanging niche with peg rail, 2 wooden peg hooks and draped hanging garments, a closed lower arch-groove
+     compartment (`1 ô`) with black knob below the coat niche, a bottom open shoe gap with shoes underneath, and shape-editor handles
+     (`coatBayWidth` and `coatNicheBottom`). Re-rendered thumbnails and added unit tests in `src/packs/packs.test.ts` (done).
+270. "Arch-groove shoe cabinet with oak niche — Đổi cái tủ này thành treo 3 bộ quần áo màu đen trắng mint, chứ không phải treo 2 cái khối
+     màu kia và làm 1 variant góc phải để hở tròn nhẹ như hình, vẫn có móc và quần áo" → replaced the two blocky wall-pegged garments on
+     `arch-shoe-cabinet:arch-groove-shoe-cabinet` (`packs/arch-shoe-cabinet.pack.ts`) with a horizontal matte-black coat rail holding
+     three sculpted garments on wooden coat hangers with curved metal hooks, sloped shoulders, collar openings and distinct sleeves in
+     black (`clothes-black`), white (`fabric-white-cotton`) and mint (`clothes-mint`), and added the `right-open-coat-niche` (**With open
+     rounded-corner right coat niche**) model with an open right-hand oak coat niche, gently rounded front-right outer corners on the
+     upper cubby, oak ceiling soffit, oak floor ledge and lower cubby (`coatTopBoxHeight` and `cornerRadius` shape-editor handles), a
+     ceiling-dropped hanging rail with the 3 black/white/mint outfits on hangers, and the bottom shoe gap. Re-rendered thumbnails and
+     updated tests in `src/packs/packs.test.ts` (done).
+271. "tạo 1 cái desktop screen with arm 3d trong đồ đạc" → added `workspace:desktop-screen-arm` (**Desktop screen with monitor arm**,
+     `category: 'office'`, `type: 'electronics'`, `group: 'Computers'`, `defaultElevation: 0.75`) in `packs/workspace.pack.ts` with a
+     slim-bezel 27-inch monitor floating on a white articulated gas-spring desk-clamp arm (rounded C-clamp base, angled lower strut,
+     swivel elbow knuckle, upper gas-spring arm & VESA 100×100 mount), glowing sunset desktop wallpaper (`monitor-wallpaper` pattern &
+     material), `with-webcam` / `no-webcam` models, and 5 finish variants (`white-arm`, `black-arm`, `silver-arm`, `white-arm-off`,
+     `black-arm-off`). Rendered thumbnails and added unit tests in `src/packs/packs.test.ts` (done).

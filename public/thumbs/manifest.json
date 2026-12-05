@@ -107,11 +107,15 @@
   },
   "arch-shoe-cabinet:arch-groove-shoe-cabinet@model:right-coat-niche": {
    "file": "arch-shoe-cabinet_arch-groove-shoe-cabinet_model_right-coat-niche.webp",
-   "fp": "265bae7d00f3ecee"
+   "fp": "cc6f88578f33ae54"
   },
   "arch-shoe-cabinet:arch-groove-shoe-cabinet@model:right-coat-niche-empty": {
    "file": "arch-shoe-cabinet_arch-groove-shoe-cabinet_model_right-coat-niche-empty.webp",
-   "fp": "d499e9c6cdd17ae0"
+   "fp": "7ff913719b0056ac"
+  },
+  "arch-shoe-cabinet:arch-groove-shoe-cabinet@model:right-open-coat-niche": {
+   "file": "arch-shoe-cabinet_arch-groove-shoe-cabinet_model_right-open-coat-niche.webp",
+   "fp": "d353e224086b653f"
   },
   "armchair": {
    "file": "armchair.webp",
@@ -6072,6 +6076,18 @@
   "workspace:desk-essentials": {
    "file": "workspace_desk-essentials.webp",
    "fp": "c8a131f5646b1b94"
+  },
+  "workspace:desktop-screen-arm": {
+   "file": "workspace_desktop-screen-arm.webp",
+   "fp": "fdf15b2805ec97d1"
+  },
+  "workspace:desktop-screen-arm@model:no-webcam": {
+   "file": "workspace_desktop-screen-arm_model_no-webcam.webp",
+   "fp": "935481694527b8cb"
+  },
+  "workspace:desktop-screen-arm@model:with-webcam": {
+   "file": "workspace_desktop-screen-arm_model_with-webcam.webp",
+   "fp": "fdf15b2805ec97d1"
   },
   "workspace:drafting-stool": {
    "file": "workspace_drafting-stool.webp",

@@ -577,6 +577,10 @@
    "file": "2b5c61c14cc5d13c.webp",
    "tile": true
   },
+  "2b980c91a67c7f68": {
+   "file": "2b980c91a67c7f68.webp",
+   "tile": true
+  },
   "2b98b927713489fb": {
    "file": "2b98b927713489fb.webp",
    "tile": true
@@ -4678,6 +4682,7 @@
   "workspace:leather-cognac": "b20aacea37a34942",
   "workspace:mesh-black": "3bcd594b96b0dc46",
   "workspace:mesh-grey": "2c250f678de24e7f",
+  "workspace:monitor-wallpaper": "2b980c91a67c7f68",
   "workspace:sisal-desk": "c0093e5a0c134018"
  }
 }

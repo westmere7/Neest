@@ -1131,27 +1131,61 @@ describe('pack models', () => {
     expect(Math.max(...cys) - Math.min(...cys)).toBeCloseTo(0.9, 3);
   });
 
-  it('builds arch-shoe-cabinet:arch-groove-shoe-cabinet with right-coat-niche and right-coat-niche-empty models', () => {
+  it('builds arch-shoe-cabinet:arch-groove-shoe-cabinet with 3 black/white/mint hanging outfits and open rounded-corner right coat niche', () => {
     const cab = ASSETS_BY_ID['arch-shoe-cabinet:arch-groove-shoe-cabinet'];
     expect(cab).toBeDefined();
-    expect(assetModels(cab).map((m) => m.id)).toEqual(['standard', 'right-coat-niche', 'right-coat-niche-empty']);
+    expect(assetModels(cab).map((m) => m.id)).toEqual(['standard', 'right-coat-niche', 'right-open-coat-niche', 'right-coat-niche-empty']);
     const sz = { w: 1.3, d: 0.38, h: 2.4 };
     const coatModel = withModel(cab, 'right-coat-niche');
+    const openCoatModel = withModel(cab, 'right-open-coat-niche');
     const emptyCoatModel = withModel(cab, 'right-coat-niche-empty');
     const coatParts = coatModel.build(sz);
+    const openCoatParts = openCoatModel.build(sz);
     const emptyCoatParts = emptyCoatModel.build(sz);
 
-    // Hanging coats/garments exist in right-coat-niche and are omitted in right-coat-niche-empty.
-    expect(coatParts.some((p) => p.slot === 'coat')).toBe(true);
-    expect(coatParts.some((p) => p.slot === 'scarf')).toBe(true);
-    expect(emptyCoatParts.some((p) => p.slot === 'coat' || p.slot === 'scarf')).toBe(false);
+    // Three distinct black/white/mint outfits on hangers in both right-coat-niche and right-open-coat-niche, omitted when empty.
+    for (const parts of [coatParts, openCoatParts]) {
+      expect(parts.some((p) => p.slot === 'clothesBlack')).toBe(true);
+      expect(parts.some((p) => p.slot === 'clothesWhite')).toBe(true);
+      expect(parts.some((p) => p.slot === 'clothesMint')).toBe(true);
+      // Three curved hanger hooks (`torus`) over the rail.
+      expect(parts.filter((p) => p.shape === 'torus')).toHaveLength(3);
+      // Two LED strips (left middle oak niche + right tall coat niche).
+      expect(parts.filter((p) => p.slot === 'light')).toHaveLength(2);
+      // Shoes sit in both the left and right bottom shoe bays.
+      const shoeSoles = parts.filter((p) => p.slot === 'knob' && worldBounds(p).max[1] < 0.05);
+      expect(shoeSoles.some((p) => worldBounds(p).min[0] < 0)).toBe(true);
+      expect(shoeSoles.some((p) => worldBounds(p).max[0] > 0.3)).toBe(true);
+    }
+    expect(emptyCoatParts.some((p) => p.slot === 'clothesBlack' || p.slot === 'clothesWhite' || p.slot === 'clothesMint')).toBe(false);
 
-    // Two LED strips (one in the left middle oak niche, one in the right tall coat niche).
-    expect(coatParts.filter((p) => p.slot === 'light')).toHaveLength(2);
-    // Shoes sit in both the left and right bottom shoe bays.
-    const shoeSoles = coatParts.filter((p) => p.slot === 'knob' && worldBounds(p).max[1] < 0.05);
-    expect(shoeSoles.some((p) => worldBounds(p).min[0] < 0)).toBe(true);
-    expect(shoeSoles.some((p) => worldBounds(p).max[0] > 0.3)).toBe(true);
+    // Open rounded-corner variant has no tall closed outer-right side wall across the middle of the coat niche.
+    const tallRightWalls = openCoatParts.filter((p) => {
+      const b = worldBounds(p);
+      return p.slot === 'body' && b.min[0] > sz.w / 2 - 0.03 && b.min[1] < 1.1 && b.max[1] > 1.7;
+    });
+    expect(tallRightWalls).toHaveLength(0);
+  });
+
+  it('builds workspace:desktop-screen-arm with articulated gas-spring arm, glowing display and with-webcam / no-webcam models', () => {
+    const mon = ASSETS_BY_ID['workspace:desktop-screen-arm'];
+    expect(mon).toBeDefined();
+    expect(mon.category).toBe('office');
+    expect(mon.type).toBe('electronics');
+    expect(mon.group).toBe('Computers');
+    expect(mon.defaultElevation).toBe(0.75);
+    expect(assetModels(mon).map((m) => m.id)).toEqual(['with-webcam', 'no-webcam']);
+
+    const withCam = withModel(mon, 'with-webcam').build(mon.defaultSize);
+    const noCam = withModel(mon, 'no-webcam').build(mon.defaultSize);
+    expect(withCam.length).toBeGreaterThan(noCam.length);
+    expect(withCam.some((p) => p.slot === 'arm')).toBe(true);
+    expect(withCam.some((p) => p.slot === 'screen')).toBe(true);
+    // Clamp base rests on the desk (y = 0) while the monitor floats clearly above the desk surface.
+    const armBottom = Math.min(...withCam.filter((p) => p.slot === 'arm').map((p) => worldBounds(p).min[1]));
+    const screenBottom = Math.min(...withCam.filter((p) => p.slot === 'screen').map((p) => worldBounds(p).min[1]));
+    expect(armBottom).toBeLessThan(0.01);
+    expect(screenBottom).toBeGreaterThan(0.14);
   });
 });
 
