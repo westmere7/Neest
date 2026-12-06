@@ -724,6 +724,7 @@ export function createMeasureTool(): Tool {
       if (a && dist(a, r.point) > 1e-4) {
         o.dims = [{ a, b: r.point, offset: 0.0001, text: fmt(env, dist(a, r.point)) }];
         o.lines = [{ a, b: r.point, kind: 'preview' }, ...(r.guides ?? []).map((g) => ({ ...g, kind: 'guide' as const }))];
+        o.tone = 'var(--measure)';
       }
       env.setOverlay(o);
     },

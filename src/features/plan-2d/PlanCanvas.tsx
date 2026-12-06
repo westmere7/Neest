@@ -741,6 +741,7 @@ function OverlayLayer({ overlay, px }: { overlay: ToolOverlay; px: number }) {
         x2={l.b.x}
         y2={l.b.y}
         className={`ov-line ${l.kind}`}
+        style={overlay.tone && l.kind === 'preview' ? { stroke: overlay.tone } : undefined}
         strokeWidth={(l.kind === 'guide' ? 1 : 1.25) * px}
         strokeDasharray={`${5 * px} ${4 * px}`}
       />,
@@ -816,7 +817,7 @@ function OverlayLayer({ overlay, px }: { overlay: ToolOverlay; px: number }) {
     );
   }
   overlay.dims?.forEach((d, i) =>
-    els.push(<Dimension key={`d${i}`} spec={d} px={px} color="var(--accent)" opts={{ halo: true, palette: planPalette('draft', 'light') }} />),
+    els.push(<Dimension key={`d${i}`} spec={d} px={px} color={overlay.tone ?? 'var(--accent)'} opts={{ halo: true, palette: planPalette('draft', 'light') }} />),
   );
   if (overlay.snap) {
     const { p, kind } = overlay.snap;

@@ -855,7 +855,8 @@ export default function Scene3DView({ mode, active = true }: { mode: 'orbit' | '
         {/* Captures and renders need the scene on screen (a hidden one may show an older project). */}
         {active && <LiveBridge helpersRef={helpersRef} />}
         {!walk && <ToolBridge3D enabled={!shaping && (workspace === '3d' || (workspace === 'split' && tool === 'callout'))} />}
-        {!walk && <MeasureTool3D enabled={!shaping && workspace === '3d'} />}
+        {/* Not over the loading screen (as the notes). */}
+        {!walk && <MeasureTool3D enabled={ready && !shaping && workspace === '3d'} />}
         {!walk && !shaping && !readOnly && (!drawing || tool === 'callout') && showHelpers && <TransformGizmo controlsRef={drag.controlsRef} />}
       </Canvas>
       {/* Note labels and leaders, laid out on screen over the canvas; hidden while loading and in walk mode. */}

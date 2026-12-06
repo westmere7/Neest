@@ -67,6 +67,8 @@
   --selection: var(--teal-600);
   --selection-fill: rgba(27, 125, 89, 0.14);
   --snap: var(--brass-600);
+  /* Measure tool lines and labels: vivid, so they stand out over any drawing. */
+  --measure: #e0127a;
   --dim: #2f62a0;
   --warning: #b9770b;
   --warning-soft: rgba(201, 138, 28, 0.14);
@@ -107,6 +109,7 @@
   --selection: #6fd1ac;
   --selection-fill: rgba(111, 209, 172, 0.16);
   --snap: var(--brass-400);
+  --measure: #ff4fa8;
   --dim: #86b6ea;
   --warning: #e9b04a;
   --warning-soft: rgba(233, 176, 74, 0.14);

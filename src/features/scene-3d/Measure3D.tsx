@@ -33,7 +33,8 @@ interface Snap3 {
 /** Screen distance (px) within which a corner, an edge middle or an axis takes the point. */
 const SNAP_PX = 11;
 const AXIS_COLOR: Record<string, string> = { vertical: '#12d14b', 'axis-x': '#ff2a1f', 'axis-y': '#1f74ff' };
-const LINE = '#d0a650';
+/** Measure lines, dots and labels: vivid magenta (as --measure), clear over any scene. */
+const LINE = '#ff2e88';
 const HOT = '#2a8a78';
 const SCENE_GROUPS = ['walls', 'openings', 'rooms', 'objects'];
 
@@ -344,9 +345,9 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
       {a && <Html position={a} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}><div className="measure3d-dot start" /></Html>}
       {preview && (
         <>
-          <Line3 a={a!} b={cursor!.p} color={lockColor || HOT} />
+          <Line3 a={a!} b={cursor!.p} color={lockColor || LINE} />
           <Html position={a!.clone().lerp(cursor!.p, 0.5)} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="label3d accent">{measureText(preview, settings.units, settings.precision)}</div>
+            <div className="label3d measure3d-tone">{measureText(preview, settings.units, settings.precision)}</div>
           </Html>
         </>
       )}

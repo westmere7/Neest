@@ -122,10 +122,10 @@
 }
 .plan-measures .measure-del circle {
   fill: var(--canvas);
-  stroke: var(--snap);
+  stroke: var(--measure);
 }
 .plan-measures .measure-del path {
-  stroke: var(--snap);
+  stroke: var(--measure);
   stroke-linecap: round;
 }
 .plan-measure.hot .measure-del,

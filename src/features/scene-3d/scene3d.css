@@ -323,7 +323,7 @@
 
 /* Measure tool in 3D (Measure3D.tsx). The snap: a ring with a dot on the exact point, and a chip naming it. */
 .measure3d-snap {
-  --snap-color: #d0a650;
+  --snap-color: #ff2e88;
   position: relative;
   width: 0;
   height: 0;
@@ -375,7 +375,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #d0a650;
+  background: #ff2e88;
   border: 1.5px solid #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
@@ -388,9 +388,14 @@
 .measure3d-handle:hover {
   transform: scale(1.25);
 }
-.measure3d-dot.start,
 .measure3d-dot.hot {
   background: #2a8a78;
+}
+/* Measure labels: the vivid measure colour; the one under the pointer turns teal. */
+.measure3d-label,
+.label3d.measure3d-tone {
+  background: #d6136f;
+  color: #fff;
 }
 .measure3d-label {
   display: flex;

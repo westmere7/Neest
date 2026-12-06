@@ -41,6 +41,8 @@ export interface ToolOverlay {
   lines?: { a: Vec2; b: Vec2; kind: 'preview' | 'guide' | 'ghost' }[];
   marquee?: { a: Vec2; b: Vec2 } | null;
   dims?: DimensionSpec[];
+  /** Colour of the preview dimensions and preview lines (default: the accent). The Measure tool's are vivid. */
+  tone?: string;
   labels?: { p: Vec2; text: string; offset?: Vec2 }[];
   snap?: { p: Vec2; kind: SnapKind; label: string } | null;
   ghostObject?: GhostObject | null;

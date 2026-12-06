@@ -29,7 +29,7 @@ export function MeasuresSvg({
       {list.map((saved) => {
         const m = withDrag(saved, drag);
         const hot = m.id === hoverId || m.id === drag?.id;
-        const color = hot ? 'var(--accent)' : 'var(--snap)';
+        const color = hot ? 'var(--accent)' : 'var(--measure)';
         const text = measureText(m, settings.units, settings.precision);
         const vertical = measureParts(m).plan < MEASURE_EPS;
         // The × sits just past the second point (to the right of a vertical one's ring).
