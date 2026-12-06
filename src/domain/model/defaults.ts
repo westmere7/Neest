@@ -64,6 +64,7 @@ export function createEmptyProject(opts: NewProjectOptions = {}): Project {
     callouts: {},
     servicePoints: {},
     serviceRuns: {},
+    measurements: {},
     collections: [],
     cameras: [],
     render: {

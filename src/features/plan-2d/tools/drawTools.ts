@@ -7,11 +7,11 @@ import { arcControlThrough, bulgePoint, findOppositeFace, offsetPolyline, signed
 import type { SnapResult } from '@/domain/geometry/snapping';
 import { add, angleOf, dist, leftNormal, normalize, scale, sub } from '@/domain/geometry/vec';
 import { formatAngle, formatLength, parseLength } from '@/domain/model/units';
-import { newId } from '@/domain/model/ids';
 import { useProjectStore } from '@/state/projectStore';
 import { useEditorStore, type WallReference } from '@/state/editorStore';
 import { toast } from '@/state/uiStores';
 import type { Tool, ToolEnv, ToolOverlay } from './types';
+import { addMeasure, deleteMeasure, listMeasures, measureNear } from '@/features/measure/measures';
 
 /** Typed numeric entry while drawing (e.g. type 3.5 then Enter for an exact length). */
 export class NumericEntry {
@@ -648,7 +648,10 @@ export function createSplitTool(): Tool {
 // ───────────────────────── Measure ─────────────────────────
 
 const MEASURE_HINT =
-  'Click two points to measure (snaps to wall faces). On a wall face, press F to measure the clear distance to the opposite parallel face. Esc twice clears.';
+  'Click two points to measure (snaps to corners, wall faces and items; Shift keeps it straight). On a wall face, F measures the clear distance to the opposite face. Measures stay until you delete them: hover one and press Delete, or click its ×.';
+
+/** A plan point as a point on the floor. */
+const onFloor = (p: Vec2) => ({ x: p.x, y: p.y, z: 0 });
 
 export function createMeasureTool(): Tool {
   let a: Vec2 | null = null;
@@ -659,11 +662,6 @@ export function createMeasureTool(): Tool {
 
   const faceOf = (env: ToolEnv, r: SnapResult | null) =>
     r && r.kind === 'edge' && r.refId ? wallFaceAt(env.derived().network, r.refId, r.point, 0.005) : null;
-
-  const addMeasurement = (from: Vec2, to: Vec2) => {
-    const m = { id: newId('m'), a: from, b: to };
-    useEditorStore.setState((s) => ({ measurements: [...s.measurements, m] }));
-  };
 
   const measureOpposite = (env: ToolEnv): boolean => {
     const network = env.derived().network;
@@ -677,12 +675,16 @@ export function createMeasureTool(): Tool {
       env.setHint('No parallel wall face directly opposite this point.');
       return true;
     }
-    addMeasurement(face.point, hit.point);
+    addMeasure(onFloor(face.point), onFloor(hit.point));
     a = null;
     aFace = null;
     env.setOverlay(null);
     env.setHint(`Clear distance: ${fmt(env, hit.distance)}. ${MEASURE_HINT}`);
     return true;
+  };
+
+  const setHover = (id: string | null) => {
+    if (useEditorStore.getState().measureHover !== id) useEditorStore.getState().set({ measureHover: id });
   };
 
   return {
@@ -694,10 +696,14 @@ export function createMeasureTool(): Tool {
       const r = env.snap(e.world, { anchor: a, forceAngle: e.shift, edges: true });
       hover = r;
       env.setSnapLabel(r.label || null);
+      // A saved measure under the pointer (not while drawing one): Delete removes it.
+      setHover(a ? null : measureNear(listMeasures(env.project(), env.editor().measurements), e.world, env.tol()));
       const o: ToolOverlay = { snap: snapMark(r) };
+      // Name the snap beside its mark, so it is clear what the point is on.
+      if (r.kind !== 'none' && r.label) o.labels = [{ p: r.point, text: r.label, offset: { x: 10, y: -10 } }];
       if (a && dist(a, r.point) > 1e-4) {
         o.dims = [{ a, b: r.point, offset: 0.0001, text: fmt(env, dist(a, r.point)) }];
-        o.lines = [{ a, b: r.point, kind: 'preview' }];
+        o.lines = [{ a, b: r.point, kind: 'preview' }, ...(r.guides ?? []).map((g) => ({ ...g, kind: 'guide' as const }))];
       }
       env.setOverlay(o);
     },
@@ -706,30 +712,37 @@ export function createMeasureTool(): Tool {
       const r = env.snap(e.world, { anchor: a, forceAngle: e.shift, edges: true });
       if (!a) {
         a = r.point;
+        setHover(null);
         const face = faceOf(env, r);
         aFace = face ? { wallId: face.wallId, p: face.point } : null;
-        if (aFace) env.setHint('Click the second point, or press F for the clear distance to the opposite face.');
+        env.setHint(aFace ? 'Click the second point, or press F for the clear distance to the opposite face.' : 'Click the second point. Esc cancels.');
       } else {
-        addMeasurement(a, r.point);
+        if (dist(a, r.point) > 1e-4) addMeasure(onFloor(a), onFloor(r.point));
         a = null;
         aFace = null;
+        env.setHint(MEASURE_HINT);
       }
     },
     onKeyDown(e, env) {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'f') return false;
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !a) {
+        const id = env.editor().measureHover;
+        if (!id) return false;
+        deleteMeasure(id);
+        return true;
+      }
+      if (e.key.toLowerCase() !== 'f') return false;
       // Only claim F when it can mean "opposite face"; otherwise it stays "fit plan".
       if (!aFace && !faceOf(env, hover)) return false;
       return measureOpposite(env);
     },
     cancel(env) {
+      setHover(null);
       if (a) {
         a = null;
         aFace = null;
         env.setOverlay(null);
-        return true;
-      }
-      if (useEditorStore.getState().measurements.length) {
-        useEditorStore.setState({ measurements: [] });
+        env.setHint(MEASURE_HINT);
         return true;
       }
       return false;

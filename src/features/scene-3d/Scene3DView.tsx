@@ -50,6 +50,7 @@ import { GlobalIllumination } from './globalIllumination';
 import { namedView, presetView, type CameraView, type NamedView } from './cameraViews';
 import { liveScene, sharedRegistry } from './sceneRuntime';
 import { axisLockFeedback3D, hitsGizmo, TransformGizmo, ToolBridge3D } from './edit3d';
+import { MeasureTool3D } from './Measure3D';
 import { ShapeEditObject } from '@/features/shape-edit/ShapeEdit3D';
 import { setShapeEditState } from '@/features/shape-edit/actions';
 import { attachTrackpadOrbit, type OrbitLike } from './trackpadOrbit';
@@ -854,6 +855,7 @@ export default function Scene3DView({ mode, active = true }: { mode: 'orbit' | '
         {/* Captures and renders need the scene on screen (a hidden one may show an older project). */}
         {active && <LiveBridge helpersRef={helpersRef} />}
         {!walk && <ToolBridge3D enabled={!shaping && (workspace === '3d' || (workspace === 'split' && tool === 'callout'))} />}
+        {!walk && <MeasureTool3D enabled={!shaping && workspace === '3d'} />}
         {!walk && !shaping && !readOnly && (!drawing || tool === 'callout') && showHelpers && <TransformGizmo controlsRef={drag.controlsRef} />}
       </Canvas>
       {/* Note labels and leaders, laid out on screen over the canvas; hidden while loading and in walk mode. */}

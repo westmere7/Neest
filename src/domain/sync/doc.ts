@@ -70,6 +70,7 @@ function fullPlan(plan: Partial<OptionPlan> | undefined): OptionPlan {
     callouts: {},
     servicePoints: {},
     serviceRuns: {},
+    measurements: {},
     ...plan,
   } as OptionPlan;
 }

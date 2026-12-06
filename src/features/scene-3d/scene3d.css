@@ -321,6 +321,95 @@
   color: #f2f7f5;
 }
 
+/* Measure tool in 3D (Measure3D.tsx). The snap: a ring with a dot on the exact point, and a chip naming it. */
+.measure3d-snap {
+  --snap-color: #d0a650;
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.measure3d-snap .ring {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--snap-color);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.measure3d-snap .ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: var(--snap-color);
+}
+.measure3d-snap.kind-vertex .ring {
+  border-radius: 2px;
+}
+.measure3d-snap.kind-surface .ring,
+.measure3d-snap.kind-floor .ring {
+  border-style: dashed;
+}
+.measure3d-snap .chip {
+  position: absolute;
+  left: 11px;
+  top: -24px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(29, 31, 34, 0.86);
+  color: #f2efe9;
+  font: 600 11px/1.3 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border-left: 3px solid var(--snap-color);
+}
+.measure3d-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d0a650;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.measure3d-dot.start,
+.measure3d-dot.hot {
+  background: #2a8a78;
+}
+.measure3d-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 3px;
+  pointer-events: auto;
+}
+.measure3d-label.hot {
+  background: #1d5a51;
+}
+.measure3d-del {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: 600 13px/18px var(--font-sans);
+  cursor: pointer;
+}
+.measure3d-del:hover,
+.measure3d-del:focus-visible {
+  background: #c2483a;
+  color: #fff;
+}
+
 /* Covers the canvas until the scene has compiled and drawn (same look as the lazy-load fallback). */
 .scene3d-loading {
   z-index: 5;

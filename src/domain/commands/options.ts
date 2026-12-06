@@ -10,7 +10,7 @@ import type { D } from './walls';
  * imported models, cameras, render, layers and guest settings. A project without `options` has one
  * implicit layout, "Option A".
  */
-export const PLAN_KEYS = ['nodes', 'walls', 'openings', 'rooms', 'objects', 'groups', 'callouts', 'servicePoints', 'serviceRuns'] as const;
+export const PLAN_KEYS = ['nodes', 'walls', 'openings', 'rooms', 'objects', 'groups', 'callouts', 'servicePoints', 'serviceRuns', 'measurements'] as const;
 
 export type NewOptionMode = 'duplicate' | 'shell' | 'blank';
 
@@ -28,6 +28,7 @@ function takePlan(d: D): OptionPlan {
     callouts: snapshot(d.callouts ?? {}),
     servicePoints: snapshot(d.servicePoints ?? {}),
     serviceRuns: snapshot(d.serviceRuns ?? {}),
+    measurements: snapshot(d.measurements ?? {}),
   } as OptionPlan;
 }
 
@@ -48,6 +49,7 @@ function putPlan(d: D, plan: OptionPlan): void {
   d.callouts = own(plan.callouts ?? {});
   d.servicePoints = own(plan.servicePoints ?? {});
   d.serviceRuns = own(plan.serviceRuns ?? {});
+  d.measurements = own(plan.measurements ?? {});
 }
 
 /** Next free option letter: A, B… Z, then AA, AB… */
@@ -103,7 +105,7 @@ export function switchOption(d: D, id: string): boolean {
   return true;
 }
 
-const emptyPlan = (): OptionPlan => ({ nodes: {}, walls: {}, openings: {}, rooms: {}, objects: {}, groups: {}, callouts: {}, servicePoints: {}, serviceRuns: {} });
+const emptyPlan = (): OptionPlan => ({ nodes: {}, walls: {}, openings: {}, rooms: {}, objects: {}, groups: {}, callouts: {}, servicePoints: {}, serviceRuns: {}, measurements: {} });
 
 /**
  * Adds an option and switches to it. `duplicate` copies the current plan, `shell` keeps the walls,

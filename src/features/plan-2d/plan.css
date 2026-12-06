@@ -98,6 +98,42 @@
   fill: none;
   stroke: var(--snap);
 }
+.ov-snap .ov-snap-dot {
+  fill: var(--snap);
+  stroke: var(--canvas);
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}
+/* Saved measurements (Measure tool): text with a halo, and a × to delete each. */
+.plan-measures .measure-text {
+  stroke: var(--canvas);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+.plan-measures .measure-del {
+  cursor: pointer;
+  opacity: 0.55;
+}
+.plan-measures .measure-del circle {
+  fill: var(--canvas);
+  stroke: var(--snap);
+}
+.plan-measures .measure-del path {
+  stroke: var(--snap);
+  stroke-linecap: round;
+}
+.plan-measure.hot .measure-del,
+.plan-measures .measure-del:hover {
+  opacity: 1;
+}
+.plan-measure.hot .measure-del circle,
+.plan-measure.hot .measure-del path,
+.plan-measures .measure-del:hover circle,
+.plan-measures .measure-del:hover path {
+  stroke: var(--accent);
+}
 .ov-snap.kind-node rect,
 .ov-snap.kind-midpoint path {
   fill: color-mix(in srgb, var(--snap) 18%, transparent);

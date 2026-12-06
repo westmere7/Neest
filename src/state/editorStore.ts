@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Opening, OpeningDesign, OpeningKind, PlacedObject, Vec2, WallRole } from '@/domain/model/schema';
+import type { Measurement, Opening, OpeningDesign, OpeningKind, PlacedObject, Vec2, WallRole } from '@/domain/model/schema';
 import type { MaterialTarget } from '@/domain/commands/entities';
 import type { ServiceHost, ServicePointKind, ServiceSystem } from '@/domain/model/services';
 import { useProjectStore } from './projectStore';
@@ -37,11 +37,6 @@ export interface PlanCamera {
   zoom: number;
 }
 
-export interface Measurement {
-  id: string;
-  a: Vec2;
-  b: Vec2;
-}
 
 export interface SnapSettings {
   grid: boolean;
@@ -149,7 +144,13 @@ export interface EditorState {
   cursor: Vec2 | null;
   snapLabel: string | null;
   hint: string | null;
+  /**
+   * Measurements kept for this session only: a view-only project cannot save them (saved ones live in
+   * `project.measurements`, see features/measure/measures.ts).
+   */
   measurements: Measurement[];
+  /** The measurement under the pointer in the Measure tool (Delete removes it). */
+  measureHover: string | null;
   /** Currently focused material in the material editor. */
   activeMaterialId: string | null;
   /** Open finish picker panel (desktop), or null. Closed when the selection changes. */
@@ -264,6 +265,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   snapLabel: null,
   hint: null,
   measurements: [],
+  measureHover: null,
   activeMaterialId: null,
   materialPicker: null,
   cameraRequest: null,

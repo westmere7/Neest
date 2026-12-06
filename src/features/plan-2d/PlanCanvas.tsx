@@ -33,6 +33,8 @@ import { attachSafariGesture, createWheelClassifier, wheelDelta } from '@/compon
 import { selectionBounds } from '@/features/editor/selectionBounds';
 import { usePackVersion } from '@/packs/events';
 import { planContextMenuItems } from './contextMenu';
+import { useMeasures } from '@/features/measure/measures';
+import { MeasuresSvg } from '@/features/measure/MeasuresSvg';
 import './plan.css';
 import { isObjectLocked } from '@/domain/commands/itemLayers';
 import { groupMembers, isolatedView } from '@/features/editor/isolation';
@@ -57,7 +59,8 @@ export function PlanCanvas() {
   const selection = useEditorStore((s) => s.selection);
   const hover = useEditorStore((s) => s.hover);
   const gridVisible = useEditorStore((s) => s.gridVisible);
-  const measurements = useEditorStore((s) => s.measurements);
+  const measurements = useMeasures();
+  const measureHover = useEditorStore((s) => s.measureHover);
   const fitRequest = useEditorStore((s) => s.fitRequest);
   const chromeHidden = useEditorStore((s) => s.chromeHidden);
   const theme = usePrefsStore((s) => s.theme);
@@ -566,15 +569,10 @@ export function PlanCanvas() {
           <SelectionLayer px={px} hoverId={hover?.id ?? null} />
         )}
         {!chromeHidden && <PeerLayer px={px} />}
-        {measurements.map((m) => (
-          <Dimension
-            key={m.id}
-            spec={{ a: m.a, b: m.b, offset: 0.0001, text: formatLength(dist(m.a, m.b), project.settings.units, project.settings.precision) }}
-            px={px}
-            color="var(--snap)"
-            opts={{ halo: true, palette: pal }}
-          />
-        ))}
+        {/* Saved measurements: shown while the Measure tool is on. */}
+        {tool === 'measure' && !chromeHidden && measurements.length > 0 && (
+          <MeasuresSvg list={measurements} hoverId={measureHover} px={px} settings={project.settings} palette={pal} />
+        )}
         {overlay && <OverlayLayer overlay={overlay} px={px} />}
       </svg>
       {overlay?.numeric && <NumericBadge overlay={overlay} camera={camera} size={size} />}
@@ -832,6 +830,8 @@ function OverlayLayer({ overlay, px }: { overlay: ToolOverlay; px: number }) {
     els.push(
       <g key="snap" className={`ov-snap kind-${kind}`} strokeWidth={1.6 * px}>
         {shape}
+        {/* The exact point. */}
+        <circle cx={p.x} cy={p.y} r={1.7 * px} className="ov-snap-dot" />
       </g>,
     );
   }

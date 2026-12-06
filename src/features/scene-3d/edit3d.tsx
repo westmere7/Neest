@@ -18,7 +18,7 @@ import { OPENING_PRESETS } from '@/domain/model/defaults';
 import { useProjectStore } from '@/state/projectStore';
 import { useEditorStore, type ToolId } from '@/state/editorStore';
 import { planKeyRouter } from '@/features/plan-2d/PlanCanvas';
-import { createCurveTool, createMeasureTool, createRoomTool, createSplitTool, createWallTool } from '@/features/plan-2d/tools/drawTools';
+import { createCurveTool, createRoomTool, createSplitTool, createWallTool } from '@/features/plan-2d/tools/drawTools';
 import { createCalloutTool } from '@/features/plan-2d/tools/calloutTool';
 import { createRunTool, createServicePointTool } from '@/features/plan-2d/tools/serviceTools';
 import { SERVICE_POINTS } from '@/domain/model/services';
@@ -70,7 +70,6 @@ export function ToolBridge3D({ enabled }: { enabled: boolean }) {
       room: createRoomTool(),
       opening: createOpeningTool(),
       place: createPlaceTool(),
-      measure: createMeasureTool(),
       split: createSplitTool(),
       extend: createExtendTool(),
       callout: createCalloutTool(),
@@ -120,6 +119,8 @@ export function ToolBridge3D({ enabled }: { enabled: boolean }) {
   // Keyboard routing and hints while a 3D tool is active.
   useEffect(() => {
     if (!enabled) return;
+    // The Measure tool has its own 3D version (Measure3D.tsx).
+    if (tool === 'measure') return;
     if (!active) {
       gl.domElement.style.cursor = tool === 'pan' ? 'grab' : '';
       useEditorStore.getState().set({
@@ -243,7 +244,6 @@ export function ToolBridge3D({ enabled }: { enabled: boolean }) {
   return (
     <>
       {overlay && <ToolOverlay3D overlay={overlay} />}
-      <Measurements3D />
     </>
   );
 }
@@ -430,21 +430,6 @@ function ToolOverlay3D({ overlay }: { overlay: ToolOverlay }) {
   }
   if (overlay.numeric) els.push(<Label3D key="num" p={overlay.numeric.p} text={`${overlay.numeric.label}: ${overlay.numeric.value}`} y={0.4} accent />);
   return <group name="tool-overlay">{els}</group>;
-}
-
-function Measurements3D() {
-  const measurements = useEditorStore((s) => s.measurements);
-  const settings = useProjectStore((s) => s.project!.settings);
-  return (
-    <>
-      {measurements.map((m) => (
-        <group key={m.id}>
-          <Segment a={m.a} b={m.b} color={SNAP} y={0.04} />
-          <Label3D p={{ x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2 }} text={formatLength(dist(m.a, m.b), settings.units, settings.precision)} y={0.15} />
-        </group>
-      ))}
-    </>
-  );
 }
 
 // ───────────────────────── Transform gizmo ─────────────────────────

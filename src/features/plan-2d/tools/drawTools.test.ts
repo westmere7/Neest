@@ -208,8 +208,10 @@ describe('measure tool, face to face', () => {
     const tool = createMeasureTool();
     click(tool, env, { x: 2, y: 0.1 });
     expect(key(tool, env, 'f')).toBe(true);
-    const m = useEditorStore.getState().measurements;
+    // Saved in the project (one undo step), on the floor.
+    const m = Object.values(project().measurements);
     expect(m).toHaveLength(1);
+    expect(m[0].a.z).toBe(0);
     expect(Math.hypot(m[0].b.x - m[0].a.x, m[0].b.y - m[0].a.y)).toBeCloseTo(2.8, 6);
     expect(state.hint).toMatch(/Clear distance/);
   });

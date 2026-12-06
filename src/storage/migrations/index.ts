@@ -184,6 +184,7 @@ export function repairProject(project: Project): MigrationResult {
     if (s.wallId && !p.walls[s.wallId]) s.wallId = null;
   }
   for (const [key, r] of Object.entries(p.serviceRuns ?? {})) if (r.id !== key) r.id = key;
+  for (const [key, m] of Object.entries(p.measurements ?? {})) if (m.id !== key) m.id = key;
   // Item layers: one entry per id; items filed under a missing layer go back to Unassigned.
   const layerIds = new Set<string>();
   p.itemLayers = (p.itemLayers ?? []).filter((l) => (layerIds.has(l.id) ? false : (layerIds.add(l.id), true)));

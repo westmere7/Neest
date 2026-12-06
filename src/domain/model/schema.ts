@@ -21,6 +21,13 @@ const Id = z.string().min(1).max(80);
 const HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 export const Vec2Schema = z.object({ x: num, y: num });
+/** A point in space: plan x and y, and z = height above the floor (m). */
+export const Vec3Schema = z.object({ x: num, y: num, z: num.default(0) });
+/**
+ * A saved measurement (Measure tool, 2D and 3D): two points with their heights, so it can be horizontal,
+ * vertical or slanted. Kept per layout option; shown while the Measure tool is on.
+ */
+export const MeasurementSchema = z.object({ id: Id, a: Vec3Schema, b: Vec3Schema });
 export const Vec3TupleSchema = z.tuple([num, num, num]);
 
 export const LengthUnitSchema = z.enum(['mm', 'cm', 'm', 'in', 'ft']);
@@ -732,6 +739,7 @@ export const OptionPlanSchema = z.object({
   callouts: z.record(Id, CalloutSchema).default({}),
   servicePoints: z.record(Id, ServicePointSchema).default({}),
   serviceRuns: z.record(Id, ServiceRunSchema).default({}),
+  measurements: z.record(Id, MeasurementSchema).default({}),
 });
 
 /**
@@ -808,6 +816,8 @@ export const ProjectSchema = z.object({
   /** Services (power & plumbing reference) of the active layout option: points and runs. */
   servicePoints: z.record(Id, ServicePointSchema).default({}),
   serviceRuns: z.record(Id, ServiceRunSchema).default({}),
+  /** Saved measurements of the active layout option (Measure tool). */
+  measurements: z.record(Id, MeasurementSchema).default({}),
   materials: z.record(Id, MaterialSchema).default({}),
   customAssets: z.record(Id, CustomAssetSchema).default({}),
   cameras: z.array(CameraPresetSchema).default([]),
@@ -851,6 +861,8 @@ export type CalloutColor = (typeof CALLOUT_COLORS)[number];
 export type NoteImage = z.infer<typeof NoteImageSchema>;
 export type ServicePoint = z.infer<typeof ServicePointSchema>;
 export type ServiceRun = z.infer<typeof ServiceRunSchema>;
+export type Vec3 = z.infer<typeof Vec3Schema>;
+export type Measurement = z.infer<typeof MeasurementSchema>;
 export type MaterialCategory = z.infer<typeof MaterialCategorySchema>;
 export type TextureRef = z.infer<typeof TextureRefSchema>;
 export type PhotoTextureRef = z.infer<typeof PhotoTextureRefSchema>;
