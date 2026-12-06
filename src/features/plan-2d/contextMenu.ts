@@ -119,10 +119,15 @@ function allPlanContextMenuItems(hit: SelItem | null, world: Vec2): MenuItem[] {
       },
       ...pasteMenu,
       { label: 'Duplicate', shortcut: 'Ctrl+D', run: duplicateSelection },
-      ...otherOptions.map((opt) => ({
-        label: `Copy to “${opt.name}”`,
-        run: () => void copySelectionToOption(opt.id),
-      })),
+      // Other layout options in a submenu: a project can have many.
+      ...(otherOptions.length
+        ? [
+            {
+              label: 'Copy to option',
+              submenu: otherOptions.map((opt) => ({ label: opt.name, run: () => void copySelectionToOption(opt.id) })),
+            },
+          ]
+        : []),
       { label: 'Rotate 90°', shortcut: 'Q', run: () => rotateSelection(Math.PI / 2), disabled: Boolean(o && (isObjectLocked(project, o) || project.layers.furniture.locked)) },
       { label: 'Rotate 180°', run: () => rotateSelection(Math.PI), disabled: Boolean(o && (isObjectLocked(project, o) || project.layers.furniture.locked)) },
       { label: 'Flip (mirror)', run: mirrorSelection, disabled: Boolean(o && (isObjectLocked(project, o) || project.layers.furniture.locked)) },

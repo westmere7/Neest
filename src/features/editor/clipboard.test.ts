@@ -85,8 +85,9 @@ describe('paste in the editor', () => {
       switchOption(d, optA);
     });
     useEditorStore.setState({ selection: [{ kind: 'object', id: ids[0] }] });
-    const objMenu = planContextMenuItems({ kind: 'object', id: ids[0] }, { x: 1, y: 2 }).map((m) => m.label);
-    expect(objMenu).toContain('Copy to “Option C”');
+    // The other options sit in a "Copy to option" submenu.
+    const copyTo = planContextMenuItems({ kind: 'object', id: ids[0] }, { x: 1, y: 2 }).find((m) => m.label === 'Copy to option');
+    expect(copyTo?.submenu?.map((m) => m.label)).toContain('Option C');
     const copiedToC = copySelectionToOption(optC);
     expect(copiedToC).toHaveLength(1);
     const cPlan = project().options!.find((o) => o.id === optC)!.plan!;

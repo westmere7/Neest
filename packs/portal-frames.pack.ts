@@ -94,6 +94,8 @@ interface PortalSpec {
   desk?: number;
   /** A capped half wall under the right leg reaching into the opening, at this height. */
   halfWall?: number;
+  /** Metres added to (or, negative, taken off) the half wall's length into the opening (shape editor). */
+  halfWallExtend?: number;
   /** Timber lining this thick around the opening, through the full depth (shows as a band on both faces). */
   lining?: number;
   /**
@@ -362,9 +364,7 @@ function buildPortal(size: Size3, s: PortalSpec): Part[] {
   // Half wall under the right leg with a timber cap and a rounded end.
   if (s.halfWall !== undefined) {
     const H = s.halfWall - 0.04;
-    const openW = Math.max(0.12, g.xr - g.xl);
-    const L = Math.min(openW * 0.85, clamp(openW * 0.55, 0.5, 1.6));
-    const x0 = g.xr - L;
+    const x0 = g.xr - halfWallReach(g, s);
     const r = Math.min(d / 2 - 0.01, 0.3);
     const wallInset = d > 0.2 ? 0.02 : 0.002;
     parts.push(
@@ -384,6 +384,17 @@ function buildPortal(size: Size3, s: PortalSpec): Part[] {
     }
   }
   return parts;
+}
+
+/**
+ * How far the half wall reaches into the opening from the right leg: about half the opening (0.5–1.6 m),
+ * plus the shape editor's extension, always leaving a gap to the other leg.
+ */
+function halfWallReach(g: { xl: number; xr: number }, s: Pick<PortalSpec, 'halfWallExtend'>): number {
+  const openW = Math.max(0.12, g.xr - g.xl);
+  const base = Math.min(openW * 0.85, clamp(openW * 0.55, 0.5, 1.6));
+  if (!s.halfWallExtend) return base;
+  return clamp(base + s.halfWallExtend, Math.min(0.2, openW), Math.max(0.2, openW - 0.05));
 }
 
 /** Plan: the soffit's edges across the opening (it is overhead, so only its outline is drawn). */
@@ -690,8 +701,7 @@ function diningLedge(size: Size3, spec: PortalSpec, side: 1 | -1, opts: LedgeOpt
   const { w, d } = size;
   const hw = spec.halfWall ?? HALF_WALL;
   const H = hw - 0.04;
-  const openW = Math.max(0.12, g.xr - g.xl);
-  const x0 = g.xr - Math.min(openW * 0.85, clamp(openW * 0.55, 0.5, 1.6));
+  const x0 = g.xr - halfWallReach(g, spec);
   const rf = 0.22;
   const rEnd = opts.raisedRim ? Math.min(0.14, (d + LEDGE) / 2 - 0.02) : Math.min(d / 2 - 0.01, 0.3);
   const z0 = -d / 2;
@@ -1362,8 +1372,9 @@ function cornerSpecs(p?: ParamValues): { a: PortalSpec; b: PortalSpec; open: Por
   const head = num('head', RUN_A_SPEC.head);
   const halfWall = clamp(num('halfWall', CORNER_HALF_WALL), 0.45, 1.35);
   const runA = { leg: num('legA', RUN_A_SPEC.leg), rR: num('rA', RUN_A_SPEC.rR!), head };
+  const halfWallExtend = num('halfWallExtend', 0);
   return {
-    a: { ...RUN_A_SPEC, ...runA, halfWall },
+    a: { ...RUN_A_SPEC, ...runA, halfWall, ...(halfWallExtend ? { halfWallExtend } : {}) },
     b: { ...RUN_B_SPEC, leg: num('legB', RUN_B_SPEC.leg), rR: num('rB', RUN_B_SPEC.rR!), head },
     open: { ...RUN_A_OPEN, ...runA },
   };
@@ -1461,10 +1472,14 @@ function cornerPortalParams(): AssetParam[] {
     return { ...hd, at: [L.xB + hd.at[2], hd.at[1], cz + hd.at[0]], dir: [hd.dir[2], hd.dir[1], hd.dir[0]] };
   };
   const pier = (hw: number): HandleAt => (g) => ({ at: [g.xr, (hw + g.yi - g.cr[1]) / 2, g.d / 2 + 0.01], dir: [-1, 0, 0] });
-  const halfWallHandle = (hw: number): HandleAt => (g) => {
-    const openW = Math.max(0.12, g.xr - g.xl);
-    const x0 = g.xr - Math.min(openW * 0.85, clamp(openW * 0.55, 0.5, 1.6));
-    return { at: [(x0 + g.xr) / 2, hw, g.d / 2 + 0.01], dir: [0, 1, 0] };
+  const halfWallHandle = (spec: PortalSpec): HandleAt => (g) => {
+    const x0 = g.xr - halfWallReach(g, spec);
+    return { at: [(x0 + g.xr) / 2, spec.halfWall ?? CORNER_HALF_WALL, g.d / 2 + 0.01], dir: [0, 1, 0] };
+  };
+  // On the half wall's free end, halfway up: drag it along the run to make the half wall longer or shorter.
+  const halfWallEnd = (spec: PortalSpec): HandleAt => (g) => {
+    const reach = halfWallReach(g, spec);
+    return { at: [g.xr - reach, (spec.halfWall ?? CORNER_HALF_WALL) / 2, g.d / 2 + 0.01], dir: [-1, 0, 0], label: 'Half wall length', value: reach };
   };
   return [
     lengthParam('legA', 'Side wall A (Width arm)', RUN_A_SPEC.leg, 0.04, 4.0, (s, p) =>
@@ -1474,9 +1489,9 @@ function cornerPortalParams(): AssetParam[] {
     lengthParam('head', 'Soffit drop', RUN_A_SPEC.head, 0.08, 1.2, (s, p) => runA(s, p, PORTAL_HANDLES.head)),
     lengthParam('rA', 'Corner radius (Width arm)', RUN_A_SPEC.rR!, 0, 1.5, (s, p) => runA(s, p, PORTAL_HANDLES.rR)),
     lengthParam('rB', 'Corner radius (Depth arm)', RUN_B_SPEC.rR!, 0, 1.5, (s, p) => runB(s, p, PORTAL_HANDLES.rR)),
-    lengthParam('halfWall', 'Half wall & ledge height', CORNER_HALF_WALL, 0.45, 1.35, (s, p) =>
-      runA(s, p, halfWallHandle(cornerSpecs(p).a.halfWall ?? CORNER_HALF_WALL)),
-    ),
+    lengthParam('halfWall', 'Half wall & ledge height', CORNER_HALF_WALL, 0.45, 1.35, (s, p) => runA(s, p, halfWallHandle(cornerSpecs(p).a))),
+    // The half wall's length along its run (with its ledge), as an extension of the default length.
+    lengthParam('halfWallExtend', 'Half wall length (extension)', 0, -1.6, 6, (s, p) => runA(s, p, halfWallEnd(cornerSpecs(p).a))),
   ];
 }
 
@@ -2223,7 +2238,7 @@ const roundedGlassWindow = defineItem({
 
 export default definePack({
   name: 'Portal frames',
-  version: '1.4.0',
+  version: '1.5.0',
   author: 'Neest team',
   description:
     'Rounded drywall portals that frame a zone: round-cornered, soft-square, round-top and basket-arch portals, L-shaped and asymmetric frames, a stepped double frame, oak-lined portals, LED-cove and kitchen downlight portals, legs with lit shelf niches, a desk nook, a half-wall portal, rounded ceiling headers, arched partition walls with editable side walls and top drop, and an arched corner bedroom enclosure. All resize freely; the curves are rebuilt for every size.',
