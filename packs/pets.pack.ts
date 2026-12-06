@@ -4,7 +4,8 @@
  * - Birds: a modular wire bird cage of snap-together panels and round connectors (white, with a
  *   white base band, a pull-out tray, a wire floor, a side door, a hanging nest, a bead swing,
  *   perches and feeding cups; resizes in whole modules), a wide version, a round dome cage on a
- *   stand, a floor play stand, and lovebirds in four colour morphs.
+ *   stand, a tall flight cage on a rolling stand (two bolted sections, big front door, casters), a
+ *   floor play stand, and lovebirds in four colour morphs.
  * - Dogs: a round donut bed, a bolster bed, a wire crate with tray and pad, an end-table crate, a
  *   raised double bowl, an outdoor kennel, an octagonal play pen, a pressure gate and a toy basket.
  * - Cats: a tall cat tree, a scratching post, a hooded litter box, a litter cabinet, wall steps, a
@@ -18,6 +19,7 @@ import {
   defineItem,
   definePack,
   discZ,
+  frame4,
   lathe,
   matSlot,
   plantBox,
@@ -950,10 +952,188 @@ const sleepingCat = defineItem({
 
 materials.push({ id: 'water-glass-pet', name: 'Fountain water', category: 'glass', color: '#cfe8f2', roughness: 0.05, opacity: 0.6 });
 
+/**
+ * Flight cage on a rolling stand (from a shop photo, 80 × 50 cm; the cage 15 cm taller than the shop's
+ * 1.3 m one): a black wire cage of two bolted sections, a pull-out tray band and a wire floor, on an open
+ * stand of square tube with a wire shelf and four casters. A large front door spanning both sections,
+ * two full-width perches, four white feeders, a wire platform beside the door and a hanging rope toy.
+ * The stand keeps its height; extra height goes to the cage.
+ */
+function flightCage({ w, d, h }: Size3): Part[] {
+  const parts: Part[] = [];
+  const x0 = -w / 2 + 0.01;
+  const x1 = w / 2 - 0.01;
+  const z0 = -d / 2 + 0.01;
+  const z1 = d / 2 - 0.01;
+  // Heights: casters, the open stand, the tray band, then the cage.
+  const WHEEL = 0.035;
+  const standTop = clamp(h * 0.235, 0.24, 0.34);
+  const TRAY = 0.07;
+  const g0 = standTop + TRAY;
+  const top = h - 0.008;
+  const gH = top - g0;
+  const mid = g0 + gH * 0.46;
+  const tube = 0.022;
+
+  // ── Stand: four square legs on casters, a bottom frame with a wire shelf, a top frame under the tray.
+  const lx = [x0 + 0.012, x1 - 0.012];
+  const lz = [z0 + 0.012, z1 - 0.012];
+  const legBottom = WHEEL * 2 + 0.012;
+  for (const x of lx)
+    for (const z of lz) {
+      parts.push(span('structure', [x - tube / 2, x + tube / 2], [legBottom, standTop], [z - tube / 2, z + tube / 2], { bevel: 0.003 }));
+      // Caster: a swivel plate, a fork and a rubber wheel.
+      parts.push(
+        span('structure', [x - 0.025, x + 0.025], [legBottom - 0.008, legBottom], [z - 0.025, z + 0.025], o),
+        span('structure', [x - 0.016, x - 0.012], [WHEEL, legBottom - 0.008], [z - 0.02, z + 0.02], o),
+        span('structure', [x + 0.012, x + 0.016], [WHEEL, legBottom - 0.008], [z - 0.02, z + 0.02], o),
+        cyl('structure', [x, WHEEL, z], WHEEL, 0.022, { rotation: [0, 0, Math.PI / 2], segments: 20, plan: false }),
+      );
+    }
+  const frameAt = (y: number) => {
+    parts.push(
+      span('structure', [lx[0], lx[1]], [y - tube, y], [lz[1] - tube / 2, lz[1] + tube / 2], o),
+      span('structure', [lx[0], lx[1]], [y - tube, y], [lz[0] - tube / 2, lz[0] + tube / 2], o),
+      span('structure', [lx[0] - tube / 2, lx[0] + tube / 2], [y - tube, y], [lz[0], lz[1]], o),
+      span('structure', [lx[1] - tube / 2, lx[1] + tube / 2], [y - tube, y], [lz[0], lz[1]], o),
+    );
+  };
+  frameAt(legBottom + 0.03);
+  frameAt(standTop);
+  // Bottom wire shelf inside the bottom frame.
+  parts.push(span('frame', [lx[0], lx[1]], [legBottom + 0.028, legBottom + 0.031], [lz[0], lz[1]], o));
+
+  // ── Tray band: a black pull-out tray with a small handle, the cage's wire floor just above it.
+  parts.push(
+    span('structure', [x0, x1], [standTop, g0], [z0, z1], { bevel: 0.004 }),
+    span('structure', [-0.04, 0.04], [standTop + 0.025, standTop + 0.04], [z1, z1 + 0.012], o),
+    span('frame', [x0 + 0.005, x1 - 0.005], [g0 + 0.004, g0 + 0.007], [z0 + 0.005, z1 - 0.005], o),
+  );
+
+  // ── Cage: see-through wire panels (the wires are in the texture) on four sides and the roof.
+  const t = 0.0015;
+  parts.push(
+    span('frame', [x0, x1], [g0, top], [z1 - t, z1 + t], o),
+    span('frame', [x0, x1], [g0, top], [z0 - t, z0 + t], o),
+    span('frame', [x0 - t, x0 + t], [g0, top], [z0, z1], o),
+    span('frame', [x1 - t, x1 + t], [g0, top], [z0, z1], o),
+    span('frame', [x0, x1], [top - t, top + t], [z0, z1], o),
+  );
+  // Horizontal cross wires every ~11 cm (at most 9 rows) on the front and sides; the back usually stands on a wall.
+  const crossN = clamp(Math.round(gH / 0.11), 2, 9);
+  for (const y of cells(crossN, g0, top)) {
+    parts.push(
+      rodX('structure', x0, x1, y, z1 + 0.002, 0.0016, o),
+      rodZ('structure', x0 - 0.002, y, z0, z1, 0.0016, o),
+      rodZ('structure', x1 + 0.002, y, z0, z1, 0.0016, o),
+    );
+  }
+  // Section frames: rails round the bottom, the middle joint and the top; corner uprights; bolts on the front.
+  for (const y of [g0 + 0.006, mid, top - 0.004]) {
+    parts.push(
+      rodX('structure', x0, x1, y, z1 + 0.003, 0.0045, o),
+      rodX('structure', x0, x1, y, z0 - 0.003, 0.0045, o),
+      rodZ('structure', x0 - 0.003, y, z0, z1, 0.0045, o),
+      rodZ('structure', x1 + 0.003, y, z0, z1, 0.0045, o),
+    );
+    for (const x of [x0, x1]) parts.push(sphere('structure', [x, y, z1 + 0.008], 0.007, o));
+  }
+  for (const x of [x0, x1]) for (const z of [z0, z1]) parts.push(vcyl('structure', x, z, g0, top, 0.005, o));
+  // The middle joint has a second rail just under it (the two sections' frames).
+  parts.push(rodX('structure', x0, x1, mid - 0.012, z1 + 0.003, 0.0035, o));
+
+  // ── Front door across both sections, centred: frame, wire infill, latch and hinges.
+  const doorW = clamp(w * 0.37, 0.2, 0.42);
+  const doorH = clamp(gH * 0.62, 0.3, 0.8);
+  const dcx = 0;
+  const dy0 = g0 + gH * 0.15;
+  const dx: [number, number] = [dcx - doorW / 2, dcx + doorW / 2];
+  const dy: [number, number] = [dy0, dy0 + doorH];
+  const dz: [number, number] = [z1 + 0.004, z1 + 0.012];
+  parts.push(...frame4('structure', dx, dy, dz, 0.012), span('frame', [dx[0] + 0.012, dx[1] - 0.012], [dy[0] + 0.012, dy[1] - 0.012], [z1 + 0.007, z1 + 0.009], o));
+  for (const y of cells(Math.max(2, Math.round(doorH / 0.11)), dy[0], dy[1])) parts.push(rodX('structure', dx[0], dx[1], y, z1 + 0.011, 0.0016, o));
+  const latchY = (dy[0] + dy[1]) / 2;
+  parts.push(
+    span('structure', [dx[0] - 0.018, dx[0] + 0.008], [latchY - 0.03, latchY + 0.03], [z1 + 0.012, z1 + 0.02], o),
+    vcyl('structure', dx[0] - 0.006, z1 + 0.024, latchY - 0.02, latchY + 0.02, 0.003, o),
+  );
+  for (const y of [dy[0] + 0.08, dy[1] - 0.08]) parts.push(vcyl('structure', dx[1] + 0.003, z1 + 0.008, y - 0.02, y + 0.02, 0.005, o));
+
+  // ── Inside: two full-width perches, four white feeders on the front, a wire platform right of the door.
+  const perchLow = g0 + gH * 0.33;
+  const perchHigh = g0 + gH * 0.75;
+  const pz = (z0 + z1) / 2 + d * 0.06;
+  for (const y of [perchLow, perchHigh]) parts.push(rodX('perches', x0 + 0.004, x1 - 0.004, y, pz, 0.012, o));
+  const cupW = clamp(w * 0.13, 0.08, 0.12);
+  for (const y of [perchLow - 0.015, perchHigh - 0.005])
+    for (const side of [-1, 1]) {
+      const cx = side < 0 ? x0 + 0.04 + cupW / 2 : x1 - 0.04 - cupW / 2;
+      // A feeder hooked on the inside of the front: a white tub with a raised back lip.
+      parts.push(
+        span('cups', [cx - cupW / 2, cx + cupW / 2], [y - 0.025, y + 0.02], [z1 - 0.07, z1 - 0.006], { bevel: 0.006, plan: false }),
+        span('cups', [cx - cupW / 2, cx + cupW / 2], [y + 0.02, y + 0.045], [z1 - 0.012, z1 - 0.006], o),
+      );
+      // Its small feeding door in the front grid (to refill from outside): a frame with a catch on the inner side.
+      const fx: [number, number] = [cx - cupW / 2 - 0.012, cx + cupW / 2 + 0.012];
+      const fy: [number, number] = [y - 0.035, y + 0.06];
+      parts.push(...frame4('structure', fx, fy, [z1 + 0.003, z1 + 0.008], 0.006));
+      const catchX = side < 0 ? fx[1] : fx[0];
+      parts.push(span('structure', [catchX - 0.006, catchX + 0.006], [(fy[0] + fy[1]) / 2 - 0.012, (fy[0] + fy[1]) / 2 + 0.012], [z1 + 0.008, z1 + 0.013], o));
+    }
+  if (x1 - (dx[1] + 0.05) > 0.12) {
+    parts.push(span('frame', [dx[1] + 0.05, x1 - 0.004], [mid - 0.004, mid - 0.001], [z0 + 0.004, z1 - 0.004], o));
+    parts.push(rodX('structure', dx[1] + 0.05, x1, mid - 0.003, z1 - 0.01, 0.003, o), rodZ('structure', dx[1] + 0.05, mid - 0.003, z0, z1 - 0.01, 0.003, o));
+  }
+
+  // ── Hanging toy from the roof: a chain, a rope with stacked wood and white blocks and rope tassels.
+  const tx = dcx + 0.02;
+  const tz = (z0 + z1) / 2;
+  const toyTop = top - 0.06;
+  const toyLen = Math.min(0.42, gH * 0.42);
+  parts.push(vcyl('structure', tx, tz, toyTop, top, 0.002, o), vcyl('perches', tx, tz, toyTop - toyLen, toyTop, 0.006, o));
+  // Blocks stacked close on the rope, alternating wood and white, of varying widths, each turned a little.
+  const blocks = 9;
+  const step = (toyLen - 0.05) / (blocks - 1);
+  for (const i of range(blocks)) {
+    const y = toyTop - 0.025 - i * step;
+    const half = [0.03, 0.022, 0.034, 0.026, 0.038, 0.024, 0.032, 0.028, 0.036][i];
+    parts.push(span(i % 2 ? 'cups' : 'perches', [tx - half, tx + half], [y - step * 0.42, y + step * 0.42], [tz - half * 0.7, tz + half * 0.7], { bevel: 0.004, rotation: [0, (i * Math.PI) / 7, 0], plan: false }));
+  }
+  // A short rope fringe under the last block.
+  const fringeTop = toyTop - toyLen + 0.01;
+  for (const k of range(5)) {
+    const a = (k / 5) * Math.PI * 2;
+    parts.push(rod('perches', [tx + Math.cos(a) * 0.01, fringeTop, tz + Math.sin(a) * 0.01], [tx + Math.cos(a) * 0.022, fringeTop - 0.07, tz + Math.sin(a) * 0.022], 0.003, o));
+  }
+  return parts;
+}
+
+const flightCageItem = defineItem({
+  ...common,
+  id: 'bird-flight-cage-stand',
+  name: 'Bird flight cage on rolling stand',
+  group: 'Bird cages',
+  tags: ['bird cage', 'flight cage', 'parrot cage', 'cockatiel', 'conure', 'rolling stand', 'casters', 'lồng chim', 'lồng vẹt', 'chuồng chim', 'pet'],
+  description:
+    'A tall black wire flight cage of two bolted sections on an open rolling stand: a big front door across both sections, a pull-out tray, a wire floor, two full-width wooden perches, four white feeders, a wire platform beside the door and a hanging rope toy. Under it a wire shelf and four casters. 80 × 50 cm, 1.45 m tall.',
+  defaultSize: { w: 0.8, d: 0.5, h: 1.45 },
+  minSize: { w: 0.5, d: 0.4, h: 1.1 },
+  maxSize: { w: 1.6, d: 0.9, h: 2.1 },
+  slots: [
+    matSlot('frame', 'Wire panels', 'wire-mesh-black'),
+    matSlot('structure', 'Frame, stand, tray & casters', 'metal-black-matte'),
+    matSlot('cups', 'Feeders & toy blocks', 'white-plastic'),
+    matSlot('perches', 'Perches & rope toy', 'perch-wood'),
+  ],
+  variants: [{ id: 'white', name: 'White', materials: { frame: 'wire-mesh-white', structure: 'white-plastic' } }],
+  build: (size) => keep(flightCage(size), size),
+});
+
 const items: PackItem[] = [
   cage,
   cageWide,
   domeCage,
+  flightCageItem,
   playStand,
   lovebird,
   donutBed,
@@ -980,7 +1160,7 @@ const items: PackItem[] = [
 
 export default definePack({
   name: 'Pets',
-  version: '1.0.0',
+  version: '1.1.0',
   author: 'Neest',
   description: 'Cages, beds, crates, cat trees, bowls and more for birds, dogs and cats, plus lovebirds and a sleeping cat.',
   license: 'CC0-1.0',
