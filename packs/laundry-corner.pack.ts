@@ -1,6 +1,7 @@
 /**
  * Laundry corner: a bamboo frame that stacks a dryer over a front-load washer (with a shelf on top), a
- * white metal stacking rack with a wood top doing the same, a bamboo-and-black-metal side shelf, a wicker basket of rolled towels (or of bottles), a pair of
+ * white metal stacking rack with a wood top doing the same, a wall-mounted folding drying rack (scissor
+ * arms, three aluminium bars), a bamboo-and-black-metal side shelf, a wicker basket of rolled towels (or of bottles), a pair of
  * detergent bottles and the washer's wall tap. The ready group "Stacked laundry corner" puts them
  * together with the catalogue's own washer and dryer.
  */
@@ -188,6 +189,95 @@ const metalRack = defineItem({
   planDetail: ({ w, d }) => [line([-w / 2, -d / 2], [w / 2, d / 2]), line([-w / 2, d / 2], [w / 2, -d / 2])],
 });
 
+// ───────────────────────── Wall-mounted folding drying rack ─────────────────────────
+
+/**
+ * A folding clothes drying rack on the wall (from a shop photo, "giàn phơi xếp gắn tường"): two wall
+ * brackets, each with a scissor arm (lazy tongs) that folds out from the wall, carrying three flat
+ * aluminium bars along the width, each a step further out and a little higher, with hanger holes
+ * along them. The width follows the item; the depth is how far the arms are pulled out (narrow = folded
+ * flat against the wall); the brackets sit near the bar ends.
+ */
+function buildFoldingDryer({ w, d, h }: Size3): Part[] {
+  const parts: Part[] = [];
+  const o = { plan: false };
+  const BAR_W = 0.045;
+  const BAR_T = 0.016;
+  const zWall = -d / 2;
+  const PLATE = 0.012;
+  const bars = 3;
+  // The arm: a lazy tong of `bars` cells from the bracket to the front bar, its height steady, rising a
+  // little outward so each bar sits higher than the one behind it.
+  const tongH = Math.min(0.13, h * 0.35);
+  const rise = Math.min(0.08, h * 0.2);
+  const yTop0 = h - BAR_T - rise;
+  const z0 = zWall + PLATE + 0.01;
+  const z1 = d / 2 - BAR_W / 2;
+  const cell = (z1 - z0) / bars;
+  const nodeZ = (i: number) => z0 + i * cell;
+  const top = (i: number) => yTop0 + (rise * i) / bars;
+  const inset = clamp(w * 0.12, 0.08, 0.35);
+  for (const bx of [-w / 2 + inset, w / 2 - inset]) {
+    // Wall bracket: a tall plate with a channel the arm's back end slides in.
+    parts.push(
+      span('metal', [bx - 0.025, bx + 0.025], [0, yTop0 + 0.01], [zWall, zWall + PLATE], { bevel: 0.003 }),
+      span('metal', [bx - 0.012, bx + 0.012], [yTop0 - tongH - 0.03, yTop0 + 0.01], [zWall + PLATE, zWall + PLATE + 0.012], o),
+    );
+    for (const y of [0.05, yTop0 - tongH - 0.05]) parts.push(cyl('caps', [bx, y, zWall + PLATE + 0.002], 0.006, 0.006, { rotation: [Math.PI / 2, 0, 0], plan: false }));
+    // Scissor links, crossing in every cell; two link sets side by side so the arm reads as a pair of flats.
+    for (const i of range(bars)) {
+      const za = nodeZ(i);
+      const zb = nodeZ(i + 1);
+      const ya = top(i);
+      const yb = top(i + 1);
+      for (const side of [-1, 1]) {
+        const x = bx + side * 0.007;
+        parts.push(
+          rod('metal', side < 0 ? [x, ya, za] : [x, ya - tongH, za], side < 0 ? [x, yb - tongH, zb] : [x, yb, zb], 0.0045, o),
+        );
+      }
+      // The pivot where the two links cross.
+      parts.push(cyl('caps', [bx, (ya + yb - tongH) / 2, (za + zb) / 2], 0.006, 0.026, { rotation: [0, 0, Math.PI / 2], plan: false }));
+    }
+  }
+  // Three flat bars along the width, each on top of a tong node, with hanger holes along their faces.
+  const holeN = clamp(Math.round(w / 0.12), 6, 14);
+  for (const k of range(bars)) {
+    const zc = nodeZ(k + 1);
+    const y0 = top(k + 1);
+    parts.push(span('metal', [-w / 2, w / 2], [y0, y0 + BAR_T], [zc - BAR_W / 2, zc + BAR_W / 2], { bevel: 0.003 }));
+    // End caps.
+    for (const s of [-1, 1]) parts.push(span('caps', s < 0 ? [-w / 2 - 0.006, -w / 2] : [w / 2, w / 2 + 0.006], [y0, y0 + BAR_T], [zc - BAR_W / 2, zc + BAR_W / 2], o));
+    // Hanger holes: dark discs on the outer face.
+    const xs = range(holeN).map((i) => -w / 2 + ((i + 0.5) * w) / holeN);
+    for (const x of xs) parts.push(cyl('caps', [x, y0 + BAR_T / 2, zc + BAR_W / 2 + 0.0005], 0.005, 0.002, { rotation: [Math.PI / 2, 0, 0], plan: false }));
+  }
+  return parts;
+}
+
+const foldingDryer = defineItem({
+  id: 'wall-folding-drying-rack',
+  name: 'Wall-mounted folding drying rack',
+  category: 'laundry',
+  type: 'appliances',
+  group: 'Laundry',
+  tags: ['drying rack', 'clothes airer', 'wall mounted', 'folding', 'scissor', 'telescopic', 'laundry', 'balcony', 'giàn phơi', 'giàn phơi xếp', 'giàn phơi gắn tường', 'aluminium'],
+  description:
+    'A folding clothes drying rack on two wall brackets: scissor arms pull out from the wall and carry three flat aluminium bars with hanger holes, each a step further out and higher. Resize the width to the wall; a shallow depth shows it folded flat.',
+  mount: 'wall',
+  defaultElevation: 1.65,
+  defaultSize: { w: 1.6, d: 0.55, h: 0.4 },
+  minSize: { w: 0.8, d: 0.1, h: 0.3 },
+  maxSize: { w: 3.0, d: 0.8, h: 0.6 },
+  resizable: { w: true, d: true, h: true },
+  slots: [matSlot('metal', 'Aluminium bars & arms', 'metal-brushed-steel'), matSlot('caps', 'Caps, pivots & holes', 'plastic-black')],
+  variants: [
+    { id: 'champagne', name: 'Champagne', materials: { metal: 'metal-champagne' } },
+    { id: 'black', name: 'Black', materials: { metal: 'metal-black-matte', caps: 'metal-brushed-steel' } },
+  ],
+  build: (size) => buildFoldingDryer(size),
+});
+
 // ───────────────────────── Bamboo and metal side shelf ─────────────────────────
 
 const R_POST = 0.009;
@@ -362,9 +452,9 @@ const wallTap = defineItem({
 
 export default definePack({
   name: 'Laundry corner',
-  version: '1.1.0',
+  version: '1.2.0',
   author: 'Neest team',
-  description: 'A bamboo washer-dryer stacking frame, a white metal stacking rack, a bamboo-and-metal side shelf, a wicker basket of towels or bottles, detergent bottles and a washer wall tap.',
+  description: 'A bamboo washer-dryer stacking frame, a white metal stacking rack, a wall-mounted folding drying rack, a bamboo-and-metal side shelf, a wicker basket of towels or bottles, detergent bottles and a washer wall tap.',
   license: 'CC0 (made for Neest)',
-  items: [stackFrame, metalRack, sideShelf, towelBasket, detergentBottles, wallTap],
+  items: [stackFrame, metalRack, foldingDryer, sideShelf, towelBasket, detergentBottles, wallTap],
 });
