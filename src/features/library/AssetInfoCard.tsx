@@ -462,7 +462,9 @@ function InfoVariants({ asset }: { asset: AssetDefinition }) {
           });
         }}
       />
-      <div className="vs-caption">{current.name}</div>
+      <div className="vs-caption" title={current.name}>
+        {current.name}
+      </div>
     </div>
   );
 }
@@ -531,7 +533,9 @@ function InfoBody({
   return (
     <div className="aic-body">
       <header className="aic-head">
-        <strong className="aic-name">{asset.name}</strong>
+        <strong className="aic-name" title={asset.name}>
+          {asset.name}
+        </strong>
         <span className="aic-meta">
           {asset.group} · {ASSET_CATEGORY_LABELS[asset.category]}
         </span>

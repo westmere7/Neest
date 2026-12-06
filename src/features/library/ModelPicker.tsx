@@ -75,7 +75,7 @@ export function ModelPicker({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${label}: ${current.name} (${models.length} models)`}
-        title={`${label} · ${models.length} to choose from`}
+        title={`${current.name} · ${models.length} models`}
         onClick={() => setOpen(!open)}
       >
         <Icon size={12} aria-hidden />
@@ -94,6 +94,7 @@ export function ModelPicker({
                 role="menuitemradio"
                 aria-checked={on}
                 className={`mp-item${on ? ' on' : ''}`}
+                title={m.name}
                 onClick={() => {
                   setOpen(false);
                   if (!on) onPick(m);

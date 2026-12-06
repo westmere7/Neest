@@ -65,7 +65,9 @@ export function OpeningFinishes({ project, openingId }: { project: Project; open
         onDelete={(v) => usePrefsStore.getState().deleteAssetVariant(USER_FINISH_KEY[family], v.id.slice('user:'.length))}
         size="sm"
       />
-      <div className="vs-caption">{current ? current.name : 'Custom finish'}</div>
+      <div className="vs-caption" title={current ? current.name : 'Custom finish'}>
+        {current ? current.name : 'Custom finish'}
+      </div>
       {!current && naming === null && (
         <Button size="sm" variant="subtle" onClick={() => setNaming(`My ${NOUN[family]} finish ${(saved?.length ?? 0) + 1}`)}>
           <Bookmark size={13} aria-hidden /> Save as variant
@@ -98,6 +100,7 @@ export function OpeningToolFinish({ kind }: { kind: OpeningKind }) {
   const options = finishOptions(family, saved);
   const defaultId = kind === 'door-arched' ? 'light-oak' : options[0].id;
   const selected = options.find((v) => v.id === chosen)?.id ?? defaultId;
+  const selectedName = options.find((v) => v.id === selected)?.name;
   return (
     <div className="object-variants">
       <VariantSwatches
@@ -107,7 +110,9 @@ export function OpeningToolFinish({ kind }: { kind: OpeningKind }) {
         onDelete={(v) => usePrefsStore.getState().deleteAssetVariant(USER_FINISH_KEY[family], v.id.slice('user:'.length))}
         size="sm"
       />
-      <div className="vs-caption">{options.find((v) => v.id === selected)?.name}</div>
+      <div className="vs-caption" title={selectedName}>
+        {selectedName}
+      </div>
     </div>
   );
 }

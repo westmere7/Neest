@@ -405,6 +405,7 @@
   max-height: none;
 }
 .inspector-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -446,15 +447,13 @@
 }
 .inspector-head h2.inspector-title {
   grid-column: 1 / -1;
+  min-width: 0;
   padding-right: 8px;
   font-size: 15px;
   line-height: 1.3;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Live 3D preview of the selected item (Inspector, Item section). */
 .object-preview {

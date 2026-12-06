@@ -71,9 +71,13 @@
 }
 .vs-caption {
   margin-top: 4px;
+  max-width: 100%;
   color: var(--text-3);
   font-size: 11px;
   line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .vs-save {
   display: flex;
@@ -113,6 +117,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 100%;
+  min-width: 0;
   height: 24px;
   padding: 0 8px 0 9px;
   border: 1px solid var(--border);
@@ -123,6 +129,15 @@
   font-size: 11.5px;
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease);
+}
+.model-picker svg {
+  flex: none;
+}
+.model-picker span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .model-picker svg:first-child {
   color: var(--accent-strong);
@@ -142,6 +157,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  max-width: 100%;
+  min-width: 0;
 }
 .model-picker.open {
   border-color: var(--accent);
@@ -153,6 +170,7 @@
   display: flex;
   flex-direction: column;
   min-width: 150px;
+  max-width: 100%;
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -163,6 +181,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  min-width: 0;
   height: 26px;
   padding: 0 8px;
   border: 0;
@@ -173,6 +193,15 @@
   font-size: 12px;
   text-align: left;
   cursor: pointer;
+}
+.mp-item svg {
+  flex: none;
+}
+.mp-item span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mp-item svg:first-child {
   color: var(--accent-strong);
@@ -230,6 +259,8 @@
 /* Inspector: the model list floats over the panel (like the Layer dropdown) instead of pushing it down. */
 .object-models .model-picker-wrap {
   position: relative;
+  max-width: 100%;
+  min-width: 0;
 }
 .object-models .mp-list {
   position: absolute;
@@ -237,16 +268,15 @@
   right: 0;
   z-index: 40;
   box-shadow: var(--shadow-lg);
-}
-.object-models .mp-list {
   width: max-content;
-  max-width: 260px;
+  max-width: min(260px, 100%);
 }
 .object-models .mp-list button {
   white-space: nowrap;
 }
 .object-models {
   flex-wrap: wrap;
+  min-width: 0;
 }
 /* Shape edits hold the model: the note sits on its own line under the picker. */
 .object-models > .field-hint {

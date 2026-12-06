@@ -67,7 +67,9 @@ export function ObjectVariants({ project, objectId, asset }: { project: Project;
         onDelete={(v) => usePrefsStore.getState().deleteAssetVariant(asset.id, v.id.slice('user:'.length))}
         size="sm"
       />
-      <div className="vs-caption">{current ? current.name : 'Custom finish'}</div>
+      <div className="vs-caption" title={current ? current.name : 'Custom finish'}>
+        {current ? current.name : 'Custom finish'}
+      </div>
       {canSave && naming === null && (
         <Button size="sm" variant="subtle" onClick={() => setNaming(`My ${asset.name.toLowerCase()} ${(saved?.length ?? 0) + 1}`)}>
           <Bookmark size={13} aria-hidden /> Save as variant

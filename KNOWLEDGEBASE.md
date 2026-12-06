@@ -3021,3 +3021,8 @@ Known limitations (also in README):
      swivel elbow knuckle, upper gas-spring arm & VESA 100×100 mount), glowing sunset desktop wallpaper (`monitor-wallpaper` pattern &
      material), `with-webcam` / `no-webcam` models, and 5 finish variants (`white-arm`, `black-arm`, `silver-arm`, `white-arm-off`,
      `black-arm-off`). Rendered thumbnails and added unit tests in `src/packs/packs.test.ts` (done).
+272. "Mấy tên và tên variant khi text dài quá để 1 dòng và hiện ..." → added `flex: none` on `.inspector-head` (fixing vertical
+     compression/overlap of stacked headers in scrollable Inspectors) and switched `.inspector-head h2.inspector-title`,
+     `.model-picker span`, `.mp-item span`, `.vs-caption`, and `.aic-name` (`src/features/editor/editor.css`,
+     `src/features/library/variants.css`, `src/features/library/library.css`) to single-line `text-overflow: ellipsis` with full-text
+     `title` tooltips in `ModelPicker.tsx`, `ObjectVariants.tsx`, `OpeningFinishes.tsx`, and `AssetInfoCard.tsx` (done).
