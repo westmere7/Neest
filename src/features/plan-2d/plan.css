@@ -112,6 +112,10 @@
   font-family: var(--font-sans);
   font-weight: 600;
 }
+.plan-measures .measure-handle {
+  fill: var(--canvas);
+  pointer-events: none;
+}
 .plan-measures .measure-del {
   cursor: pointer;
   opacity: 0.55;

@@ -556,6 +556,12 @@ All are immer recipes `(draft, …args)`; call them via `projectStore.execute(la
     the level X / Y lines (red / blue); the plan snaps on the floor; else the surface. Shift with a first point forces
     the vertical and takes the height of what is under the pointer (a corner's height when one is near). The snap is a
     small ring with a centre dot and a chip ("Corner · h 2.70 m"). Points are stored to 0.1 mm.
+  - **Editing a measure:** saved lines are drawn heavier (2D: a 2.6 px line under the dimension; 3D: drei `Line`,
+    3 px on screen) with a handle on each end. Drag a handle to move that end with the same snaps as drawing, the
+    other end as the anchor (2D: the Measure tool grabs an end within hit tolerance, keeps its height; 3D: the end
+    dot is the handle, then vertical / level locks from the other end). The drop is one undo step
+    (`moveMeasureEnd`, "Move measurement point"); Esc drops the drag. `editor.measureDrag` draws the end where it is
+    going meanwhile (`withDrag`). In 2D a click on an end without dragging starts a new measure there.
 
 ### Doors, windows & passages
 - **Kinds:** door-single, door-double, door-french, door-sliding, door-pocket, door-bifold, door-barn and door-pivot; passage, passage-arched and passage-moon; window-single, window-double, window-fixed, window-sliding, window-tall, window-arched and window-round. `isPassageKind()` and `isDoorKind` cover the passages.
@@ -3076,3 +3082,8 @@ Known limitations (also in README):
      platform beside the door, a hanging block toy, a pull-out tray band and wire floor, on an open square-tube stand
      with a wire shelf and four casters. The stand keeps its height (≈ 34 cm to the tray); extra height goes to the cage.
      Four slots (wire, frame & stand, feeders & toy, perches); White variant. Thumbnail rendered (done).
+277. "Thicker measuring lines. Allow editing the 2 points of any measurement line." → saved measures drawn heavier
+     (2D underline 2.6 px, 3D screen-space drei `Line` 3 px) with end handles; dragging a handle moves that end with
+     the drawing snaps (other end as anchor, 3D vertical / level locks), one undo step, Esc cancels; a click on a 2D end
+     starts a new measure from it (§ Walls › Editing a measure). Tests in features/measure/measures.test.ts; checked in
+     the browser (2D drag snapping to a wall face with a live label, 3D handle drag with level lock, Esc) (done).

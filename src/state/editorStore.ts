@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Opening, OpeningDesign, OpeningKind, PlacedObject, Vec2, WallRole } from '@/domain/model/schema';
+import type { Opening, OpeningDesign, OpeningKind, PlacedObject, Vec2, Vec3, WallRole } from '@/domain/model/schema';
 import type { MaterialTarget } from '@/domain/commands/entities';
 import type { ServiceHost, ServicePointKind, ServiceSystem } from '@/domain/model/services';
 import { useProjectStore } from './projectStore';
@@ -146,6 +146,8 @@ export interface EditorState {
   hint: string | null;
   /** The measurement under the pointer in the Measure tool (Delete removes it; see features/measure). */
   measureHover: string | null;
+  /** An end point of a saved measurement being dragged (drawn there until the drop saves it). */
+  measureDrag: { id: string; end: 'a' | 'b'; p: Vec3 } | null;
   /** Currently focused material in the material editor. */
   activeMaterialId: string | null;
   /** Open finish picker panel (desktop), or null. Closed when the selection changes. */
@@ -260,6 +262,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   snapLabel: null,
   hint: null,
   measureHover: null,
+  measureDrag: null,
   activeMaterialId: null,
   materialPicker: null,
   cameraRequest: null,

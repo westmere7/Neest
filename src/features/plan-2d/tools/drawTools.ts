@@ -11,7 +11,7 @@ import { useProjectStore } from '@/state/projectStore';
 import { useEditorStore, type WallReference } from '@/state/editorStore';
 import { toast } from '@/state/uiStores';
 import type { Tool, ToolEnv, ToolOverlay } from './types';
-import { addMeasure, deleteMeasure, listMeasures, measureNear } from '@/features/measure/measures';
+import { addMeasure, deleteMeasure, listMeasures, measureEndNear, measureNear, moveMeasureEnd } from '@/features/measure/measures';
 
 /** Typed numeric entry while drawing (e.g. type 3.5 then Enter for an exact length). */
 export class NumericEntry {
@@ -648,7 +648,7 @@ export function createSplitTool(): Tool {
 // ───────────────────────── Measure ─────────────────────────
 
 const MEASURE_HINT =
-  'Click two points to measure (snaps to corners, wall faces and items; Shift keeps it straight). On a wall face, F measures the clear distance to the opposite face. Measures stay until you delete them: hover one and press Delete, or click its ×.';
+  'Click two points to measure (snaps to corners, wall faces and items; Shift keeps it straight). On a wall face, F measures the clear distance to the opposite face. Measures stay until you delete them: hover one and press Delete, or click its ×. Drag an end point to move it.';
 
 /** A plan point as a point on the floor. */
 const onFloor = (p: Vec2) => ({ x: p.x, y: p.y, z: 0 });
@@ -687,12 +687,32 @@ export function createMeasureTool(): Tool {
     if (useEditorStore.getState().measureHover !== id) useEditorStore.getState().set({ measureHover: id });
   };
 
+  /**
+   * An end point of a saved measure, pressed: a drag moves it (snapping as when drawing, the other end as anchor,
+   * one undo step on release); a click without moving starts a new measure there.
+   */
+  let grab: { id: string; end: 'a' | 'b'; from: Vec2; fixed: Vec2; z: number; moved: boolean } | null = null;
+  const endNear = (env: ToolEnv, p: Vec2) => measureEndNear(listMeasures(env.project()), p, env.tol());
+
   return {
     id: 'measure',
     cursor: 'crosshair',
     hint: MEASURE_HINT,
-    busy: () => a !== null,
+    busy: () => a !== null || grab !== null,
     onPointerMove(e, env) {
+      if (grab) {
+        if (!grab.moved && dist(grab.from, e.world) > env.tol() * 0.4) grab.moved = true;
+        if (!grab.moved) return;
+        const r = env.snap(e.world, { anchor: grab.fixed, forceAngle: e.shift, edges: true });
+        env.setSnapLabel(r.label || null);
+        useEditorStore.getState().set({ measureDrag: { id: grab.id, end: grab.end, p: { x: r.point.x, y: r.point.y, z: grab.z } } });
+        const o: ToolOverlay = { snap: snapMark(r), lines: (r.guides ?? []).map((g) => ({ ...g, kind: 'guide' as const })) };
+        if (r.kind !== 'none' && r.label) o.labels = [{ p: r.point, text: r.label, offset: { x: 10, y: -10 } }];
+        env.setOverlay(o);
+        return;
+      }
+      // Over a saved measure's end point: it can be dragged.
+      env.setCursor(!a && endNear(env, e.world) ? 'move' : 'crosshair');
       const r = env.snap(e.world, { anchor: a, forceAngle: e.shift, edges: true });
       hover = r;
       env.setSnapLabel(r.label || null);
@@ -709,6 +729,16 @@ export function createMeasureTool(): Tool {
     },
     onPointerDown(e, env) {
       if (e.button !== 0) return;
+      if (!a) {
+        const hit = endNear(env, e.world);
+        const m = hit && env.project().measurements?.[hit.id];
+        if (hit && m) {
+          const other = hit.end === 'a' ? m.b : m.a;
+          grab = { ...hit, from: e.world, fixed: { x: other.x, y: other.y }, z: m[hit.end].z ?? 0, moved: false };
+          setHover(null);
+          return;
+        }
+      }
       const r = env.snap(e.world, { anchor: a, forceAngle: e.shift, edges: true });
       if (!a) {
         a = r.point;
@@ -722,6 +752,24 @@ export function createMeasureTool(): Tool {
         aFace = null;
         env.setHint(MEASURE_HINT);
       }
+    },
+    onPointerUp(_e, env) {
+      if (!grab) return;
+      const g = grab;
+      grab = null;
+      const drag = useEditorStore.getState().measureDrag;
+      useEditorStore.getState().set({ measureDrag: null });
+      env.setOverlay(null);
+      if (g.moved) {
+        if (drag && drag.id === g.id) moveMeasureEnd(g.id, g.end, drag.p);
+        return;
+      }
+      // A click on an end point without dragging: a new measure starts there.
+      const m = env.project().measurements?.[g.id];
+      if (!m) return;
+      a = { x: m[g.end].x, y: m[g.end].y };
+      aFace = null;
+      env.setHint('Click the second point. Esc cancels.');
     },
     onKeyDown(e, env) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -738,6 +786,12 @@ export function createMeasureTool(): Tool {
     },
     cancel(env) {
       setHover(null);
+      if (grab) {
+        grab = null;
+        useEditorStore.getState().set({ measureDrag: null });
+        env.setOverlay(null);
+        return true;
+      }
       if (a) {
         a = null;
         aFace = null;

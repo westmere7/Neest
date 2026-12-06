@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, Line } from '@react-three/drei';
 import type { Measurement, Vec3 } from '@/domain/model/schema';
 import { derivePlan } from '@/domain/geometry/derive';
 import { snapPoint } from '@/domain/geometry/snapping';
@@ -10,7 +10,7 @@ import { formatLength } from '@/domain/model/units';
 import { useProjectStore } from '@/state/projectStore';
 import { useEditorStore } from '@/state/editorStore';
 import { planKeyRouter } from '@/features/plan-2d/PlanCanvas';
-import { addMeasure, deleteMeasure, measureText, useMeasures } from '@/features/measure/measures';
+import { addMeasure, deleteMeasure, measureText, moveMeasureEnd, useMeasures } from '@/features/measure/measures';
 import { worldPerPixel } from './edit3d';
 
 /**
@@ -96,6 +96,11 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
   const cursorRef = useRef<Snap3 | null>(null);
   aRef.current = a;
   cursorRef.current = cursor;
+  /** The saved measure end being dragged (its handle was pressed). */
+  const dragRef = useRef<{ id: string; end: 'a' | 'b'; from: Vec3 } | null>(null);
+  /** Starts dragging an end handle (set up by the effect, which owns the pointer handling). */
+  const grabRef = useRef<((id: string, end: 'a' | 'b') => void) | null>(null);
+  const dragging = useEditorStore((s) => s.measureDrag?.id ?? null);
 
   useEffect(() => {
     if (!active) {
@@ -203,12 +208,50 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
     };
 
     const onMove = (e: PointerEvent) => {
+      if (dragRef.current) return;
       const s = pick(e);
       setCursor(s);
       useEditorStore.getState().set({ cursor: s ? { x: s.p.x, y: s.p.z } : null, snapLabel: s ? `${s.label} · h ${f(s.p.y)}` : null });
     };
+
+    // Dragging a saved measure's end: the other end is the anchor (vertical and level locks from it), the drop
+    // saves it (one undo step). Window listeners: the pointer may pass over labels while dragging.
+    const onDragMove = (e: PointerEvent) => {
+      const g = dragRef.current;
+      if (!g) return;
+      const s = pick(e);
+      setCursor(s);
+      if (!s) return;
+      useEditorStore.getState().set({ measureDrag: { id: g.id, end: g.end, p: toVec3(s.p) }, snapLabel: `${s.label} · h ${f(s.p.y)}` });
+    };
+    const endDrag = (save: boolean) => {
+      const g = dragRef.current;
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', onDragUp);
+      if (!g) return;
+      dragRef.current = null;
+      const d = useEditorStore.getState().measureDrag;
+      useEditorStore.getState().set({ measureDrag: null, hint: HINT_3D });
+      setA(null);
+      aRef.current = null;
+      const moved = d && (d.p.x !== g.from.x || d.p.y !== g.from.y || d.p.z !== g.from.z);
+      if (save && d && moved) moveMeasureEnd(g.id, g.end, d.p);
+    };
+    const onDragUp = () => endDrag(true);
+    grabRef.current = (id, end) => {
+      const m = useProjectStore.getState().project?.measurements?.[id];
+      if (!m || aRef.current || dragRef.current) return;
+      const fixed = toWorld(end === 'a' ? m.b : m.a);
+      dragRef.current = { id, end, from: { ...m[end], z: m[end].z ?? 0 } };
+      setA(fixed);
+      aRef.current = fixed;
+      useEditorStore.getState().set({ measureDrag: { id, end, p: { ...m[end], z: m[end].z ?? 0 } }, measureHover: null, hint: 'Drag to the new point (same snaps as drawing; Shift keeps it vertical). Esc cancels.' });
+      window.addEventListener('pointermove', onDragMove);
+      window.addEventListener('pointerup', onDragUp);
+    };
+
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || dragRef.current) return;
       const s = pick(e);
       if (!s) return;
       const A = aRef.current;
@@ -255,6 +298,10 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
       return true;
     };
     const cancel = (): boolean => {
+      if (dragRef.current) {
+        endDrag(false);
+        return true;
+      }
       if (aRef.current) {
         setA(null);
         useEditorStore.getState().set({ hint: HINT_3D });
@@ -274,6 +321,8 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointerleave', onLeave);
+      endDrag(false);
+      grabRef.current = null;
       if (planKeyRouter.current === keys) planKeyRouter.current = null;
       if (planKeyRouter.cancel === cancel) planKeyRouter.cancel = null;
       el.style.cursor = '';
@@ -286,9 +335,12 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
   const lockColor = cursor && AXIS_COLOR[cursor.kind];
   return (
     <group name="measure-3d">
-      {measures.map((m) => (
-        <SavedMeasure key={m.id} m={m} hot={m.id === hoverId} text={measureText(m, settings.units, settings.precision)} />
-      ))}
+      {/* The one being dragged is drawn by the preview line instead. */}
+      {measures
+        .filter((m) => m.id !== dragging)
+        .map((m) => (
+          <SavedMeasure key={m.id} m={m} hot={m.id === hoverId} text={measureText(m, settings.units, settings.precision)} onGrab={(id, end) => grabRef.current?.(id, end)} />
+        ))}
       {a && <Html position={a} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}><div className="measure3d-dot start" /></Html>}
       {preview && (
         <>
@@ -313,28 +365,19 @@ export function MeasureTool3D({ enabled }: { enabled: boolean }) {
 }
 
 const HINT_3D =
-  'Click two points on walls, items, floors or ceilings. Corners and edge middles snap; from the first point it locks to the vertical and level lines (Shift keeps it vertical). F on a wall: clear distance to the opposite wall at that height. Hover a measure and press Delete, or click its ×. Alt-drag to orbit.';
+  'Click two points on walls, items, floors or ceilings. Corners and edge middles snap; from the first point it locks to the vertical and level lines (Shift keeps it vertical). F on a wall: clear distance to the opposite wall at that height. Drag the end dots of a measure to move them; hover its label and press Delete, or click its ×. Alt-drag to orbit.';
 
-/** A straight line drawn over the scene. */
-function Line3({ a, b, color }: { a: THREE.Vector3; b: THREE.Vector3; color: string }) {
-  const line = useMemo(() => {
-    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }));
-    l.renderOrder = 11;
-    l.raycast = () => undefined;
-    return l;
-  }, [a, b, color]);
-  useEffect(
-    () => () => {
-      line.geometry.dispose();
-      (line.material as THREE.Material).dispose();
-    },
-    [line],
-  );
-  return <primitive object={line} />;
+/** A straight line drawn over the scene, `width` screen pixels wide (a plain WebGL line is always 1 px). */
+function Line3({ a, b, color, width = 3 }: { a: THREE.Vector3; b: THREE.Vector3; color: string; width?: number }) {
+  const points = useMemo(() => [a, b], [a, b]);
+  return <Line points={points} color={color} lineWidth={width} depthTest={false} transparent renderOrder={11} raycast={() => null} />;
 }
 
-/** A saved measurement: its line, end dots and label with a × (hovering the label marks it for Delete). */
-function SavedMeasure({ m, hot, text }: { m: Measurement; hot: boolean; text: string }) {
+/**
+ * A saved measurement: its line, end handles (drag one to move it) and label with a × (hovering the label marks
+ * it for Delete).
+ */
+function SavedMeasure({ m, hot, text, onGrab }: { m: Measurement; hot: boolean; text: string; onGrab: (id: string, end: 'a' | 'b') => void }) {
   const a = useMemo(() => toWorld(m.a), [m.a]);
   const b = useMemo(() => toWorld(m.b), [m.b]);
   const mid = useMemo(() => a.clone().lerp(b, 0.5), [a, b]);
@@ -342,8 +385,18 @@ function SavedMeasure({ m, hot, text }: { m: Measurement; hot: boolean; text: st
     <group>
       <Line3 a={a} b={b} color={hot ? HOT : LINE} />
       {[a, b].map((p, i) => (
-        <Html key={i} position={p} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div className={`measure3d-dot${hot ? ' hot' : ''}`} />
+        <Html key={i} position={p} center zIndexRange={[26, 0]}>
+          <div
+            className={`measure3d-dot measure3d-handle${hot ? ' hot' : ''}`}
+            title="Drag to move this end"
+            data-testid="measure3d-handle"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              e.stopPropagation();
+              e.preventDefault();
+              onGrab(m.id, i === 0 ? 'a' : 'b');
+            }}
+          />
         </Html>
       ))}
       <Html position={mid} center zIndexRange={[25, 0]}>

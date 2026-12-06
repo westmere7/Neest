@@ -118,6 +118,37 @@ describe('measure tool (plan)', () => {
     expect(project().measurements).toEqual({});
   });
 
+  it('drags an end point (one undo step, height kept); a click on one starts a new measure there; Esc drops a drag', () => {
+    const id = addMeasure({ x: 0, y: 0, z: 1.2 }, { x: 2, y: 0, z: 1.2 });
+    const tool = createMeasureTool();
+    const e = env();
+    const p0 = past();
+    tool.onPointerDown?.(ptr(2.03, 0.02), e);
+    tool.onPointerMove?.(ptr(2.5, 1), e);
+    tool.onPointerMove?.(ptr(3, 1), e);
+    // Drawn at its new place while dragging, saved on release.
+    expect(useEditorStore.getState().measureDrag).toEqual({ id, end: 'b', p: { x: 3, y: 1, z: 1.2 } });
+    expect(project().measurements[id].b).toEqual({ x: 2, y: 0, z: 1.2 });
+    tool.onPointerUp?.(ptr(3, 1), e);
+    expect(project().measurements[id].b).toEqual({ x: 3, y: 1, z: 1.2 });
+    expect(project().measurements[id].a).toEqual({ x: 0, y: 0, z: 1.2 });
+    expect(past()).toBe(p0 + 1);
+    expect(useEditorStore.getState().measureDrag).toBeNull();
+    // A click on an end without moving: the next click finishes a new measure from that point.
+    tool.onPointerDown?.(ptr(0, 0), e);
+    tool.onPointerUp?.(ptr(0, 0), e);
+    tool.onPointerDown?.(ptr(0, 3), e);
+    const made = Object.values(project().measurements).find((m) => m.id !== id)!;
+    expect(made.a).toEqual({ x: 0, y: 0, z: 0 });
+    expect(made.b).toEqual({ x: 0, y: 3, z: 0 });
+    // Esc during a drag leaves it where it was.
+    tool.onPointerDown?.(ptr(3, 1), e);
+    tool.onPointerMove?.(ptr(5, 5), e);
+    expect(tool.cancel?.(e)).toBe(true);
+    expect(project().measurements[id].b).toEqual({ x: 3, y: 1, z: 1.2 });
+    expect(useEditorStore.getState().measureDrag).toBeNull();
+  });
+
   it('finds the measure under the pointer', () => {
     const list = [{ id: 'm1', a: { x: 0, y: 0, z: 0 }, b: { x: 4, y: 0, z: 0 } }];
     expect(measureNear(list, { x: 2, y: 0.05 }, 0.1)).toBe('m1');

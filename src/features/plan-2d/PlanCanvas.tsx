@@ -61,6 +61,7 @@ export function PlanCanvas() {
   const gridVisible = useEditorStore((s) => s.gridVisible);
   const measurements = useMeasures();
   const measureHover = useEditorStore((s) => s.measureHover);
+  const measureDrag = useEditorStore((s) => s.measureDrag);
   const fitRequest = useEditorStore((s) => s.fitRequest);
   const chromeHidden = useEditorStore((s) => s.chromeHidden);
   const theme = usePrefsStore((s) => s.theme);
@@ -571,7 +572,7 @@ export function PlanCanvas() {
         {!chromeHidden && <PeerLayer px={px} />}
         {/* Saved measurements: shown while the Measure tool is on. */}
         {tool === 'measure' && !chromeHidden && measurements.length > 0 && (
-          <MeasuresSvg list={measurements} hoverId={measureHover} px={px} settings={project.settings} palette={pal} />
+          <MeasuresSvg list={measurements} hoverId={measureHover} px={px} settings={project.settings} palette={pal} drag={measureDrag} />
         )}
         {overlay && <OverlayLayer overlay={overlay} px={px} />}
       </svg>

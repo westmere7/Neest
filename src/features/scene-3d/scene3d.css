@@ -379,6 +379,15 @@
   border: 1.5px solid #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
+.measure3d-handle {
+  width: 11px;
+  height: 11px;
+  cursor: move;
+  pointer-events: auto;
+}
+.measure3d-handle:hover {
+  transform: scale(1.25);
+}
 .measure3d-dot.start,
 .measure3d-dot.hot {
   background: #2a8a78;

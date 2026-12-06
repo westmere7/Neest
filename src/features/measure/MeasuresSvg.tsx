@@ -1,11 +1,12 @@
-import type { Measurement, Project } from '@/domain/model/schema';
+import type { Measurement, Project, Vec3 } from '@/domain/model/schema';
 import { Dimension } from '@/features/plan-2d/PlanDrawing';
 import type { PlanPalette } from '@/features/plan-2d/palette';
-import { MEASURE_EPS, deleteMeasure, measureParts, measureText } from './measures';
+import { MEASURE_EPS, deleteMeasure, measureParts, measureText, withDrag } from './measures';
 
 /**
  * Saved measurements in the plan (Measure tool on): a dimension line each, or a ring with "↕ …" for a
- * vertical one, and a × to delete it. The one under the pointer is drawn in the accent colour.
+ * vertical one, a × to delete it and a handle on each end (the Measure tool drags them). The one under the
+ * pointer, or being edited, is drawn in the accent colour.
  */
 export function MeasuresSvg({
   list,
@@ -13,17 +14,21 @@ export function MeasuresSvg({
   px,
   settings,
   palette,
+  drag = null,
 }: {
   list: Measurement[];
   hoverId: string | null;
   px: number;
   settings: Pick<Project['settings'], 'units' | 'precision'>;
   palette: PlanPalette;
+  /** An end being dragged: drawn at its new place. */
+  drag?: { id: string; end: 'a' | 'b'; p: Vec3 } | null;
 }) {
   return (
     <g className="plan-measures" data-testid="plan-measures">
-      {list.map((m) => {
-        const hot = m.id === hoverId;
+      {list.map((saved) => {
+        const m = withDrag(saved, drag);
+        const hot = m.id === hoverId || m.id === drag?.id;
         const color = hot ? 'var(--accent)' : 'var(--snap)';
         const text = measureText(m, settings.units, settings.precision);
         const vertical = measureParts(m).plan < MEASURE_EPS;
@@ -43,7 +48,15 @@ export function MeasuresSvg({
                 </text>
               </g>
             ) : (
-              <Dimension spec={{ a: m.a, b: m.b, offset: 0.0001, text }} px={px} color={color} opts={{ halo: true, palette }} />
+              <>
+                {/* A heavier line under the dimension's own fine one, so it reads over the drawing. */}
+                <line x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} stroke={color} strokeWidth={2.6 * px} strokeLinecap="round" opacity={0.9} />
+                <Dimension spec={{ a: m.a, b: m.b, offset: 0.0001, text }} px={px} color={color} opts={{ halo: true, palette }} />
+                {/* End handles: drag one to move it. */}
+                {[m.a, m.b].map((p, i) => (
+                  <circle key={i} className="measure-handle" cx={p.x} cy={p.y} r={4.2 * px} stroke={color} strokeWidth={1.8 * px} />
+                ))}
+              </>
             )}
             <g
               className="measure-del"

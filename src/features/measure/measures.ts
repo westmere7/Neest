@@ -46,6 +46,36 @@ export function deleteMeasure(id: string): void {
     });
 }
 
+/** Moves one end of a measurement (one undo step). */
+export function moveMeasureEnd(id: string, end: 'a' | 'b', p: Vec3): void {
+  const ps = useProjectStore.getState();
+  if (!ps.project?.measurements?.[id]) return;
+  ps.execute('Move measurement point', (d) => {
+    const m = d.measurements[id];
+    if (m) m[end] = { x: p.x, y: p.y, z: p.z ?? 0 };
+  });
+}
+
+/** A measurement as drawn: with the end being dragged at its new place. */
+export function withDrag(m: Measurement, drag: { id: string; end: 'a' | 'b'; p: Vec3 } | null): Measurement {
+  return drag && drag.id === m.id ? { ...m, [drag.end]: drag.p } : m;
+}
+
+/** The measurement end point nearest a plan point, within `tol` (2D: grab it to move it). */
+export function measureEndNear(list: Measurement[], p: Vec2, tol: number): { id: string; end: 'a' | 'b' } | null {
+  let best: { id: string; end: 'a' | 'b' } | null = null;
+  let bestD = tol;
+  for (const m of list)
+    for (const end of ['a', 'b'] as const) {
+      const d = Math.hypot(m[end].x - p.x, m[end].y - p.y);
+      if (d <= bestD) {
+        bestD = d;
+        best = { id: m.id, end };
+      }
+    }
+  return best;
+}
+
 /** A measurement's length, its plan (horizontal) part and its height difference. */
 export function measureParts(m: Pick<Measurement, 'a' | 'b'>): { total: number; plan: number; rise: number } {
   const plan = Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y);
