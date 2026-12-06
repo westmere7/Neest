@@ -439,6 +439,32 @@ const bravia8 = defineItem({
   planDetail: panelPlan(0.248 * 0.18),
 });
 
+/** The BRAVIA 8 without its feet, hung on a slim wall bracket: the panel's own size plus the bracket's depth. */
+const bravia8Wall = defineItem({
+  ...bravia8,
+  id: 'sony-k-55xr80-wall',
+  name: 'Sony BRAVIA 8 55″ OLED TV, wall-mounted (K-55XR80)',
+  tags: [...TAGS, 'sony', 'bravia', 'K-55XR80', 'bravia 8', 'oled', '55 inch', 'wall mounted', 'no stand'],
+  ...fixed(1.223, 0.06, 0.706),
+  mount: 'wall',
+  defaultElevation: 0.9,
+  wallSnap: undefined,
+  variantOf: 'sony-k-55xr80',
+  description:
+    'Sony BRAVIA 8 55″ OLED TV without its feet, hung on a slim wall bracket (VESA 300 × 300): the 37 mm panel stands about 6 cm off the wall.',
+  slots: [
+    matSlot('screen', 'Screen', 'screen-aurora-mat'),
+    matSlot('body', 'Border & back', 'tv-black'),
+    matSlot('trim', 'Status light, vents & bracket', 'tv-graphite'),
+  ],
+  build: ({ w, d, h }) => [
+    ...panel(w, h - b8Panel.panelH, d / 2, b8Panel),
+    // The wall bracket behind the rear housing.
+    span('trim', [-0.17, 0.17], [h * 0.3, h * 0.62], [-d / 2, d / 2 - b8Panel.back], o),
+  ],
+  planDetail: ({ w, d }) => [rectPoly(-w / 2, -d / 2, w / 2, d / 2)],
+});
+
 // ---------------------------------------------------------------------------
 // 4. Sony K-75XR90 — BRAVIA 9 75″ Mini LED on blade feet
 // ---------------------------------------------------------------------------
@@ -561,12 +587,12 @@ const g4 = defineItem({
 
 export default definePack({
   name: 'Branded TVs',
-  version: '1.0.0',
+  version: '1.1.0',
   author: 'Neest team',
   description:
     'Six real TVs built to their published dimensions: Samsung S95D 65″ and LG C4 65″ OLEDs on pedestals, Sony BRAVIA 8 55″ and BRAVIA 9 75″ on feet, and Samsung The Frame 55″ and LG G4 77″ flush on the wall. Brand and spec data is in each item’s info card; no logos are drawn.',
   license: 'CC0 geometry (made for Neest); Samsung, LG and Sony are trademarks of their owners',
-  items: [s95d, c4, bravia8, bravia9, frame55, g4],
+  items: [s95d, c4, bravia8, bravia8Wall, bravia9, frame55, g4],
   patterns: [auroraPattern, duskPattern, frameArtPattern, netflixPattern],
   materials: [
     { id: 'screen-aurora-mat', name: 'TV screen: aurora picture', color: '#ffffff', roughness: 0.12, pattern: { id: 'screen-aurora', scale: 1.6 } },

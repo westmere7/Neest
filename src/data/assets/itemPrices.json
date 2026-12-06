@@ -439,6 +439,7 @@
   "branded-tvs:samsung-qe65s95d": { "vnd": 69900000, "estimate": false, "source": "https://dienmaycholon.com/tivi/smart-tivi-ai-oled-samsung-4k-65-inch-qa65s95d" },
   "branded-tvs:lg-oled65c4": { "vnd": 69890000, "estimate": false, "source": "https://www.nguyenkim.com/smart-tivi-oled-lg-4k-65-inch-oled65c4psa.html" },
   "branded-tvs:sony-k-55xr80": { "vnd": 52190000, "estimate": false, "source": "https://www.nguyenkim.com/google-tivi-oled-sony-4k-55-inch-k-55xr80-vn3.html" },
+  "branded-tvs:sony-k-55xr80-wall": { "vnd": 52190000, "estimate": false, "source": "https://www.nguyenkim.com/google-tivi-oled-sony-4k-55-inch-k-55xr80-vn3.html" },
   "branded-tvs:sony-k-75xr90": { "vnd": 98300000, "estimate": false, "source": "https://www.nguyenkim.com/google-tivi-mini-led-sony-4k-75-inch-k-75xr90-vn3.html" },
   "branded-tvs:samsung-qe55ls03d": { "vnd": 27400000, "estimate": false, "source": "https://dienmaycholon.com/tivi/smart-tivi-khung-tranh-the-frame-qled-samsung-4k-55-inch-qa55ls03d" },
   "branded-tvs:lg-oled77g4": { "vnd": 120000000, "estimate": true },
