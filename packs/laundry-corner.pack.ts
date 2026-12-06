@@ -1,6 +1,6 @@
 /**
  * Laundry corner: a bamboo frame that stacks a dryer over a front-load washer (with a shelf on top), a
- * bamboo-and-black-metal side shelf, a wicker basket of rolled towels (or of bottles), a pair of
+ * white metal stacking rack with a wood top doing the same, a bamboo-and-black-metal side shelf, a wicker basket of rolled towels (or of bottles), a pair of
  * detergent bottles and the washer's wall tap. The ready group "Stacked laundry corner" puts them
  * together with the catalogue's own washer and dryer.
  */
@@ -104,6 +104,87 @@ const stackFrame = defineItem({
   ],
   params: frameParams,
   build: (size, p) => buildFrame(size, p),
+  planDetail: ({ w, d }) => [line([-w / 2, -d / 2], [w / 2, d / 2]), line([-w / 2, d / 2], [w / 2, -d / 2])],
+});
+
+// ───────────────────────── White metal stacking rack ─────────────────────────
+
+const TUBE = 0.028;
+const TOP_BOARD = 0.02;
+/** How far the top rails stand above the board: a lip round the dryer's feet. */
+const LIP = 0.03;
+
+/**
+ * A white square-tube rack that stands over a front-load washer and carries a dryer on a light wood board
+ * (from a shop photo): four legs on small feet, rails round the top standing a little above the board (a
+ * lip that keeps the dryer in place), the board set inside them on support strips, a small anti-tip clamp
+ * at the back corner, a low rail along each side and across the back, the front left open at the bottom
+ * so the washer slides in.
+ */
+function buildMetalRack({ w, d, h }: Size3): Part[] {
+  const parts: Part[] = [];
+  const o = { plan: false };
+  const xs = [-w / 2 + TUBE / 2, w / 2 - TUBE / 2];
+  const zs = [-d / 2 + TUBE / 2, d / 2 - TUBE / 2];
+  const railTop = h;
+  for (const x of xs)
+    for (const z of zs) {
+      parts.push(
+        span('metal', [x - TUBE / 2, x + TUBE / 2], [0.012, railTop], [z - TUBE / 2, z + TUBE / 2], { bevel: 0.003 }),
+        span('feet', [x - TUBE / 2 - 0.002, x + TUBE / 2 + 0.002], [0, 0.012], [z - TUBE / 2 - 0.002, z + TUBE / 2 + 0.002], o),
+      );
+    }
+  // Top rails on all four sides, their tops at the full height.
+  parts.push(
+    span('metal', [xs[0] + TUBE / 2, xs[1] - TUBE / 2], [railTop - TUBE, railTop], [zs[1] - TUBE / 2, zs[1] + TUBE / 2], o),
+    span('metal', [xs[0] + TUBE / 2, xs[1] - TUBE / 2], [railTop - TUBE, railTop], [zs[0] - TUBE / 2, zs[0] + TUBE / 2], o),
+    span('metal', [xs[0] - TUBE / 2, xs[0] + TUBE / 2], [railTop - TUBE, railTop], [zs[0] + TUBE / 2, zs[1] - TUBE / 2], o),
+    span('metal', [xs[1] - TUBE / 2, xs[1] + TUBE / 2], [railTop - TUBE, railTop], [zs[0] + TUBE / 2, zs[1] - TUBE / 2], o),
+  );
+  // Low rails: both sides and the back (the front stays open for the washer).
+  const lowY: [number, number] = [0.05, 0.05 + TUBE];
+  parts.push(
+    span('metal', [xs[0] - TUBE / 2, xs[0] + TUBE / 2], lowY, [zs[0] + TUBE / 2, zs[1] - TUBE / 2], o),
+    span('metal', [xs[1] - TUBE / 2, xs[1] + TUBE / 2], lowY, [zs[0] + TUBE / 2, zs[1] - TUBE / 2], o),
+    span('metal', [xs[0] + TUBE / 2, xs[1] - TUBE / 2], lowY, [zs[0] - TUBE / 2, zs[0] + TUBE / 2], o),
+  );
+  // The light wood board the dryer stands on, set inside the top rails, LIP below their tops, on two
+  // support strips running front to back.
+  const boardTop = h - LIP;
+  const bx: [number, number] = [xs[0] + TUBE / 2, xs[1] - TUBE / 2];
+  const bz: [number, number] = [zs[0] + TUBE / 2, zs[1] - TUBE / 2];
+  parts.push(span('wood', bx, [boardTop - TOP_BOARD, boardTop], bz, { bevel: 0.002 }));
+  for (const x of [bx[0] + 0.012, bx[1] - 0.012]) parts.push(span('metal', [x - 0.012, x + 0.012], [boardTop - TOP_BOARD - 0.012, boardTop - TOP_BOARD], bz, o));
+  // Anti-tip clamp on the back-left top rail: a plate on the rail's inner face, above the board, with a
+  // thumb screw pointing forward against the dryer.
+  const cx = xs[0] + 0.07;
+  const zIn = zs[0] + TUBE / 2;
+  parts.push(
+    span('metal', [cx - 0.02, cx + 0.02], [boardTop + 0.002, h - 0.002], [zIn, zIn + 0.005], o),
+    rod('feet', [cx, (boardTop + h) / 2, zIn + 0.005], [cx, (boardTop + h) / 2, zIn + 0.025], 0.005, o),
+  );
+  return parts;
+}
+
+const metalRack = defineItem({
+  id: 'white-metal-stack-rack',
+  name: 'White metal washer-dryer stacking rack',
+  category: 'laundry',
+  type: 'storage',
+  group: 'Bathroom & laundry storage',
+  tags: ['washer dryer stand', 'stacking rack', 'laundry tower', 'over washer rack', 'white metal', 'kệ máy giặt', 'kệ máy sấy', 'kệ chồng máy sấy'],
+  description:
+    'A white powder-coated square-tube rack that stands over a front-load washer and holds a dryer on a light wood board: rails round the top standing a little above the board as a lip, a small anti-tip clamp, a low rail along the sides and back, the front open for the washer. 70 × 68 cm, 94 cm high (about 87 cm clear under the board).',
+  defaultSize: { w: 0.7, d: 0.68, h: 0.94 },
+  minSize: { w: 0.62, d: 0.5, h: 0.75 },
+  maxSize: { w: 0.9, d: 0.8, h: 1.2 },
+  wallSnap: true,
+  slots: [matSlot('metal', 'Frame', 'metal-white-powder'), matSlot('wood', 'Top board', 'wood-plywood'), matSlot('feet', 'Feet', 'plastic-black')],
+  variants: [
+    { id: 'black', name: 'Black & oak', materials: { metal: 'metal-black-matte', wood: 'wood-oak-light' } },
+    { id: 'white-oak', name: 'White & oak', materials: { wood: 'wood-oak-light' } },
+  ],
+  build: (size) => buildMetalRack(size),
   planDetail: ({ w, d }) => [line([-w / 2, -d / 2], [w / 2, d / 2]), line([-w / 2, d / 2], [w / 2, -d / 2])],
 });
 
@@ -281,9 +362,9 @@ const wallTap = defineItem({
 
 export default definePack({
   name: 'Laundry corner',
-  version: '1.0.0',
+  version: '1.1.0',
   author: 'Neest team',
-  description: 'A bamboo washer-dryer stacking frame, a bamboo-and-metal side shelf, a wicker basket of towels or bottles, detergent bottles and a washer wall tap.',
+  description: 'A bamboo washer-dryer stacking frame, a white metal stacking rack, a bamboo-and-metal side shelf, a wicker basket of towels or bottles, detergent bottles and a washer wall tap.',
   license: 'CC0 (made for Neest)',
-  items: [stackFrame, sideShelf, towelBasket, detergentBottles, wallTap],
+  items: [stackFrame, metalRack, sideShelf, towelBasket, detergentBottles, wallTap],
 });

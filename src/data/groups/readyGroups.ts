@@ -1208,6 +1208,20 @@ READY_GROUP_SPECS.push(
     ],
   },
   {
+    id: 'ready-white-rack-laundry-stack',
+    name: 'Washer and dryer on a white stacking rack',
+    shelf: LAUNDRY,
+    room: 'laundry',
+    description:
+      'The LG front-load washer under a white metal stacking rack, with the Aqua dryer standing on its light wood top inside the lip of the top rails, and the washer tap on the wall. Needs about 0.7 × 0.7 m and 1.75 m of height.',
+    items: [
+      { a: 'laundry-corner:white-metal-stack-rack', x: 0, y: 0.34 },
+      { a: 'branded-washers:lg-fwy996wctn4', x: 0, y: 0.34 },
+      { a: 'branded-washers:aqua-aqh-v700fw', x: 0, y: 0.34, e: 0.91 },
+      { a: 'laundry-corner:washer-wall-tap', x: 0.45, y: 0.06, e: 0.95 },
+    ],
+  },
+  {
     id: 'ready-l-desk-workstation',
     name: 'L-desk workstation with mesh chair',
     shelf: OFFICE,
