@@ -556,6 +556,9 @@ All are immer recipes `(draft, …args)`; call them via `projectStore.execute(la
     the level X / Y lines (red / blue); the plan snaps on the floor; else the surface. Shift with a first point forces
     the vertical and takes the height of what is under the pointer (a corner's height when one is near). The snap is a
     small ring with a centre dot and a chip ("Corner · h 2.70 m"). Points are stored to 0.1 mm.
+  - **Colour:** measures are vivid magenta, the theme token `--measure` (#e0127a light, #ff4fa8 dark) in 2D (saved
+    lines, their ×, and the tool preview through `ToolOverlay.tone`) and #ff2e88 in 3D (lines, end dots, snap ring,
+    labels); the hovered measure turns teal. 3D measures stay hidden while the scene loads.
   - **Editing a measure:** saved lines are drawn heavier (2D: a 2.6 px line under the dimension; 3D: drei `Line`,
     3 px on screen) with a handle on each end. Drag a handle to move that end with the same snaps as drawing, the
     other end as the anchor (2D: the Measure tool grabs an end within hit tolerance, keeps its height; 3D: the end
@@ -3096,3 +3099,8 @@ Known limitations (also in README):
      **Washer and dryer on a white stacking rack** (`ready-white-rack-laundry-stack`, Laundry setups): the LG
      FWY996WCTN4 washer under it, the Aqua AQH-V700FW dryer on the board (e 0.91), the tap on the wall beside it.
      Thumbnail rendered; checked in 3D renders (done).
+279. "Use a more vibrant color for the measuring lines" → measures in vivid magenta instead of the muted brass snap
+     colour: `--measure` token (light / dark) in 2D for saved lines, × and the tool's preview line and dimension
+     (`ToolOverlay.tone`), the same magenta in 3D for lines, dots, snap ring and labels (hovered still teal); 3D measures
+     no longer show over the loading screen (§ Walls › Colour). Checked in the browser on the dark and light plans and
+     in 3D (done).
