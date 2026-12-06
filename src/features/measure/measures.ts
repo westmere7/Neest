@@ -7,36 +7,31 @@ import { useEditorStore } from '@/state/editorStore';
 
 /**
  * Saved measurements (Measure tool, 2D and 3D). They live in the active layout option's plan
- * (`project.measurements`, one undo step each) and show whenever the Measure tool is on. A view-only
- * project cannot be changed, so its measurements are kept for the session only (`editor.measurements`).
+ * (`project.measurements`, one undo step each) and show whenever the Measure tool is on. A view-only project
+ * saves them too (the store lets measurement changes through: measuring changes no design).
  */
 
 /** Below this (m) a part of a measurement counts as nothing (a vertical one has no plan length). */
 export const MEASURE_EPS = 0.005;
 
-/** The saved measurements and this session's. */
-export function listMeasures(project: Project | null | undefined, session: Measurement[]): Measurement[] {
-  const saved = Object.values(project?.measurements ?? {});
-  return session.length ? [...saved, ...session] : saved;
+/** The saved measurements of the shown layout option. */
+export function listMeasures(project: Project | null | undefined): Measurement[] {
+  return Object.values(project?.measurements ?? {});
 }
 
 /** The measurements shown in the Measure tool. */
 export function useMeasures(): Measurement[] {
   const saved = useProjectStore((s) => s.project?.measurements);
-  const session = useEditorStore((s) => s.measurements);
-  return useMemo(() => [...Object.values(saved ?? {}), ...session], [saved, session]);
+  return useMemo(() => Object.values(saved ?? {}), [saved]);
 }
 
 /** Adds a measurement between two points; returns its id. */
 export function addMeasure(a: Vec3, b: Vec3): string {
   const m: Measurement = { id: newId('m'), a: { ...a }, b: { ...b } };
-  const ps = useProjectStore.getState();
-  if (ps.readOnly || !ps.project) useEditorStore.setState((s) => ({ measurements: [...s.measurements, m] }));
-  else
-    ps.execute('Measure', (d) => {
-      d.measurements ??= {};
-      d.measurements[m.id] = m;
-    });
+  useProjectStore.getState().execute('Measure', (d) => {
+    d.measurements ??= {};
+    d.measurements[m.id] = m;
+  });
   return m.id;
 }
 
@@ -44,10 +39,6 @@ export function addMeasure(a: Vec3, b: Vec3): string {
 export function deleteMeasure(id: string): void {
   const ed = useEditorStore.getState();
   if (ed.measureHover === id) ed.set({ measureHover: null });
-  if (ed.measurements.some((m) => m.id === id)) {
-    useEditorStore.setState((s) => ({ measurements: s.measurements.filter((m) => m.id !== id) }));
-    return;
-  }
   const ps = useProjectStore.getState();
   if (ps.project?.measurements?.[id])
     ps.execute('Delete measurement', (d) => {

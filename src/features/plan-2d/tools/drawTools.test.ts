@@ -44,7 +44,7 @@ const nodeAt = (p: Vec2) => findNodeNear(project(), p, 1e-6);
 
 beforeEach(() => {
   useProjectStore.getState().load(createEmptyProject());
-  useEditorStore.setState({ wallReference: 'center', wallThickness: T, wallPreset: null, wallRole: 'interior', measurements: [] });
+  useEditorStore.setState({ wallReference: 'center', wallThickness: T, wallPreset: null, wallRole: 'interior' });
 });
 
 describe('wall tool, drawing by face', () => {

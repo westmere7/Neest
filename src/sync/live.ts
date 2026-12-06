@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Project } from '@/domain/model/schema';
 import type { Op } from '@/domain/sync/ops';
-import { diffProjects, fromDoc, toDoc, viewedOption, type ProjectDoc } from '@/domain/sync/doc';
+import { diffProjects, fromDoc, liftMissingPlanKeys, missingPlanKeys, notePlanKeys, toDoc, viewedOption, type ProjectDoc } from '@/domain/sync/doc';
 import { MAX_MESSAGE_BYTES, type ClientMessage, type Peer, type Presence, type ServerMessage, type WireOp } from '@/domain/sync/protocol';
 import { preferenceRepository } from '@/storage/indexeddb/db';
 import { useProjectStore } from '@/state/projectStore';
@@ -84,14 +84,17 @@ export async function createRoom(project: Project): Promise<LiveRoom> {
   return room;
 }
 
-/** The room's current project, shown at option `show` (or its first option). */
-export async function fetchRoom(room: LiveRoom, show?: string, prev?: Project): Promise<{ seq: number; project: Project }> {
+/**
+ * The room's current project, shown at option `show` (or its first option), and the plan collections its document
+ * lacks (shared before they existed; see `missingPlanKeys`).
+ */
+export async function fetchRoom(room: LiveRoom, show?: string, prev?: Project): Promise<{ seq: number; project: Project; missing: string[] }> {
   // A server that does not answer must not keep the editor waiting.
   const res = await fetch(`${httpBase()}/rooms/${room.room}/doc?key=${encodeURIComponent(room.key)}`, { cache: 'no-store', headers: authHeaders(), signal: AbortSignal.timeout(10000) });
   if (res.status === 403) throw new Error('This live link is not valid (unknown room or wrong key).');
   if (!res.ok) throw await failure(res);
   const { seq, doc } = (await res.json()) as { seq: number; doc: ProjectDoc };
-  return { seq, project: fromDoc(doc, show ?? doc.optionOrder[0] ?? 'default', prev) };
+  return { seq, project: fromDoc(doc, show ?? doc.optionOrder[0] ?? 'default', prev), missing: missingPlanKeys(doc) };
 }
 
 /** A project shared with the team (from the server's list). */
@@ -137,6 +140,8 @@ class LiveSession {
   private ws: WebSocket | null = null;
   private seq = 0;
   private batches: Batch[] = [];
+  /** Plan collections the room's document lacks: my first change inside one creates it (`liftMissingPlanKeys`). */
+  private missing = new Set<string>();
   private stopped = false;
   private retry = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -166,9 +171,10 @@ class LiveSession {
     const store = useProjectStore.getState();
     const current = store.project;
     try {
-      const { seq, project } = await fetchRoom(this.room, current ? viewedOption(current) : undefined, current ?? undefined);
+      const { seq, project, missing } = await fetchRoom(this.room, current ? viewedOption(current) : undefined, current ?? undefined);
       if (this.stopped) return;
       this.seq = seq;
+      this.missing = new Set(missing);
       // The room is the shared truth: show its version (local history starts afresh).
       store.load(project);
     } catch (e) {
@@ -282,6 +288,9 @@ class LiveSession {
 
   /** Local changes → batches (split when large), sent now or after reconnecting. */
   private queue(ops: Op[]): void {
+    // A change inside a collection the room lacks would be dropped there: send it as one op that creates it.
+    const project = useProjectStore.getState().project;
+    if (this.missing.size && project) ops = liftMissingPlanKeys(ops, this.missing, toDoc(project));
     const wire: WireOp[] = ops.map((o) => (o.value === undefined ? { path: o.path } : { path: o.path, value: o.value }));
     let chunk: WireOp[] = [];
     let size = 0;
@@ -336,6 +345,7 @@ class LiveSession {
         // Someone else's change. Where I have an unconfirmed change on the same property (or around it), mine
         // comes later in the room's order and wins, so theirs is skipped here.
         const mine = this.batches.flatMap((b) => b.ops.map((o) => o.path));
+        notePlanKeys(msg.ops, this.missing);
         const apply = msg.ops.filter((o) => !mine.some((p) => covers(p, o.path)));
         // Their finished change supersedes any preview of theirs still waiting to be shown.
         this.incoming.delete(msg.from);
@@ -363,8 +373,9 @@ class LiveSession {
       case 'reset': {
         // Too far behind: take the room's version again.
         const store = useProjectStore.getState();
-        void fetchRoom(this.room, store.project ? viewedOption(store.project) : undefined, store.project ?? undefined).then(({ seq, project }) => {
+        void fetchRoom(this.room, store.project ? viewedOption(store.project) : undefined, store.project ?? undefined).then(({ seq, project, missing }) => {
           this.seq = seq;
+          this.missing = new Set(missing);
           this.batches = [];
           useProjectStore.getState().load(project);
           useLiveStore.setState({ pending: 0 });

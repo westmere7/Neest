@@ -101,6 +101,9 @@ export interface ProjectState {
 
 const structuralChange = (a: Project, b: Project) => a.walls !== b.walls || a.nodes !== b.nodes;
 
+/** A change to a saved measurement (Measure tool): allowed in a view-only project, as measuring changes no design. */
+const isMeasurementOp = (o: Op) => o.path[0] === 'plans' && o.path[2] === 'measurements';
+
 function finalize(prev: Project, next: Project): Project {
   let out = next;
   if (structuralChange(prev, next)) out = produce(out, (d) => reconcileRooms(d));
@@ -210,8 +213,8 @@ export function createProjectStore() {
           result = recipe(d);
         });
         if (next === base) return result;
-        // View only: showing another option is fine, anything else is refused.
-        if (get().readOnly && diffProjects(base, next).length) {
+        // View only: showing another option or measuring is fine, anything else is refused.
+        if (get().readOnly && !diffProjects(base, next).every(isMeasurementOp)) {
           refuse();
           return undefined;
         }

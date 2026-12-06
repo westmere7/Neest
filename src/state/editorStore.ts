@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Measurement, Opening, OpeningDesign, OpeningKind, PlacedObject, Vec2, WallRole } from '@/domain/model/schema';
+import type { Opening, OpeningDesign, OpeningKind, PlacedObject, Vec2, WallRole } from '@/domain/model/schema';
 import type { MaterialTarget } from '@/domain/commands/entities';
 import type { ServiceHost, ServicePointKind, ServiceSystem } from '@/domain/model/services';
 import { useProjectStore } from './projectStore';
@@ -144,12 +144,7 @@ export interface EditorState {
   cursor: Vec2 | null;
   snapLabel: string | null;
   hint: string | null;
-  /**
-   * Measurements kept for this session only: a view-only project cannot save them (saved ones live in
-   * `project.measurements`, see features/measure/measures.ts).
-   */
-  measurements: Measurement[];
-  /** The measurement under the pointer in the Measure tool (Delete removes it). */
+  /** The measurement under the pointer in the Measure tool (Delete removes it; see features/measure). */
   measureHover: string | null;
   /** Currently focused material in the material editor. */
   activeMaterialId: string | null;
@@ -264,7 +259,6 @@ export const useEditorStore = create<EditorState>((set) => ({
   cursor: null,
   snapLabel: null,
   hint: null,
-  measurements: [],
   measureHover: null,
   activeMaterialId: null,
   materialPicker: null,

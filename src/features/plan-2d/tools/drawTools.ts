@@ -697,7 +697,7 @@ export function createMeasureTool(): Tool {
       hover = r;
       env.setSnapLabel(r.label || null);
       // A saved measure under the pointer (not while drawing one): Delete removes it.
-      setHover(a ? null : measureNear(listMeasures(env.project(), env.editor().measurements), e.world, env.tol()));
+      setHover(a ? null : measureNear(listMeasures(env.project()), e.world, env.tol()));
       const o: ToolOverlay = { snap: snapMark(r) };
       // Name the snap beside its mark, so it is clear what the point is on.
       if (r.kind !== 'none' && r.label) o.labels = [{ p: r.point, text: r.label, offset: { x: 10, y: -10 } }];

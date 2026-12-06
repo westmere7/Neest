@@ -31,7 +31,7 @@ export default function EditorPage({ projectId, viewOnly = false }: { projectId:
           setStatus('missing');
           return;
         }
-        useEditorStore.getState().set({ selection: [], hover: null, tool: 'select', measurements: [], fitRequest: 0 });
+        useEditorStore.getState().set({ selection: [], hover: null, tool: 'select', measureHover: null, fitRequest: 0 });
         useProjectStore.getState().load(res.project);
         if (res.warnings.length) toast.warning('Project repaired on load', res.warnings.join(' '));
         if (res.source === 'repo')

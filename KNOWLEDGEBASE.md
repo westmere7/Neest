@@ -338,7 +338,7 @@ All are immer recipes `(draft, …args)`; call them via `projectStore.execute(la
   flushes on tab hide/close, shows `Saving…/Saved locally HH:MM` (+ `· in repo` when mirrored) or
   `Save failed`, refreshes the launcher thumbnail lazily (presentation-style SVG, 4 s after the last save).
 - `editorStore`: tool, selection/hover, workspace (`plan | 3d | split | walk`), planMode
-  (`draft | furnished | presentation`), snap settings, plan camera, `requestFit()`, session-only measurements (view-only projects) and `measureHover`, library panel
+  (`draft | furnished | presentation`), snap settings, plan camera, `requestFit()`, `measureHover` (Measure tool), library panel
   state, `viewPanelOpen` (desktop 3D view panel shown or stashed), `cameraRequest` for 3D views.
 - After undo/redo `EditorPage` prunes selections pointing at deleted entities.
 - **Layout options** (phương án, `domain/commands/options.ts`, `OptionSwitcher` next to the project name): several
@@ -545,7 +545,8 @@ All are immer recipes `(draft, …args)`; call them via `projectStore.execute(la
   - **Measure tool** (`features/measure/measures.ts`): measurements are saved in the active layout option's plan
     (`project.measurements`, a plan key like callouts: `Measurement { id, a, b }` with `Vec3` points, z = height),
     one undo step each ("Measure", "Delete measurement"), and show only while the Measure tool is on (2D
-    `MeasuresSvg`, 3D `Measure3D`). A view-only project keeps them for the session (`editor.measurements`). Esc
+    `MeasuresSvg`, 3D `Measure3D`). A view-only project saves them too: `execute` lets through changes that touch only `plans.*.measurements`
+    (measuring changes no design; projects open view-only by default). Esc
     cancels only the one being drawn; hover one (2D: near its line, 3D: its label) and press Delete, or click its ×.
     Labels: length; a vertical one starts with ↕, a slanted one adds ↔ and ↕ parts (`measureText`). The 2D snap
     mark has a dot on the exact point and the snap's name beside it.
@@ -3044,7 +3045,7 @@ Known limitations (also in README):
      `title` tooltips in `ModelPicker.tsx`, `ObjectVariants.tsx`, `OpeningFinishes.tsx`, and `AssetInfoCard.tsx` (done).
 273. "Allow more robust measuring tool where we can measure more, including vertically, show the snapping points more
      precisely, also entering the measure will show past measures unless deleted later" → measurements saved per layout
-     option (`project.measurements`, Vec3 points, undoable; session-only on view-only projects) and shown whenever the
+     option (`project.measurements`, Vec3 points, undoable) and shown whenever the
      Measure tool is on, deleted one by one (hover + Delete, or ×; Esc no longer clears them all); a 3D measure tool
      on real surfaces with corner / edge-middle snaps, vertical and level locks (Shift = vertical) and F at the
      pointer's height; ↕ / ↔ labels; 2D snap mark with an exact-point dot and the snap's name (§ Walls › Measure tool).
@@ -3057,3 +3058,13 @@ Known limitations (also in README):
      menus take submenus (`MenuItem.submenu`: hover, click or → opens, ← / Esc closes, beside the menu or flipped left,
      kept on screen); the item menu's "Copy to “…”" rows are one **Copy to option** submenu. Tests: clipboard.test.ts;
      checked in the browser (submenu, shape panel shows the setting and length) (done).
+275. "The measures won't save?" → projects open view-only by default (Open, Cloud projects), where measures were kept
+     for the session only, so a reload lost them. Now `projectStore.execute` lets view-only changes through when every
+     op is under `plans.*.measurements` (anything else is still refused), and measures always save to the project.
+     Also for shared (team) projects: a room's document from before a plan key existed has no such collection, and
+     the room skips ops whose parent is missing, so a measure in a layout option other than the shown-at-load one was
+     dropped (the view fills every plan key in for other options). `missingPlanKeys` (from `fetchRoom`) lists them;
+     `LiveSession.queue` sends the first change inside one as a single op creating the whole collection
+     (`liftMissingPlanKeys`), and others' ops that create one are noted (`notePlanKeys`). Tests in
+     sync/missingPlanKeys.test.ts and measure/measures.test.ts; checked in the browser (view-only: measure, reload,
+     still there) (done).

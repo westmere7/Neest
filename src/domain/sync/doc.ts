@@ -123,6 +123,55 @@ export function fromDoc(doc: ProjectDoc, show: string, prev?: Project): Project 
   return out as unknown as Project;
 }
 
+/**
+ * Plan collections a shared document lacks, as `optionId/key`: a document shared before a plan key existed (such
+ * as `measurements`) has none for it. A room applies an op only where its parent exists, so an op inside a
+ * missing collection would be dropped; `liftMissingPlanKeys` turns such ops into one that creates the collection.
+ */
+export function missingPlanKeys(doc: ProjectDoc): string[] {
+  const out: string[] = [];
+  for (const [id, plan] of Object.entries(doc.plans ?? {}))
+    for (const k of PLAN_KEYS) if ((plan as Record<string, unknown> | undefined)?.[k] === undefined) out.push(`${id}/${k}`);
+  return out;
+}
+
+/**
+ * Ops to send to a room whose document lacks the collections in `missing`: every op inside one of them becomes a
+ * single op setting the whole collection to its value in `current` (the document after the change). Lifted
+ * collections leave `missing` (they exist from then on).
+ */
+export function liftMissingPlanKeys(ops: Op[], missing: Set<string>, current: ProjectDoc): Op[] {
+  if (!missing.size) return ops;
+  const out: Op[] = [];
+  const lifted = new Set<string>();
+  for (const op of ops) {
+    const p = op.path;
+    const key = p[0] === 'plans' && p.length >= 4 ? `${p[1]}/${p[2]}` : null;
+    if (!key || (!missing.has(key) && !lifted.has(key))) {
+      out.push(op);
+      continue;
+    }
+    if (lifted.has(key)) continue;
+    lifted.add(key);
+    missing.delete(key);
+    const value = (current.plans?.[p[1]] as Record<string, unknown> | undefined)?.[p[2]];
+    out.push({ path: p.slice(0, 3), value: value ?? {} });
+  }
+  return out;
+}
+
+/** Notes plan collections that ops (someone else's, or the room's echo) create, so they are no longer missing. */
+export function notePlanKeys(ops: { path: string[]; value?: unknown }[], missing: Set<string>): void {
+  if (!missing.size) return;
+  for (const op of ops) {
+    const p = op.path;
+    if (p[0] !== 'plans' || op.value === undefined) continue;
+    if (p.length === 3) missing.delete(`${p[1]}/${p[2]}`);
+    else if (p.length === 2 && op.value && typeof op.value === 'object')
+      for (const k of Object.keys(op.value as object)) missing.delete(`${p[1]}/${k}`);
+  }
+}
+
 /** The document changes between two views (which option each shows does not count). */
 export const diffProjects = (a: Project, b: Project): Op[] => diff(toDoc(a), toDoc(b));
 

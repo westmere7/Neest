@@ -16,7 +16,7 @@ const past = () => useProjectStore.getState().past.length;
 beforeEach(() => {
   useProjectStore.getState().load(createEmptyProject({ name: 'Measure' }));
   useProjectStore.getState().setReadOnly(false);
-  useEditorStore.setState({ measurements: [], measureHover: null, tool: 'measure' });
+  useEditorStore.setState({ measureHover: null, tool: 'measure' });
 });
 
 describe('saved measurements', () => {
@@ -58,15 +58,16 @@ describe('saved measurements', () => {
     expect(fromDoc(doc, other, project()).measurements[id]).toBeDefined();
   });
 
-  it('are kept for the session in a view-only project', () => {
+  it('are saved in a view-only project too (projects open view-only), while other changes stay refused', () => {
     useProjectStore.getState().setReadOnly(true);
     const p0 = past();
     const id = addMeasure({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
-    expect(past()).toBe(p0);
-    expect(project().measurements[id]).toBeUndefined();
-    expect(listMeasures(project(), useEditorStore.getState().measurements).map((m) => m.id)).toEqual([id]);
+    expect(past()).toBe(p0 + 1);
+    expect(listMeasures(project()).map((m) => m.id)).toEqual([id]);
+    useProjectStore.getState().execute('Rename', (d) => void (d.name = 'Changed'));
+    expect(project().name).toBe('Measure');
     deleteMeasure(id);
-    expect(useEditorStore.getState().measurements).toEqual([]);
+    expect(project().measurements[id]).toBeUndefined();
   });
 });
 
