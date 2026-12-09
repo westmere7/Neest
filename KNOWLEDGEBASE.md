@@ -3173,3 +3173,11 @@ Known limitations (also in README):
      the front, the open corner and the right side, open above; the vanity is a thin outer wall (`cornerBand`) plus a 3 cm
      top slab overhanging it inside (knee space), its free end's top corner rounded (`vanityEndR`, side profile via
      `roundedEndProfile` + `panelZY`) with the oak edge along the outer top edge and down the end (done).
+288. Dressing alcove follow-ups ("this part should be seamless… just straight", "a ledge higher than actual surface. The
+     surface is around 2cm thick", "allow adjusting table surface height… the ledge (lip) should be as thick as the table
+     surface") → pack 1.11.0: the flat front face (jamb, band, vanity front) is one 2 cm skin piece, so the jamb/vanity
+     joint has no seam, with a backing behind it making up the wall thickness below the table top; the vanity's outer
+     wall above the table is that 2 cm skin (the lip); a 2 cm table top sits inside the lip at its own height (`topH`,
+     86 cm, with a handle), hollow under it. Separate coplanar parts show a faint seam line in 3D: build a face that
+     must read as one surface as one part. The user's screenshots were of the previous deploy (check the live
+     manifest's fingerprint before re-fixing what is already fixed) (done).
