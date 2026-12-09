@@ -3158,3 +3158,11 @@ Known limitations (also in README):
      jamb and the pier under its ceiling; the ceiling's two front corners and the jamb and pier below them rounded in plan
      (`frontRounded`); new shape setting `front` (front face thickness); vanity length default 110 cm as the reference
      says (pack 1.8.0). NL_Room's copy follows the item (its settings unchanged) (done).
+286. "There's never a column or support at the corner closest to camera… the table curves around it under what a support
+     would be, leaving a small open" → dressing alcove rebuilt again (pack 1.9.0): no pier at the open front corner; the
+     ceiling box turns it with a plan-rounded corner (`cornerR`) and the vanity is an L in plan (`vanityPlan`) that runs
+     along the front, curves round the same corner and back along the side (`vanityRun`); behind its end a walk-in gap
+     (`walkIn`) and then a full-height side wall (`side`) back to the room wall, its top front corner rounded in the side
+     plane (`rR`, built with `panelZY`). Oak edging follows the opening round the corner and down the side wall's front
+     edge. Lesson: read where things meet the floor in a reference render (the side wall's foot sat well behind the
+     vanity's), not just the outline (done).

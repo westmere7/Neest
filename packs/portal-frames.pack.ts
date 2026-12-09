@@ -2237,32 +2237,51 @@ const roundedGlassWindow = defineItem({
 });
 
 // ---------------------------------------------------------------------------
-// Dressing alcove with a vanity half wall (from reference renders): a pod built against a room wall (the
-// item's back, -z). Its front face (+z, toward the bed) has a slim 20 cm jamb on the left, a big opening
-// with rounded top corners under a 40 cm band, and a slim 20 cm pier on the right; behind the jamb and the
-// pier the pod is open. A dropped ceiling at the band's underside covers the whole pod, with downlights;
-// its two front corners, and the jamb and the pier below them, are rounded in plan. Inside, a vanity half
-// wall runs from the jamb, flush with the front face and deep into the pod, with a rounded free end;
-// between its end and the pier is the walk-through. Oak edging round the opening and the vanity top. Mirror the item
-// for the other hand.
+// Dressing alcove with a vanity half wall (from reference renders): a pod built in a room corner (its
+// back, -z, and its left end against room walls). The front face (+z, toward the bed) has a slim 20 cm
+// jamb on the left and a big opening under a 40 cm band; a dropped ceiling at the band's underside
+// covers the whole pod, with downlights. There is no column at the open front-right corner: the ceiling
+// box turns it with a rounded corner, and below it the vanity half wall runs along the front from the
+// jamb, curves round the same corner and runs back along the right side. Behind the vanity's end is a
+// small walk-in gap, then a full-height side wall back to the room wall, its top front corner rounded.
+// Oak edging round the opening (down the jamb onto the vanity, round the corner, down the side wall's
+// front edge) and the vanity top. Mirror the item for the other hand.
 // ---------------------------------------------------------------------------
 
 const ALCOVE_EDGE = 0.018;
 const ALCOVE_BAND = 0.025;
+const ALCOVE_PROUD = 0.003;
+
+/** A flat panel in the Z/Y (side) plane from [z, y] points, extruded from x0 to x0 + t. */
+function panelZY(slot: string, pts: V2[], x0: number, t: number): Part {
+  const zs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  return {
+    shape: 'prism',
+    outline: pts.map(([z, y]) => [-(y - cy), z - cz] as V2),
+    height: t,
+    position: [x0, cy, cz],
+    rotation: [0, 0, -Math.PI / 2],
+    slot,
+    plan: false,
+  };
+}
 
 interface AlcoveSet {
   jamb: number;
-  pier: number;
-  /** Thickness of the front face (the jamb, the pier and the band above the opening). */
+  /** Thickness of the front face (the jamb and the band above the opening). */
   front: number;
   head: number;
   rL: number;
   rR: number;
   cornerR: number;
+  side: number;
+  walkIn: number;
   vanityH: number;
-  vanityL: number;
   vanityD: number;
-  vanityR: number;
+  vanityRun: number;
   downlights: boolean;
   edging: boolean;
 }
@@ -2271,16 +2290,16 @@ function alcoveSet(p?: ParamValues): AlcoveSet {
   const num = (k: string, v: number) => (typeof p?.[k] === 'number' && Number.isFinite(p[k]) ? (p[k] as number) : v);
   return {
     jamb: num('jamb', 0.2),
-    pier: num('pier', 0.2),
     front: num('front', 0.2),
     head: num('head', 0.4),
     rL: num('rL', 0.25),
     rR: num('rR', 0.35),
-    cornerR: num('cornerR', 0.2),
+    cornerR: num('cornerR', 0.35),
+    side: num('side', 0.2),
+    walkIn: num('walkIn', 0.6),
     vanityH: num('vanityH', 0.9),
-    vanityL: num('vanityL', 1.1),
     vanityD: num('vanityD', 0.45),
-    vanityR: num('vanityR', 0.2),
+    vanityRun: num('vanityRun', 0.7),
     downlights: p?.downlights !== false,
     edging: p?.edging !== false,
   };
@@ -2289,81 +2308,107 @@ function alcoveSet(p?: ParamValues): AlcoveSet {
 /** Everything the parts and the handles need, clamped to the item's size. */
 function alcoveGeo({ w, d, h }: Size3, a: AlcoveSet) {
   const zf = d / 2;
-  const t = clamp(a.front, 0.06, Math.min(0.5, d - 0.2));
+  const zb = -d / 2;
+  const xr = w / 2;
+  const t = clamp(a.front, 0.06, Math.min(0.5, d - 0.3));
   const jamb = clamp(a.jamb, 0.06, w * 0.4);
-  const pier = clamp(a.pier, 0.06, w * 0.4);
-  // The opening in the front face, as a portal: a leg each side (the jamb, the pier).
-  const g = portalGeo({ w, d: t, h }, { legs: 'both', leg: jamb, legL: jamb, legR: pier, head: a.head, rL: a.rL, rR: a.rR, minOpen: 0.6 });
-  const H = clamp(a.vanityH, 0.4, g.yi - 0.3);
-  const L = clamp(a.vanityL, 0.3, g.xr - g.xl - 0.3);
-  const vd = clamp(a.vanityD, 0.15, d - 0.05);
-  const r = Math.max(0, Math.min(a.cornerR, jamb, pier, t));
-  return { w, d, h, zf, t, jamb, pier, g, H, L, vd, xEnd: g.xl + L, r };
-}
-
-/** Plan outline x0..x1 × z0..z1 with its two x1 corners rounded (front rf at z1, back rb at z0), square at x0. */
-function rightEnd(x0: number, x1: number, z0: number, z1: number, rf: number, rb: number): V2[] {
-  return twoCorners(-x1, -x0, z0, z1, rf, rb)
-    .map(([x, z]) => [-x, z] as V2)
-    .reverse();
+  const xl = -w / 2 + jamb;
+  const yi = h - clamp(a.head, 0.08, h - 1.9);
+  const H = clamp(a.vanityH, 0.4, yi - 0.3);
+  const vd = clamp(a.vanityD, 0.15, Math.min(0.9, d - 0.3, w - jamb - 0.3));
+  const run = clamp(a.vanityRun, vd, d - 0.05);
+  // The walk-in gap behind the vanity's end; the side wall fills the rest back to the room wall (if any is left).
+  const walk = clamp(a.walkIn, 0.3, Math.max(0.3, d - run));
+  const zs = zf - run - walk;
+  const hasSide = zs - zb > 0.02;
+  const s = clamp(a.side, 0.06, 0.5);
+  // The open front corner (ceiling box and vanity alike), and the jamb's outer corner.
+  const R = clamp(a.cornerR, 0, Math.min(run - 0.002, w - jamb - 0.3, d / 2));
+  const rj = Math.max(0, Math.min(a.cornerR, jamb, t));
+  const rl = clamp(a.rL, 0, Math.max(0, Math.min(yi - H - 0.05, xr - R - xl - 0.05)));
+  const rr = hasSide ? clamp(a.rR, 0, Math.max(0, Math.min(walk - 0.05, yi - 0.3))) : 0;
+  return { w, d, h, zf, zb, xr, t, jamb, xl, yi, H, vd, run, walk, zs, hasSide, s, R, rj, rl, rr };
 }
 
 /** Plan outline of a rectangle x0..x1 × z0..z1 with its front corners (at z1) rounded: rl on the left, rr on the right. */
 function frontRounded(x0: number, x1: number, z0: number, z1: number, rl: number, rr: number): V2[] {
   const pts: V2[] = [[x0, z0], [x1, z0]];
-  if (rr > 0.005) pts.push(...arc(x1 - rr, z1 - rr, rr, rr, 0, Math.PI / 2, 10));
+  if (rr > 0.005) pts.push(...arc(x1 - rr, z1 - rr, rr, rr, 0, Math.PI / 2, 12));
   else pts.push([x1, z1]);
   if (rl > 0.005) pts.push(...arc(x0 + rl, z1 - rl, rl, rl, Math.PI / 2, Math.PI, 10));
   else pts.push([x0, z1]);
   return dedupe(pts);
 }
 
+/**
+ * Plan outline of the vanity: an L of depth vd along the front (z = zF) from x0 to the right side (x = xR),
+ * round the corner (outer radius R) and back along the side to z = zF - run. Square ends.
+ */
+function vanityPlan(x0: number, xR: number, zF: number, run: number, vd: number, R: number): V2[] {
+  const pts: V2[] = [[x0, zF - vd]];
+  const ri = R - vd;
+  if (ri > 0.005) pts.push(...arc(xR - R, zF - R, ri, ri, Math.PI / 2, 0, 10));
+  else pts.push([xR - vd, zF - vd]);
+  pts.push([xR - vd, zF - run], [xR, zF - run]);
+  if (R > 0.005) pts.push(...arc(xR - R, zF - R, R, R, 0, Math.PI / 2, 12));
+  else pts.push([xR, zF]);
+  pts.push([x0, zF]);
+  return dedupe(pts);
+}
+
 function buildAlcove(size: Size3, p?: ParamValues): Part[] {
   const a = alcoveSet(p);
   const x = alcoveGeo(size, a);
-  const { w, d, h, zf, t, g, H, L, vd, xEnd, r } = x;
-  const zb = -d / 2;
+  const { w, h, zf, zb, xr, t, xl, yi, H, vd, run, zs, hasSide, s, R, rj, rl, rr } = x;
   const parts: Part[] = [];
-  // Dropped ceiling over the whole pod, the front band included, both front corners rounded.
-  parts.push({ ...prism('frame', frontRounded(-w / 2, w / 2, zb, zf, r, r), g.yi, h - g.yi), plan: false });
-  // Slim jamb at the front-left and slim pier at the front-right, floor to the ceiling box, rounded like it;
-  // the pod is open behind them.
-  parts.push(prism('frame', frontRounded(-w / 2, g.xl, zf - t, zf, r, 0), 0, g.yi));
-  parts.push(prism('frame', frontRounded(g.xr, w / 2, zf - t, zf, 0, r), 0, g.yi));
-  // The opening's rounded top corners, in the front face.
-  const fillet = (x0: number, c: V2, left: boolean): V2[] => {
-    if (c[0] <= 0.001) return [];
-    const cx = left ? x0 + c[0] : x0 - c[0];
-    const cy = g.yi - c[1];
-    const pts = left ? arc(cx, cy, c[0], c[1], Math.PI, Math.PI / 2) : arc(cx, cy, c[0], c[1], Math.PI / 2, 0);
-    return dedupe([...pts, left ? [x0, g.yi] : [x0, g.yi]]);
-  };
-  for (const [pts] of [[fillet(g.xl, g.cl, true)], [fillet(g.xr, g.cr, false)]] as V2[][][]) {
-    if (pts.length >= 3) parts.push({ ...panelXY('frame', pts, zf - t, t), plan: false });
+  // Dropped ceiling over the whole pod, the front band included; the open front-right corner rounded.
+  parts.push({ ...prism('frame', frontRounded(-w / 2, xr, zb, zf, rj, R), yi, h - yi), plan: false });
+  // Slim jamb at the front-left, floor to the ceiling box (the pod is open behind it, against the room wall).
+  parts.push(prism('frame', frontRounded(-w / 2, xl, zf - t, zf, rj, 0), 0, yi));
+  // Full-height side wall from behind the walk-in gap back to the room wall.
+  if (hasSide) parts.push(span('frame', [xr - s, xr], [0, h], [zb, zs]));
+  // The opening's rounded top corner at the jamb, in the front face.
+  if (rl > 0.001) {
+    parts.push({ ...panelXY('frame', dedupe([...arc(xl + rl, yi - rl, rl, rl, Math.PI, Math.PI / 2, 12), [xl, yi]]), zf - t, t), plan: false });
   }
-  // Downlights in the pod's ceiling, along the middle.
+  // The side opening's rounded top corner at the side wall's front edge.
+  if (rr > 0.001) {
+    parts.push({ ...panelZY('frame', dedupe([...arc(zs + rr, yi - rr, rr, rr, Math.PI, Math.PI / 2, 12), [zs, yi]]), xr - s, s), plan: false });
+  }
+  // Downlights in the pod's ceiling, along the middle of the space behind the vanity.
   if (a.downlights) {
-    const n = clamp(Math.round((g.xr - g.xl) / 0.9), 1, 5);
-    const zc = (zb + zf - vd) / 2 + vd / 2;
-    for (const lx of cells(n, g.xl, g.xr)) {
-      parts.push(ring('trim', [lx, g.yi - 0.003, zc], 0.042, 0.006, o), cyl('glow', [lx, g.yi - 0.002, zc], 0.036, 0.008, o));
+    const n = clamp(Math.round((xr - vd - xl) / 0.9), 1, 5);
+    const zc = (zb + zf - vd) / 2;
+    for (const lx of cells(n, xl, xr - vd)) {
+      parts.push(ring('trim', [lx, yi - 0.003, zc], 0.042, 0.006, o), cyl('glow', [lx, yi - 0.002, zc], 0.036, 0.008, o));
     }
   }
-  // Vanity: from the pod's left end to its free end, flush with the front face (2 mm back), deep into the pod.
-  const vf = zf - 0.002;
-  const vz0 = zf - vd;
-  const vr = Math.min(a.vanityR, vd / 2 - 0.002, L - 0.002);
-  parts.push(prism('frame', rightEnd(-w / 2 + 0.002, xEnd, vz0, vf, vr, vr), 0, H));
+  // Vanity: along the front from the pod's left end, round the open corner and back along the side (2 mm in).
+  const x0 = -w / 2 + 0.002;
+  const vR = Math.max(0, R - 0.002);
+  parts.push(prism('frame', vanityPlan(x0, xr - 0.002, zf - 0.002, run - 0.002, vd, vR), 0, H));
   if (a.edging) {
-    // Oak band round the vanity top's edge, 1.5 mm proud.
     const e = 0.0015;
-    parts.push(prism('lining', rightEnd(-w / 2 + 0.002, xEnd + e, vz0 - e, vf + e, vr + e, vr + e), H - ALCOVE_BAND - 0.002, ALCOVE_BAND));
-    // Oak edging on the front face round the opening: onto the vanity on the left, down to the floor on the right.
-    const inner = openingEdge(g, 0);
-    const outer = openingEdge(g, ALCOVE_EDGE).reverse();
-    inner[0] = [inner[0][0], H];
-    outer[outer.length - 1] = [outer[outer.length - 1][0], H];
-    parts.push(panelXY('lining', dedupe([...inner, ...outer]), zf, 0.003));
+    const E = ALCOVE_EDGE;
+    // Oak band round the vanity top's edge, 1.5 mm proud.
+    parts.push(prism('lining', vanityPlan(x0, xr - 0.002 + e, zf - 0.002 + e, run - 0.002 + 2 * e, vd + 2 * e, vR + e), H - ALCOVE_BAND - 0.002, ALCOVE_BAND));
+    // Front face: up the jamb from the vanity top, round the corner, along under the band to the open corner.
+    const xc = xr - R;
+    const inner: V2[] = [[xl, H], ...arc(xl + rl, yi - rl, rl, rl, Math.PI, Math.PI / 2, 12), [xc, yi]];
+    const outer: V2[] = [[xc, yi + E], ...arc(xl + rl, yi - rl, rl + E, rl + E, Math.PI / 2, Math.PI, 12), [xl - E, H]];
+    parts.push(panelXY('lining', dedupe([...inner, ...outer]), zf, ALCOVE_PROUD));
+    // Round the open corner, on the ceiling box's curved face.
+    if (R > 0.005) {
+      const ro = R + ALCOVE_PROUD;
+      const ribbon = dedupe([...arc(xc, zf - R, ro, ro, 0, Math.PI / 2, 12), ...arc(xc, zf - R, R, R, Math.PI / 2, 0, 12)]);
+      parts.push({ ...prism('lining', ribbon, yi + 0.001, E - 0.001), plan: false });
+    }
+    // Side face: along under the band, then (if there is a side wall) round its corner and down its front edge.
+    const zc = zf - R;
+    const side: V2[] = hasSide
+      ? [[zc, yi], ...arc(zs + rr, yi - rr, rr, rr, Math.PI / 2, Math.PI, 12), [zs, 0], [zs - E, 0], ...arc(zs + rr, yi - rr, rr + E, rr + E, Math.PI, Math.PI / 2, 12), [zc, yi + E]]
+      : [[zc, yi], [zb, yi], [zb, yi + E], [zc, yi + E]];
+    parts.push(panelZY('lining', dedupe(side), xr, ALCOVE_PROUD));
   }
   return parts;
 }
@@ -2372,18 +2417,19 @@ function alcoveParams(): AssetParam[] {
   type G = ReturnType<typeof alcoveGeo>;
   const at = (fn: (x: G) => ParamHandle): AssetParam['handle'] => (size, p) => fn(alcoveGeo(size, alcoveSet(p)));
   const front = (x: G) => x.zf + 0.01;
+  const right = (x: G) => x.xr + 0.01;
   return [
-    lengthParam('jamb', 'Jamb width', 0.2, 0.06, 1.0, at((x) => ({ at: [x.g.xl, (x.H + x.g.yi) / 2, front(x)], dir: [1, 0, 0] }))),
-    lengthParam('pier', 'Pier width', 0.2, 0.06, 1.0, at((x) => ({ at: [x.g.xr, x.g.yi / 2, front(x)], dir: [-1, 0, 0] }))),
-    lengthParam('front', 'Front thickness', 0.2, 0.06, 0.5, at((x) => ({ at: [(x.g.xr + x.w / 2) / 2, x.g.yi / 2, x.zf - x.t - 0.01], dir: [0, 0, -1] }))),
-    lengthParam('head', 'Soffit drop', 0.4, 0.08, 1.2, at((x) => ({ at: [(x.g.xl + x.g.xr) / 2, x.g.yi, front(x)], dir: [0, -1, 0] }))),
-    lengthParam('rL', 'Opening corner radius (jamb side)', 0.25, 0, 1.5, at((x) => ({ at: [x.g.xl + x.g.cl[0], x.g.yi, front(x)], dir: [1, 0, 0] }))),
-    lengthParam('rR', 'Opening corner radius (pier side)', 0.35, 0, 1.5, at((x) => ({ at: [x.g.xr - x.g.cr[0], x.g.yi, front(x)], dir: [-1, 0, 0] }))),
-    lengthParam('cornerR', 'Rounded outer corners', 0.2, 0, 0.5, at((x) => ({ at: [-x.w / 2 + x.r, x.h - 0.15, front(x)], dir: [1, 0, 0] }))),
-    lengthParam('vanityH', 'Vanity height', 0.9, 0.4, 1.3, at((x) => ({ at: [(x.g.xl + x.xEnd) / 2, x.H, front(x)], dir: [0, 1, 0] }))),
-    lengthParam('vanityL', 'Vanity length (from the jamb)', 1.1, 0.3, 5, at((x) => ({ at: [x.xEnd, x.H / 2, front(x)], dir: [1, 0, 0] }))),
-    lengthParam('vanityD', 'Vanity depth', 0.45, 0.15, 1.5, at((x) => ({ at: [(x.g.xl + x.xEnd) / 2, x.H - 0.1, x.zf - x.vd - 0.01], dir: [0, 0, -1] }))),
-    lengthParam('vanityR', 'Vanity end radius', 0.2, 0, 0.6, at((x) => ({ at: [x.xEnd - 0.2, x.H / 2, front(x)], dir: [-1, 0, 0] }))),
+    lengthParam('jamb', 'Jamb width', 0.2, 0.06, 1.0, at((x) => ({ at: [x.xl, (x.H + x.yi) / 2, front(x)], dir: [1, 0, 0] }))),
+    lengthParam('front', 'Front thickness', 0.2, 0.06, 0.5, at((x) => ({ at: [(-x.w / 2 + x.xl) / 2, x.yi / 2, x.zf - x.t - 0.01], dir: [0, 0, -1] }))),
+    lengthParam('head', 'Soffit drop', 0.4, 0.08, 1.2, at((x) => ({ at: [(x.xl + x.xr - x.R) / 2, x.yi, front(x)], dir: [0, -1, 0] }))),
+    lengthParam('rL', 'Opening corner radius (jamb)', 0.25, 0, 1.5, at((x) => ({ at: [x.xl + x.rl, x.yi, front(x)], dir: [1, 0, 0] }))),
+    lengthParam('cornerR', 'Open corner radius', 0.35, 0, 1.0, at((x) => ({ at: [x.xr - x.R, x.yi + 0.2, front(x)], dir: [-1, 0, 0] }))),
+    lengthParam('vanityH', 'Vanity height', 0.9, 0.4, 1.3, at((x) => ({ at: [(x.xl + x.xr - x.R) / 2, x.H, front(x)], dir: [0, 1, 0] }))),
+    lengthParam('vanityD', 'Vanity depth', 0.45, 0.15, 0.9, at((x) => ({ at: [(x.xl + x.xr - x.R) / 2, x.H - 0.1, x.zf - x.vd - 0.01], dir: [0, 0, -1] }))),
+    lengthParam('vanityRun', 'Vanity run along the side', 0.7, 0.15, 3, at((x) => ({ at: [right(x), x.H / 2, x.zf - x.run], dir: [0, 0, -1] }))),
+    lengthParam('walkIn', 'Walk-in gap', 0.6, 0.3, 2, at((x) => ({ at: [right(x), x.yi / 2, x.zs], dir: [0, 0, -1] }))),
+    lengthParam('side', 'Side wall thickness', 0.2, 0.06, 0.5, at((x) => ({ at: [x.xr - x.s, x.yi / 2, (x.zb + Math.max(x.zb, x.zs)) / 2], dir: [-1, 0, 0] }))),
+    lengthParam('rR', 'Side opening corner radius', 0.35, 0, 1.5, at((x) => ({ at: [right(x), x.yi, x.zs + x.rr], dir: [0, 0, 1] }))),
     { id: 'downlights', label: 'Downlights in the ceiling', kind: 'toggle', default: true },
     { id: 'edging', label: 'Oak edging', kind: 'toggle', default: true },
   ];
@@ -2397,9 +2443,9 @@ const alcovePartition = defineItem({
   group: 'Portals & arches',
   tags: ['dressing alcove', 'walk-in', 'pod', 'vanity', 'dressing table', 'half wall', 'walk-through', 'bedroom divider', 'phòng thay đồ', 'vách ngăn', 'bàn trang điểm', 'tường lửng', ...TAGS],
   description:
-    'A dressing pod built against a wall: a front with a slim jamb and a big round-cornered opening under a 40 cm band and a slim pier on the other side, open behind them, and a dropped ceiling with downlights over it all, its front corners rounded. Inside, a 110 cm vanity half wall runs from the jamb, flush with the front and deep enough for a dressing table, ending in a rounded end; past it is the walk-through. Oak edging round the opening and the vanity top. Width, depth and every part are shape settings; mirror it for the other hand.',
-  defaultSize: { w: 2.6, d: 1.6, h: CEILING },
-  minSize: { w: 1.6, d: 0.6, h: 2.2 },
+    'A dressing pod built in a room corner: a slim 20 cm jamb and a big opening under a 40 cm band, and a dropped ceiling with downlights over it all. No column at the open front corner: the ceiling turns it with a rounded corner, and below it a 90 cm vanity half wall runs along the front, curves round the corner and back along the side, leaving a small walk-in gap before a full-height side wall. Oak edging round the opening and the vanity top. Width, depth and every part are shape settings; mirror it for the other hand.',
+  defaultSize: { w: 2.4, d: 1.6, h: CEILING },
+  minSize: { w: 1.4, d: 0.8, h: 2.2 },
   maxSize: { w: 5.0, d: 3.0, h: 3.6 },
   wallSnap: true,
   slots: [FRAME, HALF_WALL_LINING, GLOW, RIMS],
@@ -2408,14 +2454,14 @@ const alcovePartition = defineItem({
   build: (s, p) => buildAlcove(s, p),
   planDetail: (s, p) => {
     const x = alcoveGeo(s, alcoveSet(p));
-    // The ceiling over the pod (overhead): its front edge across the opening.
-    return [line([x.g.xl, x.zf], [x.g.xr, x.zf]), line([x.g.xl, x.zf - x.t], [x.g.xr, x.zf - x.t])];
+    // The ceiling over the walk-in gap (overhead).
+    return x.hasSide ? [line([x.xr, x.zs], [x.xr, x.zf - x.run])] : [];
   },
 });
 
 export default definePack({
   name: 'Portal frames',
-  version: '1.8.0',
+  version: '1.9.0',
   author: 'Neest team',
   description:
     'Rounded drywall portals that frame a zone: round-cornered, soft-square, round-top and basket-arch portals, L-shaped and asymmetric frames, a stepped double frame, oak-lined portals, LED-cove and kitchen downlight portals, legs with lit shelf niches, a desk nook, a half-wall portal, rounded ceiling headers, arched partition walls with editable side walls and top drop, and an arched corner bedroom enclosure. All resize freely; the curves are rebuilt for every size.',
