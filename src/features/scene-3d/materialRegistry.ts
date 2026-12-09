@@ -19,6 +19,12 @@ import {
 
 /** Largest photo map (px) used live; exports bake their own sizes. */
 const LIVE_PHOTO_MAX = 1024;
+/**
+ * Cache key prefix of a catalogue definition used without the project's own copy of the id (library
+ * thumbnails and previews resolve materials with no project). Pack material ids keep their ':' after it,
+ * so the pack-reload subscriber still finds them.
+ */
+const CATALOG_KEY = '@catalog/';
 
 /** A greyscale roughness photo as a glTF metallic-roughness map: R occlusion 1, G roughness, B metalness 1. */
 function packRoughness(image: CanvasImageSource & { width: number; height: number }, size: number): HTMLCanvasElement | null {
@@ -91,9 +97,18 @@ export class MaterialRegistry {
     });
   }
 
+  /**
+   * The material for an id. The scene's entry (resolved with the project) is updated in place, also when a
+   * catalogue material gets a project copy on its first edit. A call without a project (library thumbnails
+   * and previews: the catalogue definition) never rebuilds an entry holding another definition: it gets its
+   * own catalogue entry. Sharing one entry let a thumbnail rebuild the scene's material with the catalogue
+   * look (a floor's planks turning until the next project change or a reload).
+   */
   get(project: Pick<Project, 'materials'> | null, id: string | null | undefined): MeshMat {
     const def = resolveMaterial(project, id);
-    const hit = this.mats.get(def.id);
+    const scene = this.mats.get(def.id);
+    const key = !project && scene && scene.def !== def ? `${CATALOG_KEY}${def.id}` : def.id;
+    const hit = this.mats.get(key);
     if (hit) {
       if (hit.def !== def) {
         this.apply(hit, def, hit.def);
@@ -105,13 +120,15 @@ export class MaterialRegistry {
     mat.name = def.name;
     const entry: Entry = { mat, def, texKey: '' };
     this.apply(entry, def, null);
-    this.mats.set(def.id, entry);
+    this.mats.set(key, entry);
     return mat;
   }
 
   /** Updates every cached material from the project (call when project.materials changes). */
   sync(project: Pick<Project, 'materials'>): void {
     for (const [id, entry] of this.mats) {
+      // Catalogue entries follow the catalogue only (a project copy of the id has its own entry).
+      if (id.startsWith(CATALOG_KEY)) continue;
       const def = resolveMaterial(project, id);
       if (def !== entry.def && def.id === id) {
         this.apply(entry, def, entry.def);
