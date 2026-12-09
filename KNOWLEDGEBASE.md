@@ -3143,3 +3143,13 @@ Known limitations (also in README):
      the item's depth. bedroom-collection item **Cloud bed with scalloped channel headboard** (`cloud-channel-bed`,
      1.95 × 2.25 × 0.95 m, pack 1.1.0): chunky rounded rails round the mattress, a low headboard of plump channels, cream
      fabric, white bedding and a grey bouclé throw. Thumbnails rendered; checked in 3D in NL_Room (done).
+284. "That doesn't look right at all! Make sure it fully matches the ref" → the alcove item rebuilt as what the references
+     show, a **pod** against a room wall (same id `portal-frames:alcove-partition-vanity`, now "Dressing alcove with vanity half
+     wall", 2.6 × 1.6 × 2.7 m, pack 1.7.0): front face with a slim jamb and a round-cornered opening under a 40 cm band; a
+     full-height side wall from the front back to the room wall (the opening's right edge); a dropped ceiling at the band's
+     underside over the whole pod with downlights, its front-left corner and the jamb rounded in plan; inside, a vanity
+     half wall from the jamb, flush with the front and `vanityD` deep, with a rounded free end; the walk-through between it
+     and the side wall; oak edging round the opening and the vanity top. Shape settings with handles: jamb, side wall
+     thickness, soffit drop, both opening corner radii, outer corner radius, vanity height / length (from the jamb) / depth /
+     end radius, downlights and edging toggles; width and depth size the pod. The first version (a free-standing partition
+     with a pier) misread the references. NL_Room's copy re-placed against the wardrobe wall (done).
