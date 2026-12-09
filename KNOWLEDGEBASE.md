@@ -3166,3 +3166,10 @@ Known limitations (also in README):
      plane (`rR`, built with `panelZY`). Oak edging follows the opening round the corner and down the side wall's front
      edge. Lesson: read where things meet the floor in a reference render (the side wall's foot sat well behind the
      vanity's), not just the outline (done).
+287. "Check the ref. Also the walls should be thinner and the ceiling is hollow, not solid. The table also has a ledge
+     with hollow under the table surface for foot" → dressing alcove as thin drywall shells (pack 1.10.0): one `wall`
+     thickness (8 cm) for a new full-height left wall, the jamb (now running to the floor, flush with the vanity, so no
+     step or oak strip across its foot), the side wall and the ceiling band; the ceiling is a 3 cm board with the band round
+     the front, the open corner and the right side, open above; the vanity is a thin outer wall (`cornerBand`) plus a 3 cm
+     top slab overhanging it inside (knee space), its free end's top corner rounded (`vanityEndR`, side profile via
+     `roundedEndProfile` + `panelZY`) with the oak edge along the outer top edge and down the end (done).
