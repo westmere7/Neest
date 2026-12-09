@@ -3197,8 +3197,8 @@ Known limitations (also in README):
      default model carrying params makes `withModel` derive it too (done).
 291. "Another model variant, just ditch the table" then "no, only remove the table surface on that variant, not the front
      as well" (dressing alcove) → third model "Half wall, no table" (id 'open', `buildAlcove(s, p, 'none')`): the
-     front of the default "Vanity round the corner" (asked: "use the curved front" over the straight one) as a plain full-thickness half wall (no table top, no lip), its end's top
+     straight front of "Vanity ends at the front" as a plain full-thickness half wall (no table top, no lip), its end's top
      corner rounded, oak along the top and down the end; band, ceiling, walk-in gap and side wall unchanged. The vanity's
      own settings (wall height, top depth, table top height) live in the models' `params`, so this model shows only its
-     height, run along the side and end radius (pack 1.16.0). A first try removed the whole front (jamb to the floor): "ditch the table"
+     height and end radius (pack 1.17.0; 1.16.0 briefly made it turn the corner after "use the curved front", but the user meant the end's rounded top corner, "the corner of the plane", not a curve in plan). A first try removed the whole front (jamb to the floor): "ditch the table"
      meant the table top only (done).
