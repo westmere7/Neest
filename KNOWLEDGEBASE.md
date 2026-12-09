@@ -3195,8 +3195,10 @@ Known limitations (also in README):
      shared by models can't have a per-model handle (handles don't know the model, and a model's own params lose to the
      item's on an id clash), so the vanity-end settings moved into each model's `params` with their own handles; the
      default model carrying params makes `withModel` derive it too (done).
-291. "Another model variant, just ditch the table" (dressing alcove) → third model "No vanity" (`buildAlcove(s, p, 'none')`):
-     the jamb runs to the floor and the opening with it, the oak edge down to the floor; band, ceiling, walk-in gap and
-     side wall unchanged. The vanity's own settings (wall height, top depth, table top height) moved from the item into
-     the two vanity models' `params`, so the no-vanity model shows no handles for a vanity it doesn't have (pack 1.14.0)
-     (done).
+291. "Another model variant, just ditch the table" then "no, only remove the table surface on that variant, not the front
+     as well" (dressing alcove) → third model "Half wall, no table" (id 'open', `buildAlcove(s, p, 'none')`): the
+     straight front of "Vanity ends at the front" as a plain full-thickness half wall (no table top, no lip), its end's top
+     corner rounded, oak along the top and down the end; band, ceiling, walk-in gap and side wall unchanged. The vanity's
+     own settings (wall height, top depth, table top height) live in the models' `params`, so this model shows only its
+     height and end radius (pack 1.15.0). A first try removed the whole front (jamb to the floor): "ditch the table"
+     meant the table top only (done).

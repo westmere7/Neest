@@ -2376,7 +2376,7 @@ type AlcoveMode = 'wrap' | 'straight' | 'none';
 /**
  * The dressing alcove. `wrap`: the vanity runs along the front, curves round the open corner and back along the side.
  * `straight`: it runs along the front only and ends at the item's right side (its end's top corner rounded in the
- * front face). `none`: no vanity; the opening runs down to the floor.
+ * front face). `none`: the same straight front as a plain half wall, without the table top.
  */
 function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): Part[] {
   const straight = mode === 'straight';
@@ -2402,12 +2402,13 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
     return [[xr, 0], ...arc(cx, cy, reS, reS, 0, Math.asin(Math.min(1, (top - cy) / reS)), 10)];
   };
   const face = (top: number): V2[] => {
-    const pts: V2[] = bare ? [[-w / 2, 0], [xl, 0]] : straight ? [[-w / 2, 0], ...endUp(top), [xl, top]] : [[-w / 2, 0], [xc, 0], [xc, top], [xl, top]];
+    const pts: V2[] = straight || bare ? [[-w / 2, 0], ...endUp(top), [xl, top]] : [[-w / 2, 0], [xc, 0], [xc, top], [xl, top]];
     pts.push(...(rl > 0.001 ? arc(xl + rl, yi - rl, rl, rl, Math.PI, Math.PI / 2, 12) : [[xl, yi] as V2]));
     pts.push([xc, yi], [xc, h], [-w / 2, h]);
     return dedupe(pts);
   };
-  if (bare) parts.push(panelXY('frame', face(0), zf - tw, tw));
+  // No table top: the front is a plain half wall of the full thickness (no lip).
+  if (bare) parts.push(panelXY('frame', face(H), zf - tw, tw));
   else parts.push(panelXY('frame', face(H), zf - lip, lip), panelXY('frame', face(yb), zf - tw, tw - lip));
   // Hollow ceiling: a standalone board (at the band's underside unless raised); the band turns the open corner
   // and runs along the right side; open above.
@@ -2431,7 +2432,7 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
     }
   }
   if (bare) {
-    // No vanity: the jamb runs to the floor and the opening with it.
+    // Half wall only: no table top.
   } else if (straight) {
     // Vanity along the front only: its outer wall is the front face (above), ending at the right side with its
     // top corner rounded; a 2 cm table top inside the lip from the left wall, hollow under it for the feet,
@@ -2463,9 +2464,8 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
     const E = ALCOVE_EDGE;
     const e = 0.0015;
     // Front face: up the jamb from the vanity top, round the corner, along under the band to the open corner.
-    const yFoot = bare ? 0 : H;
-    const inner: V2[] = [[xl, yFoot], ...arc(xl + rl, yi - rl, rl, rl, Math.PI, Math.PI / 2, 12), [xc, yi]];
-    const outer: V2[] = [[xc, yi + E], ...arc(xl + rl, yi - rl, rl + E, rl + E, Math.PI / 2, Math.PI, 12), [xl - E, yFoot]];
+    const inner: V2[] = [[xl, H], ...arc(xl + rl, yi - rl, rl, rl, Math.PI, Math.PI / 2, 12), [xc, yi]];
+    const outer: V2[] = [[xc, yi + E], ...arc(xl + rl, yi - rl, rl + E, rl + E, Math.PI / 2, Math.PI, 12), [xl - E, H]];
     parts.push(panelXY('lining', dedupe([...inner, ...outer]), zf, ALCOVE_PROUD));
     // Round the open corner, on the band's curved face.
     const ro = R + ALCOVE_PROUD;
@@ -2476,10 +2476,9 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
       ? [[zc, yi], ...arc(zs + rr, yi - rr, rr, rr, Math.PI / 2, Math.PI, 12), [zs, 0], [zs - E, 0], ...arc(zs + rr, yi - rr, rr + E, rr + E, Math.PI, Math.PI / 2, 12), [zc, yi + E]]
       : [[zc, yi], [zb, yi], [zb, yi + E], [zc, yi + E]];
     parts.push(panelZY('lining', dedupe(side), xr, ALCOVE_PROUD));
-    if (bare) return parts;
     const Ht = H - 0.002;
     const b = ALCOVE_BAND;
-    if (straight) {
+    if (straight || bare) {
       // Vanity: along its outer top edge from the jamb, round its end's corner and down the end.
       const outerEnd: V2[] = reS > 0.005 ? arc(xr - reS, Ht - reS, reS, reS, Math.PI / 2, 0, 10) : [[xr, Ht]];
       const innerEnd: V2[] = reS > b + 0.005 ? arc(xr - reS, Ht - reS, reS - b, reS - b, 0, Math.PI / 2, 10) : [[xr - b, Ht - b]];
@@ -2498,7 +2497,7 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
   return parts;
 }
 
-function alcoveParams(): { item: AssetParam[]; wrap: AssetParam[]; straight: AssetParam[] } {
+function alcoveParams(): { item: AssetParam[]; wrap: AssetParam[]; straight: AssetParam[]; open: AssetParam[] } {
   type G = ReturnType<typeof alcoveGeo>;
   const at = (fn: (x: G) => ParamHandle): AssetParam['handle'] => (size, p) => fn(alcoveGeo(size, alcoveSet(p)));
   const front = (x: G) => x.zf + 0.01;
@@ -2531,7 +2530,9 @@ function alcoveParams(): { item: AssetParam[]; wrap: AssetParam[]; straight: Ass
     ...vanity,
     lengthParam('vanityEndR', 'Vanity end corner radius', 0.15, 0, 0.6, at((x) => ({ at: [x.xr, x.H - x.reS, front(x)], dir: [0, -1, 0] }))),
   ];
-  return { item, wrap, straight };
+  // The half wall without a table: its height and its end's corner.
+  const open: AssetParam[] = [{ ...vanity[0], label: 'Half wall height' }, straight[straight.length - 1]];
+  return { item, wrap, straight, open };
 }
 
 const ALCOVE_PARAMS = alcoveParams();
@@ -2540,14 +2541,10 @@ const ALCOVE_PARAMS = alcoveParams();
 function alcovePlan(s: Size3, p: ParamValues | undefined, mode: AlcoveMode): PlanStroke[] {
   const x = alcoveGeo(s, alcoveSet(p));
   const straight = mode === 'straight';
-  if (mode === 'none') {
-    // The jamb, and the band overhead along the front and down the side to the side wall.
-    const jamb = [line([-x.w / 2, x.zf], [x.xl, x.zf]), line([x.xl, x.zf], [x.xl, x.zf - x.tw]), line([-x.w / 2, x.zf - x.tw], [x.xl, x.zf - x.tw])];
-    return x.hasSide ? [...jamb, line([x.xr, x.zs], [x.xr, x.zf - x.R])] : jamb;
-  }
-  const xe = straight ? x.xr : x.xr - x.R;
+  const bare = mode === 'none';
+  const xe = straight || bare ? x.xr : x.xr - x.R;
   const face = [line([-x.w / 2, x.zf], [xe, x.zf]), line([-x.w / 2, x.zf - x.tw], [xe, x.zf - x.tw]), line([-x.w / 2, x.zf], [-x.w / 2, x.zf - x.tw])];
-  return x.hasSide ? [...face, line([x.xr, x.zs], [x.xr, straight ? x.zf - x.vd : x.zEnd])] : face;
+  return x.hasSide ? [...face, line([x.xr, x.zs], [x.xr, bare ? x.zf - x.tw : straight ? x.zf - x.vd : x.zEnd])] : face;
 }
 
 const alcovePartition = defineItem({
@@ -2558,7 +2555,7 @@ const alcovePartition = defineItem({
   group: 'Portals & arches',
   tags: ['dressing alcove', 'walk-in', 'pod', 'vanity', 'dressing table', 'half wall', 'walk-through', 'bedroom divider', 'phòng thay đồ', 'vách ngăn', 'bàn trang điểm', 'tường lửng', ...TAGS],
   description:
-    'A thin-walled drywall dressing pod built against a wall: a left wall, a slim 20 cm jamb and a big opening under a 40 cm band, and a hollow dropped ceiling with downlights. No column at the open front corner: the band turns it with a rounded corner, and below it a 90 cm vanity runs along the front, curves round the corner and back along the side (other models: ending at the front, or no vanity at all), its 2 cm table top set just below a 2 cm lip with knee space under it, and its end rounded; behind it a small walk-in gap before a full-height side wall. Oak edging round the opening and the vanity. Width, depth and every part are shape settings; mirror it for the other hand.',
+    'A thin-walled drywall dressing pod built against a wall: a left wall, a slim 20 cm jamb and a big opening under a 40 cm band, and a hollow dropped ceiling with downlights. No column at the open front corner: the band turns it with a rounded corner, and below it a 90 cm vanity runs along the front, curves round the corner and back along the side (other models: ending at the front, with or without its table top), its 2 cm table top set just below a 2 cm lip with knee space under it, and its end rounded; behind it a small walk-in gap before a full-height side wall. Oak edging round the opening and the vanity. Width, depth and every part are shape settings; mirror it for the other hand.',
   defaultSize: { w: 2.4, d: 1.6, h: CEILING },
   minSize: { w: 1.4, d: 0.8, h: 2.2 },
   maxSize: { w: 5.0, d: 3.0, h: 3.6 },
@@ -2577,13 +2574,13 @@ const alcovePartition = defineItem({
       build: (s, p) => buildAlcove(s, p, 'straight'),
       planDetail: (s, p) => alcovePlan(s, p, 'straight'),
     },
-    { id: 'open', name: 'No vanity', build: (s, p) => buildAlcove(s, p, 'none'), planDetail: (s, p) => alcovePlan(s, p, 'none') },
+    { id: 'open', name: 'Half wall, no table', params: ALCOVE_PARAMS.open, build: (s, p) => buildAlcove(s, p, 'none'), planDetail: (s, p) => alcovePlan(s, p, 'none') },
   ],
 });
 
 export default definePack({
   name: 'Portal frames',
-  version: '1.14.0',
+  version: '1.15.0',
   author: 'Neest team',
   description:
     'Rounded drywall portals that frame a zone: round-cornered, soft-square, round-top and basket-arch portals, L-shaped and asymmetric frames, a stepped double frame, oak-lined portals, LED-cove and kitchen downlight portals, legs with lit shelf niches, a desk nook, a half-wall portal, rounded ceiling headers, arched partition walls with editable side walls and top drop, and an arched corner bedroom enclosure. All resize freely; the curves are rebuilt for every size.',
