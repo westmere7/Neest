@@ -3195,3 +3195,8 @@ Known limitations (also in README):
      shared by models can't have a per-model handle (handles don't know the model, and a model's own params lose to the
      item's on an id clash), so the vanity-end settings moved into each model's `params` with their own handles; the
      default model carrying params makes `withModel` derive it too (done).
+291. "Another model variant, just ditch the table" (dressing alcove) → third model "No vanity" (`buildAlcove(s, p, 'none')`):
+     the jamb runs to the floor and the opening with it, the oak edge down to the floor; band, ceiling, walk-in gap and
+     side wall unchanged. The vanity's own settings (wall height, top depth, table top height) moved from the item into
+     the two vanity models' `params`, so the no-vanity model shows no handles for a vanity it doesn't have (pack 1.14.0)
+     (done).
