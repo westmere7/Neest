@@ -3200,5 +3200,5 @@ Known limitations (also in README):
      straight front of "Vanity ends at the front" as a plain full-thickness half wall (no table top, no lip), its end's top
      corner rounded, oak along the top and down the end; band, ceiling, walk-in gap and side wall unchanged. The vanity's
      own settings (wall height, top depth, table top height) live in the models' `params`, so this model shows only its
-     height and end radius (pack 1.17.0; 1.16.0 briefly made it turn the corner after "use the curved front", but the user meant the end's rounded top corner, "the corner of the plane", not a curve in plan). A first try removed the whole front (jamb to the floor): "ditch the table"
+     height and end radius. It ends where the open corner's curve starts (x = xr − cornerR), as the user drew it, not at the item's right side like the vanity model (pack 1.18.0; 1.16.0 briefly made it turn the corner after "use the curved front", but the user meant the end's rounded top corner, "the corner of the plane", not a curve in plan). Lesson: when a choice is between two words ("curved"), ask with a sketch or point at the exact spot, not a label. A first try removed the whole front (jamb to the floor): "ditch the table"
      meant the table top only (done).

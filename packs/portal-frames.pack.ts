@@ -2394,12 +2394,16 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
   // jamb) and the vanity's front below it, up to where the corner turns. Its outer skin is one piece so it reads
   // seamless and gives the vanity its thin lip; behind it a backing makes up the wall's thickness, up to the
   // underside of the table top on the vanity.
-  // The straight vanity's end in the front face, from the floor up to the height top (its rounded corner).
+  // Where the straight front ends: the vanity at the item's right side, the plain half wall where the open
+  // corner's curve starts; its top corner's radius there.
+  const xE = bare ? xc : xr;
+  const rE = Math.min(reS, Math.max(0, (xE - xl) / 2 - 0.01));
+  // The straight front's end in the front face, from the floor up to the height top (its rounded corner).
   const endUp = (top: number): V2[] => {
-    const cx = xr - reS;
-    const cy = H - reS;
-    if (reS <= 0.005 || top <= cy) return [[xr, 0], [xr, top]];
-    return [[xr, 0], ...arc(cx, cy, reS, reS, 0, Math.asin(Math.min(1, (top - cy) / reS)), 10)];
+    const cx = xE - rE;
+    const cy = H - rE;
+    if (rE <= 0.005 || top <= cy) return [[xE, 0], [xE, top]];
+    return [[xE, 0], ...arc(cx, cy, rE, rE, 0, Math.asin(Math.min(1, (top - cy) / rE)), 10)];
   };
   const face = (top: number): V2[] => {
     const pts: V2[] = straight || bare ? [[-w / 2, 0], ...endUp(top), [xl, top]] : [[-w / 2, 0], [xc, 0], [xc, top], [xl, top]];
@@ -2480,9 +2484,9 @@ function buildAlcove(size: Size3, p?: ParamValues, mode: AlcoveMode = 'wrap'): P
     const b = ALCOVE_BAND;
     if (straight || bare) {
       // Vanity: along its outer top edge from the jamb, round its end's corner and down the end.
-      const outerEnd: V2[] = reS > 0.005 ? arc(xr - reS, Ht - reS, reS, reS, Math.PI / 2, 0, 10) : [[xr, Ht]];
-      const innerEnd: V2[] = reS > b + 0.005 ? arc(xr - reS, Ht - reS, reS - b, reS - b, 0, Math.PI / 2, 10) : [[xr - b, Ht - b]];
-      parts.push(panelXY('lining', dedupe([[xl + 0.001, Ht], ...outerEnd, [xr, 0], [xr - b, 0], ...innerEnd, [xl + 0.001, Ht - b]]), zf, e));
+      const outerEnd: V2[] = rE > 0.005 ? arc(xE - rE, Ht - rE, rE, rE, Math.PI / 2, 0, 10) : [[xE, Ht]];
+      const innerEnd: V2[] = rE > b + 0.005 ? arc(xE - rE, Ht - rE, rE - b, rE - b, 0, Math.PI / 2, 10) : [[xE - b, Ht - b]];
+      parts.push(panelXY('lining', dedupe([[xl + 0.001, Ht], ...outerEnd, [xE, 0], [xE - b, 0], ...innerEnd, [xl + 0.001, Ht - b]]), zf, e));
       return parts;
     }
     // Vanity: along its outer top edge from the jamb, round the corner, along the side and down its end.
@@ -2531,7 +2535,11 @@ function alcoveParams(): { item: AssetParam[]; wrap: AssetParam[]; straight: Ass
     lengthParam('vanityEndR', 'Vanity end corner radius', 0.15, 0, 0.6, at((x) => ({ at: [x.xr, x.H - x.reS, front(x)], dir: [0, -1, 0] }))),
   ];
   // The half wall without a table: its height and its end's corner.
-  const open: AssetParam[] = [{ ...vanity[0], label: 'Half wall height' }, straight[straight.length - 1]];
+  // The half wall ends where the open corner's curve starts; its end radius handle sits there.
+  const open: AssetParam[] = [
+    { ...vanity[0], label: 'Half wall height' },
+    lengthParam('vanityEndR', 'Half wall end corner radius', 0.15, 0, 0.6, at((x) => ({ at: [x.xr - x.R, x.H - x.reS, front(x)], dir: [0, -1, 0] }))),
+  ];
   return { item, wrap, straight, open };
 }
 
@@ -2542,7 +2550,7 @@ function alcovePlan(s: Size3, p: ParamValues | undefined, mode: AlcoveMode): Pla
   const x = alcoveGeo(s, alcoveSet(p));
   const straight = mode === 'straight';
   const bare = mode === 'none';
-  const xe = straight || bare ? x.xr : x.xr - x.R;
+  const xe = straight ? x.xr : x.xr - x.R;
   const face = [line([-x.w / 2, x.zf], [xe, x.zf]), line([-x.w / 2, x.zf - x.tw], [xe, x.zf - x.tw]), line([-x.w / 2, x.zf], [-x.w / 2, x.zf - x.tw])];
   return x.hasSide ? [...face, line([x.xr, x.zs], [x.xr, bare ? x.zf - x.tw : straight ? x.zf - x.vd : x.zEnd])] : face;
 }
@@ -2580,7 +2588,7 @@ const alcovePartition = defineItem({
 
 export default definePack({
   name: 'Portal frames',
-  version: '1.17.0',
+  version: '1.18.0',
   author: 'Neest team',
   description:
     'Rounded drywall portals that frame a zone: round-cornered, soft-square, round-top and basket-arch portals, L-shaped and asymmetric frames, a stepped double frame, oak-lined portals, LED-cove and kitchen downlight portals, legs with lit shelf niches, a desk nook, a half-wall portal, rounded ceiling headers, arched partition walls with editable side walls and top drop, and an arched corner bedroom enclosure. All resize freely; the curves are rebuilt for every size.',
