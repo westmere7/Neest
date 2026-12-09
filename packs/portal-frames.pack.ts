@@ -2288,6 +2288,8 @@ interface AlcoveSet {
   vanityEndR: number;
   /** Height of the vanity's table top (its outer wall stands above it as a lip). */
   topH: number;
+  /** How far the ceiling board sits above the opening's top (a standalone surface: nothing else follows it). */
+  ceilRaise: number;
   downlights: boolean;
   edging: boolean;
 }
@@ -2307,6 +2309,7 @@ function alcoveSet(p?: ParamValues): AlcoveSet {
     vanityRun: num('vanityRun', 0.7),
     vanityEndR: num('vanityEndR', 0.15),
     topH: num('topH', 0.86),
+    ceilRaise: num('ceilRaise', 0),
     downlights: p?.downlights !== false,
     edging: p?.edging !== false,
   };
@@ -2335,7 +2338,9 @@ function alcoveGeo({ w, d, h }: Size3, a: AlcoveSet) {
   const rl = clamp(a.rL, 0, Math.max(0, Math.min(yi - H - 0.05, xr - R - xl - 0.05)));
   const rr = hasSide ? clamp(a.rR, 0, Math.max(0, Math.min(walk - 0.05, yi - 0.3))) : 0;
   const yTop = clamp(a.topH, 0.3, H);
-  return { w, d, h, zf, zb, xr, tw, jamb, xl, yi, H, vd, run, zEnd, walk, zs, hasSide, R, re, rl, rr, yTop };
+  // The ceiling board's height: from the opening's top up to just under the item's top.
+  const yc = clamp(yi + a.ceilRaise, yi, h - ALCOVE_BOARD);
+  return { w, d, h, zf, zb, xr, tw, jamb, xl, yi, H, vd, run, zEnd, walk, zs, hasSide, R, re, rl, rr, yTop, yc };
 }
 
 /** Plan outline of a rectangle x0..x1 × z0..z1 with its front-right corner (x1, z1) rounded. */
@@ -2367,7 +2372,7 @@ function roundedEndBelow(z0: number, zEnd: number, top: number, re: number, yb: 
 function buildAlcove(size: Size3, p?: ParamValues): Part[] {
   const a = alcoveSet(p);
   const x = alcoveGeo(size, a);
-  const { w, h, zf, zb, xr, tw, xl, yi, H, vd, zEnd, zs, hasSide, R, re, rl, rr, yTop } = x;
+  const { w, h, zf, zb, xr, tw, xl, yi, H, vd, zEnd, zs, hasSide, R, re, rl, rr, yTop, yc } = x;
   const xw = -w / 2 + tw;
   const parts: Part[] = [];
   const xc = xr - R;
@@ -2386,9 +2391,9 @@ function buildAlcove(size: Size3, p?: ParamValues): Part[] {
   };
   parts.push(panelXY('frame', face(H), zf - lip, lip));
   parts.push(panelXY('frame', face(yb), zf - tw, tw - lip));
-  // Hollow ceiling: a board at the band's underside; the band turns the open corner and runs along the right
-  // side; open above.
-  parts.push({ ...prism('frame', frontRightRounded(-w / 2, xr, zb, zf, R), yi, ALCOVE_BOARD), plan: false });
+  // Hollow ceiling: a standalone board (at the band's underside unless raised); the band turns the open corner
+  // and runs along the right side; open above.
+  parts.push({ ...prism('frame', frontRightRounded(-w / 2, xr, zb, zf, R), yc, ALCOVE_BOARD), plan: false });
   parts.push({ ...prism('frame', cornerArc(xr, zf, R, tw), yi, h - yi), plan: false });
   parts.push({ ...span('frame', [xr - tw, xr], [yi, h], [zb, zf - R]), plan: false });
   // Thin left wall closing the pod's left end, behind the front face.
@@ -2404,7 +2409,7 @@ function buildAlcove(size: Size3, p?: ParamValues): Part[] {
     const n = clamp(Math.round((xr - vd - xl) / 0.9), 1, 5);
     const zc = (zb + zf - vd) / 2;
     for (const lx of cells(n, xl, xr - vd)) {
-      parts.push(ring('trim', [lx, yi - 0.003, zc], 0.042, 0.006, o), cyl('glow', [lx, yi - 0.002, zc], 0.036, 0.008, o));
+      parts.push(ring('trim', [lx, yc - 0.003, zc], 0.042, 0.006, o), cyl('glow', [lx, yc - 0.002, zc], 0.036, 0.008, o));
     }
   }
   // Vanity: its outer wall is the front face (above), then turns the open corner and runs back along the side,
@@ -2462,6 +2467,8 @@ function alcoveParams(): AssetParam[] {
     lengthParam('jamb', 'Jamb width', 0.2, 0.04, 1.0, at((x) => ({ at: [x.xl, (x.H + x.yi) / 2, front(x)], dir: [1, 0, 0] }))),
     lengthParam('wall', 'Wall thickness', 0.08, 0.04, 0.3, at((x) => ({ at: [-x.w / 2 + x.tw, x.yi / 2, (x.zb + x.zf - x.vd) / 2], dir: [1, 0, 0] }))),
     lengthParam('head', 'Soffit drop', 0.4, 0.08, 1.2, at((x) => ({ at: [(x.xl + x.xr - x.R) / 2, x.yi, front(x)], dir: [0, -1, 0] }))),
+    // The ceiling board on its own: its handle sits on the board and shows its height; nothing else moves with it.
+    lengthParam('ceilRaise', 'Ceiling above the opening top', 0, 0, 1.2, at((x) => ({ at: [0, x.yc + ALCOVE_BOARD, (x.zb + x.zf) / 2], dir: [0, 1, 0], label: 'Ceiling height', value: x.yc }))),
     lengthParam('rL', 'Opening corner radius (jamb)', 0.25, 0, 1.5, at((x) => ({ at: [x.xl + x.rl, x.yi, front(x)], dir: [1, 0, 0] }))),
     lengthParam('cornerR', 'Open corner radius', 0.35, 0, 1.0, at((x) => ({ at: [x.xr - x.R, x.yi + 0.2, front(x)], dir: [-1, 0, 0] }))),
     lengthParam('vanityH', 'Vanity wall height (lip)', 0.9, 0.4, 1.3, at((x) => ({ at: [(x.xl + x.xr - x.R) / 2, x.H, front(x)], dir: [0, 1, 0] }))),
@@ -2504,7 +2511,7 @@ const alcovePartition = defineItem({
 
 export default definePack({
   name: 'Portal frames',
-  version: '1.11.0',
+  version: '1.12.0',
   author: 'Neest team',
   description:
     'Rounded drywall portals that frame a zone: round-cornered, soft-square, round-top and basket-arch portals, L-shaped and asymmetric frames, a stepped double frame, oak-lined portals, LED-cove and kitchen downlight portals, legs with lit shelf niches, a desk nook, a half-wall portal, rounded ceiling headers, arched partition walls with editable side walls and top drop, and an arched corner bedroom enclosure. All resize freely; the curves are rebuilt for every size.',

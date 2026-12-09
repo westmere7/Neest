@@ -3181,3 +3181,9 @@ Known limitations (also in README):
      86 cm, with a handle), hollow under it. Separate coplanar parts show a faint seam line in 3D: build a face that
      must read as one surface as one part. The user's screenshots were of the previous deploy (check the live
      manifest's fingerprint before re-fixing what is already fixed) (done).
+289. "Allow editing height of this ceiling… the ceiling itself is just a standalone surface, changing height shouldn't
+     move anything else" (dressing alcove) → new setting `ceilRaise` (ceiling board above the opening's top, 0 by
+     default) with its handle on the board's centre showing "Ceiling height" in metres (ParamHandle `label`/`value`;
+     handles draw over everything, so it shows from above); it moves only the board and its downlights. The soffit drop
+     keeps its own handle on the front band and still sets the opening's top (pack 1.12.0). Lesson: a "height of X"
+     request means X alone unless the user says otherwise; don't reuse a setting that also moves its neighbours (done).
