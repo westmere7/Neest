@@ -3153,3 +3153,8 @@ Known limitations (also in README):
      thickness, soffit drop, both opening corner radii, outer corner radius, vanity height / length (from the jamb) / depth /
      end radius, downlights and edging toggles; width and depth size the pod. The first version (a free-standing partition
      with a pier) misread the references. NL_Room's copy re-placed against the wardrobe wall (done).
+285. The circled right side of the dressing alcove (the 270 cm strip in the reference) + "Slim 20cm pier, open behind" →
+     the pod's full-depth side wall replaced by a slim pier in the front face (`pier`, 20 cm), the pod open behind the
+     jamb and the pier under its ceiling; the ceiling's two front corners and the jamb and pier below them rounded in plan
+     (`frontRounded`); new shape setting `front` (front face thickness); vanity length default 110 cm as the reference
+     says (pack 1.8.0). NL_Room's copy follows the item (its settings unchanged) (done).
