@@ -3131,3 +3131,15 @@ Known limitations (also in README):
      now get their own catalogue entry when the scene's entry holds another definition (§ 16 "Thumbnails rebuilding the
      scene's materials"). Tests in scene-3d/materialRegistry.test.ts (the first failed before the fix); the photo
      texture test still checks the in-place update on a material's first edit (done).
+283. "Add that new block and make sure it fully supports shape edit. Add the bed as well" (reference renders of a
+     full-height partition with a vanity half wall, for NL_Room) → portal-frames item **Alcove partition with vanity
+     half wall** (`portal-frames:alcove-partition-vanity`, 3.0 × 0.5 × 2.7 m, pack 1.6.0; `buildAlcove`): a partition on
+     the item's front (+z) face built with `buildPortal` (uneven legs: a slim jamb on the right, a broad pier on the left,
+     soffit, rounded corners), shifted forward by `zc`; under the jamb a vanity block over the item's whole depth (flush
+     on the front, deeper behind as a dressing table) with rounded free corners and an oak edge band; thin oak edging on
+     both faces round the opening (walk-through foot to the floor, the other onto the vanity). Every size is a shape
+     setting with a handle (`alcoveParams`): jamb, pier, soffit drop, both corner radii, vanity height, vanity length
+     (extension of `halfWallReach`), vanity end radius, partition thickness, and an edging toggle; the vanity's depth is
+     the item's depth. bedroom-collection item **Cloud bed with scalloped channel headboard** (`cloud-channel-bed`,
+     1.95 × 2.25 × 0.95 m, pack 1.1.0): chunky rounded rails round the mattress, a low headboard of plump channels, cream
+     fabric, white bedding and a grey bouclé throw. Thumbnails rendered; checked in 3D in NL_Room (done).

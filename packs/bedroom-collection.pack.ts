@@ -1790,15 +1790,96 @@ const fleeceCurl = {
 // Pack
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Cloud bed with a scalloped channel headboard (from a reference render)
+// ---------------------------------------------------------------------------
+
+/** Rail width round the mattress, and the headboard's depth. */
+const CLOUD_RAIL = 0.17;
+const CLOUD_HEAD = 0.16;
+
+function cloudGeom(w: number, d: number) {
+  const hz1 = -d / 2 + CLOUD_HEAD;
+  const mx: V2 = [-w / 2 + CLOUD_RAIL - 0.02, w / 2 - CLOUD_RAIL + 0.02];
+  const mz: V2 = [hz1 + 0.01, d / 2 - CLOUD_RAIL + 0.02];
+  return { hz1, mx, mz };
+}
+
+const cloudBed = defineItem({
+  id: 'cloud-channel-bed',
+  name: 'Cloud bed with scalloped channel headboard',
+  category: 'bedroom',
+  type: 'beds',
+  group: 'Beds',
+  tags: ['bed', 'upholstered bed', 'cloud bed', 'chunky bed', 'channel tufted', 'scalloped headboard', 'soft bed', 'queen', 'giường bọc nệm', 'giường ngủ', 'giường đầu nệm'],
+  description:
+    'A plump upholstered bed: a chunky rounded frame that wraps the mattress on three sides and a low headboard of soft scalloped channels, in cream fabric. Dressed with white bedding and a grey bouclé throw.',
+  defaultSize: { w: 1.95, d: 2.25, h: 0.95 },
+  minSize: { w: 1.25, d: 2.1, h: 0.85 },
+  maxSize: { w: 2.35, d: 2.45, h: 1.3 },
+  wallSnap: true,
+  slots: [
+    matSlot('upholstery', 'Upholstery', 'fabric-cream'),
+    matSlot('bedding', 'Sheets & pillows', 'linen-sheet'),
+    matSlot('duvet', 'Duvet', 'linen-sheet'),
+    matSlot('accent', 'Throw', 'fabric-boucle-grey'),
+  ],
+  variants: [
+    { id: 'oat', name: 'Oat bouclé', materials: { upholstery: 'fabric-boucle-oat' } },
+    { id: 'grey', name: 'Grey bouclé', materials: { upholstery: 'fabric-boucle-grey', accent: 'linen-oat' } },
+  ],
+  build: ({ w, d, h }) => {
+    const { hz1, mx, mz } = cloudGeom(w, d);
+    const hz0 = -d / 2;
+    const railTop = 0.4;
+    const parts: Part[] = [
+      // A shadow-gap plinth set well back, so the frame seems to float.
+      sp('upholstery', [-w / 2 + 0.14, w / 2 - 0.14], [0, 0.06], [hz1 + 0.08, d / 2 - 0.14]),
+      // Base under the mattress.
+      span('upholstery', [mx[0], mx[1]], [0.06, 0.3], [hz1, mz[1]], { bevel: 0.02, plan: false }),
+      // Chunky rounded rails: both sides and the foot, plump cushions with deep rounded edges.
+      cushion('upholstery', [-w / 2, -w / 2 + CLOUD_RAIL], [0.06, railTop], [hz1 - 0.02, d / 2], { softness: 0.7 }),
+      cushion('upholstery', [w / 2 - CLOUD_RAIL, w / 2], [0.06, railTop], [hz1 - 0.02, d / 2], { softness: 0.7 }),
+      cushion('upholstery', [-w / 2 + CLOUD_RAIL - 0.05, w / 2 - CLOUD_RAIL + 0.05], [0.06, railTop - 0.01], [d / 2 - CLOUD_RAIL, d / 2], { softness: 0.7 }),
+      // Headboard backing.
+      span('upholstery', [-w / 2 + 0.02, w / 2 - 0.02], [0.06, h - 0.08], [hz0, hz0 + 0.05], { bevel: 0.02 }),
+    ];
+    // Scalloped channels: plump vertical tubes whose rounded tops make the headboard's wavy edge.
+    const n = clamp(Math.round((w - 0.04) / 0.16), 7, 16);
+    for (const [a, b] of cellSpans(n, -w / 2 + 0.02, w / 2 - 0.02)) {
+      parts.push(cushion('upholstery', [a + 0.003, b - 0.003], [0.28, h], [hz0 + 0.02, hz1], { softness: 0.75, plan: false }));
+    }
+    parts.push(
+      ...dressBed({
+        x: mx,
+        z: mz,
+        y0: 0.3,
+        top: 0.52,
+        sheet: 'bedding',
+        duvet: 'duvet',
+        accent: 'accent',
+        over: 0.02,
+        throwBlanket: true,
+      }),
+    );
+    return parts;
+  },
+  planDetail: ({ w, d }) => {
+    const { mx, mz } = cloudGeom(w, d);
+    return bedPlan(mx, mz);
+  },
+});
+
 export default definePack({
   name: 'Bedroom collection',
-  version: '1.0.0',
+  version: '1.1.0',
   author: 'Neest team',
   description:
     'A modern bedroom range: wingback, ottoman, drawer-storage, hotel, Japandi under-glow, lived-in king and house-frame kids beds; floating, cane and cart nightstands; a Hollywood vanity, closet island and fluted dresser; a chaise longue, luggage rack, hamper, sheepskin and layered curtains.',
   license: 'CC0 (made for Neest)',
   items: [
     wingbackBed,
+    cloudBed,
     ottomanBed,
     drawerBed,
     hotelBed,

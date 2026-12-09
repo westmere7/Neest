@@ -2236,12 +2236,152 @@ const roundedGlassWindow = defineItem({
   planDetail: (s, p) => roundedGlassWindowPlan(s, p),
 });
 
+// ---------------------------------------------------------------------------
+// Alcove partition with a vanity half wall (from a reference render): a full-height partition with a
+// big opening (a slim jamb, a broad pier, a soffit, rounded corners), and under the jamb a vanity block,
+// a half wall that is a dressing table on the alcove side, with a rounded free end. The rest of the
+// opening is a walk-through. Oak lining round the opening, down to the floor on the walk-through side
+// and onto the vanity top on the other.
+// ---------------------------------------------------------------------------
+
+/** Item space: the partition along the front (+z, bed side) face; the vanity takes the item's whole depth. */
+const ALCOVE_SPEC: PortalSpec = { legs: 'both', leg: 0.2, legL: 0.6, legR: 0.2, head: 0.4, rL: 0.3, rR: 0.15, minOpen: 0.8 };
+/** Width of the oak edging round the opening, on each face. */
+const ALCOVE_LINE = 0.018;
+const ALCOVE_TOP = 0.03;
+
+interface AlcoveSet {
+  spec: PortalSpec;
+  /** Partition thickness, at the front of the item. */
+  wall: number;
+  vanityH: number;
+  vanityR: number;
+  lining: boolean;
+}
+
+function alcoveSet(d: number, p?: ParamValues): AlcoveSet {
+  const num = (k: string, v: number) => (typeof p?.[k] === 'number' && Number.isFinite(p[k]) ? (p[k] as number) : v);
+  const extend = num('vanityExtend', 0);
+  const spec: PortalSpec = {
+    ...ALCOVE_SPEC,
+    legL: num('pier', ALCOVE_SPEC.legL!),
+    legR: num('jamb', ALCOVE_SPEC.legR!),
+    head: num('head', ALCOVE_SPEC.head),
+    rL: num('rL', ALCOVE_SPEC.rL!),
+    rR: num('rR', ALCOVE_SPEC.rR!),
+    ...(extend ? { halfWallExtend: extend } : {}),
+  };
+  return {
+    spec,
+    wall: clamp(num('wall', 0.2), 0.06, d),
+    vanityH: clamp(num('vanityH', 0.9), 0.4, 1.3),
+    vanityR: clamp(num('vanityR', 0.2), 0, 0.6),
+    lining: p?.lining !== false,
+  };
+}
+
+/** The partition's portal geometry (in its own space, centred on its thickness) and where it sits in the item. */
+function alcoveGeo({ w, d, h }: Size3, a: AlcoveSet) {
+  const g = portalGeo({ w, d: a.wall, h }, a.spec);
+  const zc = d / 2 - a.wall / 2;
+  // The vanity stays at least 30 cm under the soffit.
+  const H = Math.min(a.vanityH, g.yi - 0.3);
+  const x0 = g.xr - halfWallReach(g, a.spec);
+  return { g, zc, H, x0 };
+}
+
+function buildAlcove(size: Size3, p?: ParamValues): Part[] {
+  const { w, d } = size;
+  const a = alcoveSet(d, p);
+  const { g, zc, H, x0 } = alcoveGeo(size, a);
+  const parts = shift(buildPortal({ w, d: a.wall, h: size.h }, a.spec), 0, zc);
+  // Vanity: from its free end into the jamb, the full item depth (2 mm short of the partition's face so the
+  // two never share a plane), both free corners rounded, painted like the frame with a thin oak band round
+  // the top edge (1.5 mm proud, so it reads as edging).
+  const zb = -d / 2;
+  const zf = d / 2 - 0.002;
+  const r = Math.min(a.vanityR, (zf - zb) / 2 - 0.002, w / 2 - x0 - 0.002);
+  const e = 0.0015;
+  parts.push(
+    prism('frame', twoCorners(x0, w / 2, zb, zf, r, r), 0, H),
+    prism('lining', twoCorners(x0 - e, w / 2, zb - e, zf + e, r + e, r + e), H - ALCOVE_TOP + 0.004, ALCOVE_TOP - 0.006),
+  );
+  if (a.lining) {
+    // Oak edging round the opening on both faces, ALCOVE_LINE wide: down to the floor on the walk-through side,
+    // onto the vanity top on the other. The opening's reveal stays painted.
+    const inner = openingEdge(g, 0);
+    const outer = openingEdge(g, ALCOVE_LINE).reverse();
+    inner[inner.length - 1] = [inner[inner.length - 1][0], H];
+    outer[0] = [outer[0][0], H];
+    const band = dedupe([...inner, ...outer]);
+    parts.push(
+      ...shift([panelXY('lining', band, a.wall / 2, 0.003), panelXY('lining', band, -a.wall / 2 - 0.003, 0.003)], 0, zc),
+    );
+  }
+  return parts;
+}
+
+function alcoveParams(): AssetParam[] {
+  type At = (x: ReturnType<typeof alcoveGeo>, a: AlcoveSet, size: Size3) => ParamHandle;
+  const at = (fn: At): AssetParam['handle'] => (size, p) => {
+    const a = alcoveSet(size.d, p);
+    const geo = alcoveGeo(size, a);
+    const hd = fn(geo, a, size);
+    return { ...hd, at: [hd.at[0], hd.at[1], hd.at[2] + geo.zc] };
+  };
+  // Partition handles sit on its front (bed side) face, in its own space (shifted by zc above).
+  const front = (geo: ReturnType<typeof alcoveGeo>) => geo.g.d / 2 + 0.01;
+  return [
+    lengthParam('jamb', 'Jamb width (vanity side)', ALCOVE_SPEC.legR!, 0.06, 1.2, at((x) => ({ at: [x.g.xr, (x.H + x.g.yi - x.g.cr[1]) / 2, front(x)], dir: [-1, 0, 0] }))),
+    lengthParam('pier', 'Pier width (walk-through side)', ALCOVE_SPEC.legL!, 0.06, 2.0, at((x) => PORTAL_HANDLES.legLeft(x.g))),
+    lengthParam('head', 'Soffit drop', ALCOVE_SPEC.head, 0.08, 1.2, at((x) => PORTAL_HANDLES.head(x.g))),
+    lengthParam('rL', 'Corner radius (walk-through side)', ALCOVE_SPEC.rL!, 0, 1.5, at((x) => PORTAL_HANDLES.rL(x.g))),
+    lengthParam('rR', 'Corner radius (vanity side)', ALCOVE_SPEC.rR!, 0, 1.5, at((x) => PORTAL_HANDLES.rR(x.g))),
+    lengthParam('vanityH', 'Vanity height', 0.9, 0.4, 1.3, at((x) => ({ at: [(x.x0 + x.g.xr) / 2, x.H, front(x)], dir: [0, 1, 0] }))),
+    lengthParam(
+      'vanityExtend',
+      'Vanity length (extension)',
+      0,
+      -1.6,
+      4,
+      at((x, a) => ({ at: [x.x0, x.H / 2, front(x)], dir: [-1, 0, 0], label: 'Vanity length', value: halfWallReach(x.g, a.spec) })),
+    ),
+    lengthParam('vanityR', 'Vanity end radius', 0.2, 0, 0.6, at((x, a) => ({ at: [x.x0 + a.vanityR, x.H / 2, front(x)], dir: [1, 0, 0] }))),
+    lengthParam('wall', 'Partition thickness', 0.2, 0.06, 0.4, at((x, a) => ({ at: [x.g.xl - 0.25, x.g.yi + 0.1, -a.wall / 2 - 0.01], dir: [0, 0, -1] }))),
+    { id: 'lining', label: 'Oak edging round the opening', kind: 'toggle', default: true },
+  ];
+}
+
+const alcovePartition = defineItem({
+  id: 'alcove-partition-vanity',
+  name: 'Alcove partition with vanity half wall',
+  category: 'construction',
+  type: 'structure',
+  group: 'Portals & arches',
+  tags: ['partition', 'alcove', 'vanity', 'dressing table', 'half wall', 'walk-through', 'bedroom divider', 'vách ngăn', 'bàn trang điểm', 'tường lửng', ...TAGS],
+  description:
+    'A full-height partition that splits off a dressing alcove: a big opening with rounded corners under a 40 cm soffit, a slim jamb on one side and a broad pier on the other. Under the jamb a 90 cm vanity block with a rounded end, flush on the room side and deeper on the alcove side as a dressing table. The rest of the opening is a walk-through, edged in oak. Every size is a shape setting; mirror it for the other hand.',
+  defaultSize: { w: 3.0, d: 0.5, h: CEILING },
+  minSize: { w: 1.8, d: 0.12, h: 2.2 },
+  maxSize: { w: 6.0, d: 1.0, h: 3.6 },
+  slots: [FRAME, SHELF, HALF_WALL_LINING],
+  variants: PAINT_VARIANTS,
+  params: alcoveParams(),
+  build: (s, p) => buildAlcove(s, p),
+  planDetail: (s, p) => {
+    const a = alcoveSet(s.d, p);
+    const { zc } = alcoveGeo(s, a);
+    // The soffit's two edges across the opening, on the partition.
+    return portalPlan({ w: s.w, d: a.wall, h: s.h }, a.spec).map((st) => (st.kind === 'line' ? { ...st, a: [st.a[0], st.a[1] + zc] as V2, b: [st.b[0], st.b[1] + zc] as V2 } : st));
+  },
+});
+
 export default definePack({
   name: 'Portal frames',
-  version: '1.5.0',
+  version: '1.6.0',
   author: 'Neest team',
   description:
     'Rounded drywall portals that frame a zone: round-cornered, soft-square, round-top and basket-arch portals, L-shaped and asymmetric frames, a stepped double frame, oak-lined portals, LED-cove and kitchen downlight portals, legs with lit shelf niches, a desk nook, a half-wall portal, rounded ceiling headers, arched partition walls with editable side walls and top drop, and an arched corner bedroom enclosure. All resize freely; the curves are rebuilt for every size.',
   license: 'CC0 (made for Neest)',
-  items: [rounded, softSquare, roundTop, basket, lPortal, asymmetric, stepped, oakLined, oakLinedL, cove, kitchen, niches, deskNook, halfWall, halfWallPier, roundedGlassWindow, header, headerCove, archedWall, archedWallPortal, cornerRoom, cornerPortal],
+  items: [rounded, softSquare, roundTop, basket, lPortal, asymmetric, stepped, oakLined, oakLinedL, cove, kitchen, niches, deskNook, halfWall, halfWallPier, roundedGlassWindow, header, headerCove, archedWall, archedWallPortal, cornerRoom, cornerPortal, alcovePartition],
 });

@@ -509,6 +509,10 @@
    "file": "bedroom-collection_closet-island.webp",
    "fp": "583ec1149c0bbe3e"
   },
+  "bedroom-collection:cloud-channel-bed": {
+   "file": "bedroom-collection_cloud-channel-bed.webp",
+   "fp": "0969af9ddbd4e79e"
+  },
   "bedroom-collection:drawer-storage-bed": {
    "file": "bedroom-collection_drawer-storage-bed.webp",
    "fp": "a43d05bf5f5c5f2c"
@@ -4152,6 +4156,10 @@
   "pool-table": {
    "file": "pool-table.webp",
    "fp": "45e1a2ada2b562d3"
+  },
+  "portal-frames:alcove-partition-vanity": {
+   "file": "portal-frames_alcove-partition-vanity.webp",
+   "fp": "7f17eb49bab5aec8"
   },
   "portal-frames:arched-partition-wall": {
    "file": "portal-frames_arched-partition-wall.webp",
