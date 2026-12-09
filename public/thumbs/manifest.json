@@ -4161,6 +4161,14 @@
    "file": "portal-frames_alcove-partition-vanity.webp",
    "fp": "5885293a789fc36b"
   },
+  "portal-frames:alcove-partition-vanity@model:straight": {
+   "file": "portal-frames_alcove-partition-vanity_model_straight.webp",
+   "fp": "d46520eaf231c115"
+  },
+  "portal-frames:alcove-partition-vanity@model:wraparound": {
+   "file": "portal-frames_alcove-partition-vanity_model_wraparound.webp",
+   "fp": "5885293a789fc36b"
+  },
   "portal-frames:arched-partition-wall": {
    "file": "portal-frames_arched-partition-wall.webp",
    "fp": "43ad99f7d70fcbcb"

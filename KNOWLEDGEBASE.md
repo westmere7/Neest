@@ -3187,3 +3187,11 @@ Known limitations (also in README):
      handles draw over everything, so it shows from above); it moves only the board and its downlights. The soffit drop
      keeps its own handle on the front band and still sets the opening's top (pack 1.12.0). Lesson: a "height of X"
      request means X alone unless the user says otherwise; don't reuse a setting that also moves its neighbours (done).
+290. "Model variant: add another option so the front never curves around and will just finish here" (dressing alcove)
+     → two models: "Vanity round the corner" (default) and "Vanity ends at the front" (`buildAlcove(s, p, true)`): the
+     vanity runs along the front only to the item's right side, its end's top corner rounded in the front face
+     (`vanityEndR`) with the oak edge round it and down to the floor; the table top stops where the end dips below it, its free end's back corner curved in plan ("for this variant, also curve the table");
+     the ceiling band still turns the corner, the walk-in gap and side wall stay put (pack 1.13.0). A shape setting
+     shared by models can't have a per-model handle (handles don't know the model, and a model's own params lose to the
+     item's on an id clash), so the vanity-end settings moved into each model's `params` with their own handles; the
+     default model carrying params makes `withModel` derive it too (done).
