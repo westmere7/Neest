@@ -8,7 +8,8 @@
  *
  * Also: Hafele HH-WT70A chimney hood, Philips HD2151 pressure cooker, Panasonic NB-H3203KRA oven,
  * AQUA AQR-D100FA mini fridge, Sanaky VH-2899A1 chest freezer, Philips STE3170 stand steamer,
- * Kangaroo KG31A3 water dispenser with its 19 L bottle and De'Longhi Dedica EC685 espresso machine.
+ * Kangaroo KG31A3 water dispenser with its 19 L bottle, De'Longhi Dedica EC685 espresso machine and the
+ * LG LDT14BLA4 QuadWash TrueSteam freestanding dishwasher.
  * The hood and the steamer keep their footprint but adjust in height over their published range.
  *
  * Specs come from the makers' Vietnamese sites and Vietnamese retailers (`brand.url`). Original
@@ -793,6 +794,160 @@ const kangarooDispenser = defineItem({
   ]),
 });
 
+// ---------------------------------------------------------------------------
+// LG LDT14BLA4 — freestanding QuadWash TrueSteam dishwasher, 60 cm, matte black
+// ---------------------------------------------------------------------------
+
+/** Seven-segment layout (a b c d e f g) per digit. */
+const SEG: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
+
+/** A lit seven-segment readout (e.g. "1:39") centred at (cx, cy) on a front surface at depth z, digits H tall. */
+function segDigits(slot: string, text: string, cx: number, cy: number, z: number, H: number): Part[] {
+  const W = H * 0.55;
+  const t = H * 0.14;
+  const adv = (c: string) => (c === ':' ? H * 0.32 : W + H * 0.28);
+  let x = cx - ([...text].reduce((sum, c) => sum + adv(c), 0) - H * 0.28) / 2;
+  const zz: V2 = [z, z + 0.0006];
+  const parts: Part[] = [];
+  for (const c of text) {
+    if (c === ':') {
+      parts.push(span(slot, [x, x + t], [cy + H * 0.12, cy + H * 0.12 + t], zz, o), span(slot, [x, x + t], [cy - H * 0.12 - t, cy - H * 0.12], zz, o));
+    } else {
+      const top = cy + H / 2;
+      const bot = cy - H / 2;
+      const S: Record<string, [V2, V2]> = {
+        a: [[x, x + W], [top - t, top]],
+        d: [[x, x + W], [bot, bot + t]],
+        g: [[x, x + W], [cy - t / 2, cy + t / 2]],
+        f: [[x, x + t], [cy, top]],
+        b: [[x + W - t, x + W], [cy, top]],
+        e: [[x, x + t], [bot, cy]],
+        c: [[x + W - t, x + W], [bot, cy]],
+      };
+      for (const k of SEG[c] ?? '') parts.push(span(slot, S[k][0], S[k][1], zz, o));
+    }
+    x += adv(c);
+  }
+  return parts;
+}
+
+/**
+ * LG LDT14BLA4: matte black worktop, cabinet and flat door; a flush control strip across the top of
+ * the door with the LED readout in the middle and printed touch keys either side; a shadow grip
+ * under the strip; a recessed kick plate and levelling feet.
+ */
+function lgDishwasher({ w, d, h }: Size3): Part[] {
+  const top = 0.02; // worktop
+  const yTop = h - top;
+  const zF = d / 2 - 0.002; // door face
+  const zD = zF - 0.05; // door back / cabinet front
+  const kick = 0.085;
+  const stripH = 0.07; // control strip
+  const grip = 0.018; // shadow grip under the strip
+  const yS1 = yTop - 0.004;
+  const yS0 = yS1 - stripH;
+  const xs: V2 = [-w / 2 + 0.0015, w / 2 - 0.0015];
+  const yc = (yS0 + yS1) / 2;
+  const parts: Part[] = [
+    // Worktop with a shadow line under it, then the cabinet (sides and back).
+    span('body', [-w / 2, w / 2], [yTop, h], [-d / 2, d / 2], { bevel: 0.003 }),
+    span('controls', [-w / 2 + 0.004, w / 2 - 0.004], [yTop - 0.004, yTop], [zD + 0.0005, zF - 0.006], o),
+    span('body', [-w / 2, w / 2], [0.012, yTop], [-d / 2, zD], { bevel: 0.002 }),
+    // Door below the grip, the grip trough and its lip, then the control strip.
+    span('door', xs, [kick + 0.004, yS0 - grip], [zD + 0.0005, zF], { bevel: 0.003, plan: false }),
+    span('controls', [-w / 2 + 0.006, w / 2 - 0.006], [yS0 - grip + 0.0005, yS0], [zD + 0.001, zF - 0.02], o),
+    span('door', xs, [yS0 - grip, yS0 - grip + 0.004], [zD + 0.0005, zF - 0.018], o),
+    span('controls', xs, [yS0, yS1], [zD + 0.0005, zF], { bevel: 0.002, plan: false }),
+    // LED readout window in the middle of the strip with a lit time and a steam indicator.
+    span('door', [-0.05, 0.05], [yc - 0.014, yc + 0.014], [zF, zF + 0.001], { bevel: 0.0005, plan: false }),
+    ...segDigits('display', '1:39', 0, yc, zF + 0.001, 0.016),
+    // Power key (ring) at the far left, start key at the far right.
+    discZ('display', [-w / 2 + 0.035, yc, zF + 0.0008], 0.008, 0.0012, { segments: 24, plan: false }),
+    discZ('controls', [-w / 2 + 0.035, yc, zF + 0.0012], 0.0062, 0.0012, { segments: 24, plan: false }),
+    discZ('display', [w / 2 - 0.035, yc, zF + 0.0008], 0.009, 0.0012, { segments: 24, plan: false }),
+  ];
+  // Printed touch keys: programmes left of the readout, options right, each a small icon over a dot.
+  const keys = (x0: number, x1: number, n: number) => {
+    for (let i = 0; i < n; i++) {
+      const x = x0 + ((x1 - x0) * i) / (n - 1);
+      parts.push(span('display', [x - 0.007, x + 0.007], [yc + 0.004, yc + 0.0055], [zF, zF + 0.0006], o));
+      parts.push(discZ('display', [x, yc - 0.008, zF + 0.0003], 0.0018, 0.0006, { segments: 12, plan: false }));
+    }
+  };
+  keys(-w / 2 + 0.07, -0.075, 5);
+  keys(0.075, w / 2 - 0.07, 4);
+  // Recessed kick plate, the dark gap under it and four levelling feet.
+  parts.push(span('door', [-w / 2 + 0.004, w / 2 - 0.004], [0.014, kick], [zD - 0.012, zF - 0.018], { bevel: 0.002, plan: false }));
+  parts.push(span('controls', [-w / 2 + 0.01, w / 2 - 0.01], [0.004, 0.0115], [-d / 2 + 0.04, zF - 0.03], o));
+  for (const [x, z] of [
+    [-w / 2 + 0.03, -d / 2 + 0.05],
+    [w / 2 - 0.03, -d / 2 + 0.05],
+    [-w / 2 + 0.03, zD - 0.04],
+    [w / 2 - 0.03, zD - 0.04],
+  ]) {
+    parts.push(span('controls', [x - 0.012, x + 0.012], [0, 0.0118], [z - 0.012, z + 0.012], o));
+  }
+  return parts;
+}
+
+const lgLdt14bla4 = defineItem({
+  id: 'lg-ldt14bla4',
+  name: 'LG LDT14BLA4 QuadWash TrueSteam dishwasher',
+  category: 'kitchen',
+  type: 'appliances',
+  group: 'Cleaning',
+  tags: [
+    ...TAGS,
+    'lg',
+    'ldt14bla4',
+    'ldt14',
+    'dishwasher',
+    'máy rửa bát',
+    'máy rửa chén',
+    'máy rửa bát độc lập',
+    'freestanding',
+    '60 cm',
+    '14 bộ',
+    'quadwash',
+    'truesteam',
+    'inverter',
+    'thinq',
+    'matte black',
+    'đen nhám',
+  ],
+  description:
+    'LG QuadWash TrueSteam freestanding 60 cm dishwasher (máy rửa bát độc lập) in matte black, for 14 place settings: flat door with a touch control strip and LED display across its top, Inverter Direct Drive motor, steam wash and LG ThinQ Wi-Fi control.',
+  ...onFeet(0.6, 0.6, 0.85),
+  wallSnap: true,
+  price: {
+    vnd: 18_990_000,
+    estimate: false,
+    source: 'https://fptshop.com.vn/may-rua-bat/may-rua-bat-doc-lap-14-bo-lg-ldt14bla4',
+  },
+  brand: brand('LG', 'LDT14BLA4', 'QuadWash TrueSteam', 'https://www.lg.com/vn/may-rua-bat/ldt14bla4/', [
+    ['Place settings', '14'],
+    ['Programmes', '10'],
+    ['Wash', 'QuadWash, TrueSteam, Inverter Direct Drive'],
+    ['Drying', 'Auto door-open drying'],
+    ['Controls', 'Front touch panel with LED display, LG ThinQ Wi-Fi'],
+    ['Noise', '41 dB'],
+    ['Power', '1600–1800 W, 220–240 V'],
+    ['Water per cycle', '9.6 L'],
+    ['Colour', 'Matte black, stainless steel tub'],
+    ['Net weight', '51 kg'],
+    ['Installation', 'Freestanding'],
+    ['Dimensions (W × H × D)', '600 × 850 × 600 mm'],
+  ]),
+  slots: [
+    matSlot('body', 'Worktop & cabinet', 'metal-black-matte'),
+    matSlot('door', 'Door & kick plate', 'lg-matte-black-door'),
+    matSlot('controls', 'Control strip & grip', 'fridge-glass-black'),
+    matSlot('display', 'Display & key icons', 'lg-display-white'),
+  ],
+  build: (s) => lgDishwasher(s),
+  planDetail: ({ w, d }) => [line([-w / 2, d / 2 - 0.052], [w / 2, d / 2 - 0.052])],
+});
+
 const delonghiDedica = defineItem({
   id: 'delonghi-ec685',
   name: "De'Longhi Dedica EC685 espresso machine",
@@ -852,10 +1007,10 @@ const delonghiDedica = defineItem({
 
 export default definePack({
   name: 'Branded appliances (Vietnam)',
-  version: '1.1.0',
+  version: '1.2.0',
   author: 'Neest team',
   description:
-    'Fourteen everyday appliances from brands Vietnamese households know, at their published sizes: washers, fridges, a chest freezer, a hood, cookers, an oven, a microwave, water and coffee machines and a garment steamer.',
+    'Sixteen everyday appliances from brands Vietnamese households know, at their published sizes: washers, fridges, a chest freezer, a hood, cookers, an oven, a microwave, a dishwasher, water and coffee machines and a garment steamer.',
   license: 'CC0 (made for Neest); brand names belong to their owners',
   items: [
     electrolux,
@@ -873,11 +1028,14 @@ export default definePack({
     philipsSteamer,
     kangarooDispenser,
     delonghiDedica,
+    lgLdt14bla4,
   ],
   materials: [
     { id: 'fridge-glass-black', name: 'Black glass door', category: 'glass', color: '#1c1d20', roughness: 0.12, metalness: 0.2 },
     { id: 'rice-cooker-panel', name: 'Grey control panel', category: 'solid', color: '#5d6168', roughness: 0.3 },
     { id: 'vn-pet-bottle-blue', name: 'Blue PET water bottle', category: 'glass', color: '#9cc8e6', roughness: 0.06, opacity: 0.45 },
     { id: 'karofi-blue', name: 'Karofi signature blue', category: 'solid', color: '#1478c8', roughness: 0.25 },
+    { id: 'lg-matte-black-door', name: 'Matte black door (PCM)', category: 'metal', color: '#1b1c1e', roughness: 0.55, metalness: 0.35 },
+    { id: 'lg-display-white', name: 'White LED readout & key icons', category: 'solid', color: '#eef3f8', roughness: 0.3, emissive: '#d9e7f5', emissiveIntensity: 0.9 },
   ],
 });

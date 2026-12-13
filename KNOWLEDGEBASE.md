@@ -3389,3 +3389,13 @@ Known limitations (also in README):
      the default `styled` model (matte-black photo frame with misty blush print + compact plump sage-and-white
      vertically striped ceramic bottle vase `striped-sage-ceramic` holding a low ~32 cm arching olive-leaf & berry
      branch sized to clear a wall-mounted TV), plus a `clean` model and warm-white / oak / greige variants (done).
+319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
+     dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
+     matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit
+     seven-segment readout ("1:39") in the middle and printed touch keys either side, a shadow grip, recessed kick plate
+     and levelling feet (height ±2 cm). Specs from LG Vietnam (lg.com/vn/may-rua-bat/ldt14bla4), FPT Shop and Meta.vn: 14
+     place settings, 10 programmes, QuadWash + TrueSteam + Inverter Direct Drive, auto door-open drying, ThinQ Wi-Fi, 41 dB,
+     1600–1800 W, 9.6 L per cycle, 51 kg, matte black (PCM) with a stainless tub. Price 18,990,000 ₫ (FPT Shop; LG's list
+     price 24,990,000 ₫, Meta 16,690,000 ₫ at the time). Sources disagree on the programme count (LG lists 13 option names,
+     FPT/Meta say 10), spray arms and warranty; FPT's colour picker says silver though its text says matte black. Services
+     `power:dedicated water drain` like the other dishwashers (done).
