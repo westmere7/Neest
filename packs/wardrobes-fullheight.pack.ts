@@ -1019,56 +1019,95 @@ const openSystem = filled(
   }),
 );
 
-const corner = wardrobe({
-  id: 'l-corner-wardrobe-full-height',
-  name: 'L-shaped corner wardrobe, full height',
-  w: 2.4,
-  d: 1.8,
-  wr: [1.5, 3.6],
-  dr: [1.2, 3.0],
-  tags: ['wardrobe', 'corner wardrobe', 'L-shaped', 'fitted', 'built-in', 'tủ áo góc chữ L'],
-  description: 'Fitted wardrobe wrapping a room corner: two runs of greige slab doors with black bar pulls meeting at corner fillers, top boxes along both, a recessed kicker and scribes to the ceiling. Stand it in a corner, back run against the wall.',
-  slots: [matSlot('doors', 'Doors', 'laminate-greige'), matSlot('carcass', 'Carcass, fillers & kicker', 'laminate-greige'), matSlot('handles', 'Handles', 'metal-black-matte')],
-  variants: [
-    { id: 'white', name: 'White & brass', materials: { doors: 'laminate-white-matte', carcass: 'laminate-white-matte', handles: 'metal-brass' } },
-    { id: 'oak', name: 'Oak', materials: { doors: 'laminate-oak', carcass: 'laminate-oak' } },
-    { id: 'navy', name: 'Navy & brass', materials: { doors: 'laminate-navy', carcass: 'laminate-navy', handles: 'metal-brass' } },
-  ],
-  build: ({ w, d, h }) => {
-    const z = zones(h);
-    const dep = 0.6;
-    const zb = -d / 2;
-    const xl = -w / 2;
-    const fz = zb + dep;
-    const fx = xl + dep;
-    const end = 0.025;
-    const fill = 0.06;
-    const t = T;
-    const k = t + 0.002;
-    const parts: Part[] = [
-      // Back run block, return block (plan), corner fillers, end panels.
-      span('carcass', [xl, w / 2 - end], [z.plinth, z.boxTop], [zb, fz - k]),
-      span('carcass', [xl, fx - k], [z.plinth, z.boxTop], [fz - k, d / 2 - end]),
-      span('carcass', [fx - k, fx + fill], [z.plinth, z.boxTop], [fz - k, fz], o),
-      span('carcass', [fx - k, fx], [z.plinth, z.boxTop], [fz, fz + fill], o),
-      span('carcass', [w / 2 - end, w / 2], [0, h], [zb, fz]),
-      span('carcass', [xl, fx], [0, h], [d / 2 - end, d / 2]),
-      span('carcass', [xl, w / 2 - end], [0, z.plinth], [zb, fz - 0.06], o),
-      span('carcass', [xl, fx - 0.06], [0, z.plinth], [fz - 0.06, d / 2 - end], o),
-      span('carcass', [xl, w / 2 - end], [z.boxTop, h], [zb, fz - 0.006], o),
-      span('carcass', [xl, fx - 0.006], [z.boxTop, h], [fz - 0.006, d / 2 - end], o),
+const GLASS_BAG_EMPTY_SLOTS: MaterialSlot[] = [
+  matSlot('glass', 'Display glass', 'glass-clear'),
+  matSlot('glow', 'Shelf LED strips', 'light-warm'),
+];
+
+const GLASS_BAG_SLOTS: MaterialSlot[] = [
+  ...GLASS_BAG_EMPTY_SLOTS,
+  matSlot('bagDark', 'Dark leather bags', 'leather-smooth-black'),
+  matSlot('bagTan', 'Tan leather bag', 'leather-tan'),
+  matSlot('bagHardware', 'Bag clasps & trim', 'metal-brass'),
+];
+
+/** Sculpted luxury handbag facing +x (width along Z, depth along X) resting on a shelf at y0. */
+function luxuryBagX(kind: 'tote-black' | 'shopper-black' | 'tote-tan' | 'flap-black', cx: number, y0: number, cz: number, maxZ: number, maxH: number): Part[] {
+  const y = y0 + 0.001;
+  if (kind === 'flap-black') {
+    const bw = Math.min(0.24, maxZ * 0.62);
+    const bd = 0.09;
+    const bh = Math.min(0.145, maxH * 0.42);
+    return [
+      span('bagDark', [cx - bd / 2, cx + bd / 2], [y, y + bh], [cz - bw / 2, cz + bw / 2], { bevel: 0.014, plan: false }),
+      // Front envelope flap slightly proud on +x.
+      span('bagDark', [cx + bd / 2 - 0.01, cx + bd / 2 + 0.007], [y + bh * 0.36, y + bh - 0.005], [cz - bw * 0.47, cz + bw * 0.47], { bevel: 0.008, plan: false }),
+      // Gleaming brass square front clasp 1 mm proud of the flap.
+      span('bagHardware', [cx + bd / 2 + 0.008, cx + bd / 2 + 0.015], [y + bh * 0.38, y + bh * 0.58], [cz - 0.016, cz + 0.016], { bevel: 0.002, plan: false }),
+      // Slim top brass chain/arch handle.
+      torus('bagHardware', [cx, y + bh - 0.004, cz], Math.min(0.055, bw * 0.25), 0.0045, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
     ];
-    // Back run: doors face +z.
-    const nb = doorCount(w / 2 - end - fx - fill, 0.5, 1, 6);
-    for (const [i, [x0, x1]] of cellSpans(nb, fx + fill, w / 2 - end).entries()) {
-      parts.push(slab('doors', [x0, x1], [z.plinth, z.top], fz - t));
-      const hx = handleRight(i, nb) ? x1 - 0.04 : x0 + 0.04;
-      parts.push(...pull('bar', 'handles', hx, 1.05, fz));
-      if (z.hasBox) parts.push(slab('doors', [x0, x1], [z.top, z.boxTop], fz - t));
-    }
-    // Return: doors face +x.
-    const nr = doorCount(d / 2 - end - fz - fill, 0.5, 1, 6);
-    for (const [i, [z0, z1]] of cellSpans(nr, fz + fill, d / 2 - end).entries()) {
+  }
+  const slot = kind === 'tote-tan' ? 'bagTan' : 'bagDark';
+  const isWide = kind === 'shopper-black';
+  const bw = Math.min(isWide ? 0.32 : 0.29, maxZ * 0.72);
+  const bd = isWide ? 0.12 : 0.115;
+  const bh = Math.min(isWide ? 0.21 : 0.195, maxH * 0.56);
+  const handleR = Math.min(0.072, bw * 0.27, (maxH - bh) * 0.85);
+  return [
+    // Lower structured base + slightly tapered upper body for authentic designer-tote silhouette.
+    span(slot, [cx - bd / 2, cx + bd / 2], [y, y + bh * 0.58], [cz - bw / 2, cz + bw / 2], { bevel: 0.016, plan: false }),
+    span(slot, [cx - bd * 0.44, cx + bd * 0.44], [y + bh * 0.48, y + bh], [cz - bw * 0.45, cz + bw * 0.45], { bevel: 0.016, plan: false }),
+    // Brass front turn-lock clasp sitting 1 mm proud on the +x face.
+    span('bagHardware', [cx + bd * 0.45 + 0.001, cx + bd * 0.45 + 0.007], [y + bh * 0.64, y + bh * 0.74], [cz - 0.014, cz + 0.014], { bevel: 0.0015, plan: false }),
+    // Double arched leather top handles (front & back).
+    torus(slot, [cx + bd * 0.24, y + bh - 0.008, cz], handleR, 0.008, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
+    torus(slot, [cx - bd * 0.24, y + bh - 0.008, cz], handleR, 0.008, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
+  ];
+}
+
+function buildLCornerWardrobe(size: Size3, returnMode: 'closed' | 'glass-bags' | 'glass-empty'): Part[] {
+  const { w, d, h } = size;
+  const z = zones(h);
+  const dep = 0.6;
+  const zb = -d / 2;
+  const xl = -w / 2;
+  const fz = zb + dep;
+  const fx = xl + dep;
+  const end = 0.025;
+  const fill = 0.06;
+  const t = T;
+  const k = t + 0.002;
+  const parts: Part[] = [
+    // Back run block, corner fillers, end panels, kickers, ceiling scribes.
+    span('carcass', [xl, w / 2 - end], [z.plinth, z.boxTop], [zb, fz - k]),
+    span('carcass', [fx - k, fx + fill], [z.plinth, z.boxTop], [fz - k, fz], o),
+    span('carcass', [fx - k, fx], [z.plinth, z.boxTop], [fz, fz + fill], o),
+    span('carcass', [w / 2 - end, w / 2], [0, h], [zb, fz]),
+    span('carcass', [xl, fx], [0, h], [d / 2 - end, d / 2]),
+    span('carcass', [xl, w / 2 - end], [0, z.plinth], [zb, fz - 0.06], o),
+    span('carcass', [xl, fx - 0.06], [0, z.plinth], [fz - 0.06, d / 2 - end], o),
+    span('carcass', [xl, w / 2 - end], [z.boxTop, h], [zb, fz - 0.006], o),
+    span('carcass', [xl, fx - 0.006], [z.boxTop, h], [fz - 0.006, d / 2 - end], o),
+  ];
+
+  // Back run: doors face +z (unchanged across all models).
+  const nb = doorCount(w / 2 - end - fx - fill, 0.5, 1, 6);
+  for (const [i, [x0, x1]] of cellSpans(nb, fx + fill, w / 2 - end).entries()) {
+    parts.push(slab('doors', [x0, x1], [z.plinth, z.top], fz - t));
+    const hx = handleRight(i, nb) ? x1 - 0.04 : x0 + 0.04;
+    parts.push(...pull('bar', 'handles', hx, 1.05, fz));
+    if (z.hasBox) parts.push(slab('doors', [x0, x1], [z.top, z.boxTop], fz - t));
+  }
+
+  // Return wing: doors face +x.
+  const zStart = fz + fill;
+  const zEnd = d / 2 - end;
+  const nr = doorCount(zEnd - zStart, 0.5, 1, 6);
+
+  if (returnMode === 'closed') {
+    parts.push(span('carcass', [xl, fx - k], [z.plinth, z.boxTop], [fz - k, zEnd]));
+    for (const [i, [z0, z1]] of cellSpans(nr, zStart, zEnd).entries()) {
       const zr: V2 = [z0 + GAP / 2, z1 - GAP / 2];
       parts.push(span('doors', [fx - t, fx], [z.plinth + GAP / 2, z.top - GAP / 2], zr, { bevel: 0.0015, plan: false }));
       const hz = handleRight(i, nr) ? z1 - 0.04 : z0 + 0.04;
@@ -1076,12 +1115,124 @@ const corner = wardrobe({
       if (z.hasBox) parts.push(span('doors', [fx - t, fx], [z.top + GAP / 2, z.boxTop - GAP / 2], zr, { bevel: 0.0015, plan: false }));
     }
     return parts;
-  },
+  }
+
+  // Glass luxury-bag showcase on the L-return wing over a lower closed cabinet with doors.
+  const yCupTop = clamp(z.plinth + (z.boxTop - z.plinth) * 0.27, 0.62, 0.82);
+  const backT = 0.022;
+  const shelfT = 0.02;
+  const yDisp0 = yCupTop + shelfT;
+  const yDisp1 = z.boxTop - shelfT;
+  const nTiers = 4;
+  const pitch = (yDisp1 - yDisp0) / nTiers;
+
+  // Lower solid cabinet carcass + upper hollow display box (back, corner divider, floor, top).
+  parts.push(
+    span('carcass', [xl, fx - k], [z.plinth, yCupTop], [fz - k, zEnd]),
+    span('carcass', [xl, xl + backT], [yCupTop, z.boxTop], [fz - k, zEnd]),
+    span('carcass', [xl + backT, fx - k], [yCupTop, z.boxTop], [fz - k, zStart], o),
+    span('carcass', [xl + backT, fx - k], [yCupTop, yDisp0], [zStart, zEnd], o),
+    span('carcass', [xl + backT, fx - k], [yDisp1, z.boxTop], [zStart, zEnd], o),
+  );
+
+  // Horizontal display shelves + warm boutique LED strips under each shelf and under top ceiling.
+  const shelfTops: number[] = [yDisp0];
+  for (let s = 1; s < nTiers; s++) {
+    const sy = yDisp0 + s * pitch;
+    shelfTops.push(sy);
+    parts.push(
+      span('carcass', [xl + backT, fx - k - 0.012], [sy - shelfT, sy], [zStart, zEnd], o),
+      span('glow', [xl + backT + 0.025, xl + backT + 0.045], [sy - shelfT - 0.007, sy - shelfT - 0.001], [zStart + 0.015, zEnd - 0.015], o),
+    );
+  }
+  parts.push(span('glow', [xl + backT + 0.025, xl + backT + 0.045], [yDisp1 - 0.007, yDisp1 - 0.001], [zStart + 0.015, zEnd - 0.015], o));
+
+  // Per-column vertical dividers, lower closed cupboard doors, clear glass framed doors & luxury handbags.
+  const cols = cellSpans(nr, zStart, zEnd);
+  const bagOrder: Array<'flap-black' | 'tote-tan' | 'shopper-black' | 'tote-black'> = ['flap-black', 'tote-tan', 'shopper-black', 'tote-black'];
+  const bagX = xl + backT + (fx - k - (xl + backT)) * 0.5;
+  const fw = 0.026;
+
+  for (const [i, [z0, z1]] of cols.entries()) {
+    const zr: V2 = [z0 + GAP / 2, z1 - GAP / 2];
+    const hz = handleRight(i, nr) ? z1 - 0.04 : z0 + 0.04;
+
+    // Vertical divider between adjacent showcase columns.
+    if (i > 0) {
+      parts.push(span('carcass', [xl + backT, fx - k - 0.01], [yDisp0, yDisp1], [z0 - 0.009, z0 + 0.009], o));
+    }
+
+    // Lower closed cupboard door + vertical bar handle.
+    parts.push(
+      span('doors', [fx - t, fx], [z.plinth + GAP / 2, yCupTop - GAP / 2], zr, { bevel: 0.0015, plan: false }),
+      ...barPullX('handles', fx, (z.plinth + yCupTop) / 2 + 0.08, hz, Math.min(0.2, (yCupTop - z.plinth) * 0.36)),
+    );
+
+    // Clear transparent glass display door framed in slim rails/stiles + vertical bar pull.
+    const gy0 = yCupTop + GAP / 2;
+    const gy1 = z.boxTop - GAP / 2;
+    parts.push(
+      span('carcass', [fx - t, fx], [gy0, gy1], [zr[0], zr[0] + fw], o),
+      span('carcass', [fx - t, fx], [gy0, gy1], [zr[1] - fw, zr[1]], o),
+      span('carcass', [fx - t, fx], [gy0, gy0 + fw], [zr[0] + fw, zr[1] - fw], o),
+      span('carcass', [fx - t, fx], [gy1 - fw, gy1], [zr[0] + fw, zr[1] - fw], o),
+      span('glass', [fx - t + 0.005, fx - 0.005], [gy0 + fw + 0.001, gy1 - fw - 0.001], [zr[0] + fw + 0.001, zr[1] - fw - 0.001], o),
+      ...barPullX('handles', fx, yCupTop + 0.42, handleRight(i, nr) ? zr[1] - fw / 2 : zr[0] + fw / 2, 0.28),
+    );
+
+    // Four sculpted luxury designer handbags stacked inside each showcase column (cap to 3 columns to stay light).
+    if (returnMode === 'glass-bags' && i < 3) {
+      const colW = z1 - z0 - 0.04;
+      const cz = (z0 + z1) / 2;
+      const clearH = pitch - shelfT - 0.02;
+      for (let ti = 0; ti < shelfTops.length; ti++) {
+        parts.push(...luxuryBagX(bagOrder[ti % bagOrder.length], bagX, shelfTops[ti], cz, colW, clearH));
+      }
+    }
+  }
+
+  return parts;
+}
+
+const corner = wardrobe({
+  id: 'l-corner-wardrobe-full-height',
+  name: 'L-shaped corner wardrobe, full height',
+  w: 2.4,
+  d: 1.8,
+  wr: [1.5, 3.6],
+  dr: [1.2, 3.0],
+  tags: ['wardrobe', 'corner wardrobe', 'L-shaped', 'fitted', 'built-in', 'glass display', 'handbag cabinet', 'tủ áo góc chữ L', 'tủ túi xách'],
+  description: 'Fitted wardrobe wrapping a room corner: two runs of greige slab doors with black bar pulls meeting at corner fillers, top boxes along both, a recessed kicker and scribes to the ceiling — with an optional transparent glass luxury handbag showcase over a closed lower cupboard on the L-return wing.',
+  slots: [matSlot('doors', 'Doors', 'laminate-greige'), matSlot('carcass', 'Carcass, fillers & kicker', 'laminate-greige'), matSlot('handles', 'Handles', 'metal-black-matte')],
+  variants: [
+    { id: 'white', name: 'White & brass', materials: { doors: 'laminate-white-matte', carcass: 'laminate-white-matte', handles: 'metal-brass' } },
+    { id: 'oak', name: 'Oak', materials: { doors: 'laminate-oak', carcass: 'laminate-oak' } },
+    { id: 'navy', name: 'Navy & brass', materials: { doors: 'laminate-navy', carcass: 'laminate-navy', handles: 'metal-brass' } },
+  ],
+  build: (size) => buildLCornerWardrobe(size, 'closed'),
   planDetail: ({ w, d }) => {
     const fz = -d / 2 + 0.6;
     const fx = -w / 2 + 0.6;
     return [line([fx, fz], [w / 2 - 0.025, fz]), line([fx, fz], [fx, d / 2 - 0.025])];
   },
+  models: [
+    {
+      id: 'standard',
+      name: 'Closed doors (all runs)',
+    },
+    {
+      id: 'glass-bag-return',
+      name: 'Glass bag showcase on L-return (with bags)',
+      slots: GLASS_BAG_SLOTS,
+      build: (size) => buildLCornerWardrobe(size, 'glass-bags'),
+    },
+    {
+      id: 'glass-bag-return-empty',
+      name: 'Glass showcase on L-return (empty)',
+      slots: GLASS_BAG_EMPTY_SLOTS,
+      build: (size) => buildLCornerWardrobe(size, 'glass-empty'),
+    },
+  ],
 });
 
 const bridgeLightX = (3.4 - 2 * clamp(3.4 * 0.19, 0.45, 0.8)) / 4;

@@ -5927,7 +5927,15 @@
   },
   "wardrobes-fullheight:l-corner-wardrobe-full-height": {
    "file": "wardrobes-fullheight_l-corner-wardrobe-full-height.webp",
-   "fp": "acc72323814c91e5"
+   "fp": "2b261fabb871dddb"
+  },
+  "wardrobes-fullheight:l-corner-wardrobe-full-height@model:glass-bag-return": {
+   "file": "wardrobes-fullheight_l-corner-wardrobe-full-height_model_glass-bag-return.webp",
+   "fp": "0dfef10be30929ed"
+  },
+  "wardrobes-fullheight:l-corner-wardrobe-full-height@model:glass-bag-return-empty": {
+   "file": "wardrobes-fullheight_l-corner-wardrobe-full-height_model_glass-bag-return-empty.webp",
+   "fp": "59f94e6082b00892"
   },
   "wardrobes-fullheight:loft-steel-glass-wardrobe": {
    "file": "wardrobes-fullheight_loft-steel-glass-wardrobe.webp",

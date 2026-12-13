@@ -3249,3 +3249,9 @@ Known limitations (also in README):
      finish variant (white sofa & dark terracotta pillows) and tan leather / dark rust velvet variants. Includes
      Shape Editor params (`seatHeight`, `armWidth`, `openEnd`) and 3 models (`arm-left`, `arm-right`,
      `arm-left-no-pillows`) (done).
+297. Added glass luxury handbag showcase model variants (`glass-bag-return`, `glass-bag-return-empty`) to
+     `wardrobes-fullheight:l-corner-wardrobe-full-height` (`packs/wardrobes-fullheight.pack.ts`): keeps the main back
+     run as closed full-height doors while turning the L-return wing (`+x`-facing leg) into a closed lower cupboard
+     with doors (`y <= ~0.78 m`) under a 4-tier warm-LED-lit transparent clear-glass display showcase (`glass-clear`)
+     stocked with sculpted designer handbags (`leather-smooth-black` & `leather-tan` totes and flap bags with brass
+     clasps) (done).

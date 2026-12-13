@@ -1354,6 +1354,34 @@ describe('pack models', () => {
     expect(rightParts.filter((p) => p.slot === 'pillows')).toHaveLength(2);
     expect(bareParts.some((p) => p.slot === 'pillows')).toBe(false);
   });
+
+  it('adds glass luxury bag showcase models on the L-return wing of wardrobes-fullheight:l-corner-wardrobe-full-height', () => {
+    const corner = ASSETS_BY_ID['wardrobes-fullheight:l-corner-wardrobe-full-height'];
+    expect(corner).toBeDefined();
+    expect(assetModels(corner).map((m) => m.id)).toEqual(['standard', 'glass-bag-return', 'glass-bag-return-empty']);
+
+    const closedParts = corner.build(corner.defaultSize);
+    const bagShowcase = withModel(corner, 'glass-bag-return');
+    const bagParts = bagShowcase.build(corner.defaultSize);
+    const emptyParts = withModel(corner, 'glass-bag-return-empty').build(corner.defaultSize);
+
+    // Clear transparent glass doors & warm LED shelf lighting on the L-return (x < 0), plus closed lower cupboard doors below.
+    const glassParts = bagParts.filter((p) => p.slot === 'glass');
+    expect(glassParts.length).toBeGreaterThanOrEqual(1);
+    expect(glassParts.every((p) => worldBounds(p).max[0] < 0)).toBe(true);
+    expect(bagParts.some((p) => p.slot === 'glow')).toBe(true);
+    expect(bagParts.some((p) => p.slot === 'bagDark')).toBe(true);
+    expect(bagParts.some((p) => p.slot === 'bagTan')).toBe(true);
+    expect(bagParts.some((p) => p.slot === 'bagHardware')).toBe(true);
+    // Lower closed doors on the L-return sit below the glass showcase.
+    const returnClosedDoors = bagParts.filter((p) => p.slot === 'doors' && worldBounds(p).max[0] < 0);
+    expect(returnClosedDoors.length).toBeGreaterThanOrEqual(1);
+    expect(returnClosedDoors.every((p) => worldBounds(p).max[1] < 0.85)).toBe(true);
+    // Closed standard model has no glass/bags; empty glass showcase has glass/LED without bags.
+    expect(closedParts.some((p) => p.slot === 'glass')).toBe(false);
+    expect(emptyParts.some((p) => p.slot === 'glass')).toBe(true);
+    expect(emptyParts.some((p) => p.slot === 'bagDark')).toBe(false);
+  });
 });
 
 describeAssetChecks(packItems);
