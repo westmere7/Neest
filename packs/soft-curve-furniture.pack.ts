@@ -30,6 +30,7 @@ import {
   prism,
   range,
   rod,
+  rodPath,
   rodX,
   roundRectPoints,
   spaced,
@@ -2651,6 +2652,72 @@ function drawWovenOatLinenWall(ctx: CanvasRenderingContext2D, size: number): voi
   ctx.putImageData(img, 0, 0);
 }
 
+/** Seamless fine woven natural rattan/jute drawer texture (#c7a37e warm sandy caramel). */
+function drawWovenRattanFine(ctx: CanvasRenderingContext2D, size: number): void {
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const cellsN = 32;
+  for (let y = 0; y < size; y++) {
+    const gy = (y / size) * cellsN;
+    const iy = Math.floor(gy);
+    const fy = gy - iy;
+    const rowTone = (ih2(11, iy % cellsN, 1013) - 0.5) * 18;
+    for (let x = 0; x < size; x++) {
+      const gx = (x / size) * cellsN;
+      const ix = Math.floor(gx);
+      const fx = gx - ix;
+      const colTone = (ih2(ix % cellsN, 23, 1019) - 0.5) * 14;
+      const over = (ix + iy) % 2 === 0;
+      const crown = over ? Math.sin(fx * Math.PI) : Math.sin(fy * Math.PI);
+      const cross = over ? Math.sin(fy * Math.PI) : Math.sin(fx * Math.PI);
+      const strand = (crown - 0.5) * 34 + (cross - 0.5) * 12;
+      const fiber = (ih2(x >> 1, y >> 1, 1031) - 0.5) * 14;
+      const d = strand + (over ? rowTone : colTone) * 0.9 + fiber;
+      const idx = (y * size + x) * 4;
+      data[idx] = clamp(Math.round(182 + d), 0, 255);
+      data[idx + 1] = clamp(Math.round(143 + d * 0.88), 0, 255);
+      data[idx + 2] = clamp(Math.round(106 + d * 0.74), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/** Vertical hand-glazed dusty sage & warm off-white ceramic stripes for the bottle vase. */
+function drawSageCeramicStripes(ctx: CanvasRenderingContext2D, size: number): void {
+  const stripes = 4; // 4 sage + 4 off-white per tile (~12–14 stripes around the vase belly)
+  const step = size / (stripes * 2);
+  ctx.fillStyle = '#f1eee7';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < stripes; i++) {
+    const x0 = i * step * 2;
+    const g = ctx.createLinearGradient(x0, 0, x0 + step, 0);
+    g.addColorStop(0, '#728277');
+    g.addColorStop(0.18, '#627367');
+    g.addColorStop(0.82, '#657569');
+    g.addColorStop(1, '#79887d');
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, 0, step * 0.96, size);
+  }
+}
+
+/** Soft misty dusty-blush & warm taupe painterly gradient for the tabletop photo frame. */
+function drawWarmMistArt(ctx: CanvasRenderingContext2D, size: number): void {
+  const g = ctx.createLinearGradient(0, 0, 0, size);
+  g.addColorStop(0, '#dbc7bc');
+  g.addColorStop(0.45, '#caa99b');
+  g.addColorStop(0.75, '#b2938a');
+  g.addColorStop(1, '#846e69');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  // Soft pale warm horizon cloud glow.
+  const rad = ctx.createRadialGradient(size * 0.48, size * 0.42, size * 0.04, size * 0.48, size * 0.45, size * 0.44);
+  rad.addColorStop(0, 'rgba(244, 232, 224, 0.65)');
+  rad.addColorStop(1, 'rgba(244, 232, 224, 0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, size, size);
+}
+
 const packPatterns: PackPattern[] = [
   {
     id: 'sage-hills-watercolor',
@@ -2672,6 +2739,27 @@ const packPatterns: PackPattern[] = [
     colored: true,
     normalStrength: 0.32,
     draw: drawWovenOatLinenWall,
+  },
+  {
+    id: 'woven-rattan-fine',
+    name: 'Woven natural rattan',
+    colored: true,
+    normalStrength: 0.45,
+    draw: drawWovenRattanFine,
+  },
+  {
+    id: 'sage-ceramic-stripes',
+    name: 'Sage striped ceramic',
+    colored: true,
+    normalStrength: 0.08,
+    draw: drawSageCeramicStripes,
+  },
+  {
+    id: 'warm-mist-art',
+    name: 'Warm misty horizon art',
+    colored: true,
+    normalStrength: 0.05,
+    draw: drawWarmMistArt,
   },
 ];
 
@@ -2707,6 +2795,44 @@ const packMaterials: PackMaterial[] = [
     color: '#bda78e',
     roughness: 0.94,
     pattern: { id: 'plaster', scale: 1.8, contrast: 0.75 },
+  },
+  {
+    id: 'muted-sage-lacquer',
+    name: 'Muted eucalyptus sage lacquer',
+    category: 'laminate',
+    color: '#788574',
+    roughness: 0.42,
+  },
+  {
+    id: 'woven-rattan-drawer',
+    name: 'Woven natural rattan',
+    category: 'fabric',
+    color: '#ffffff',
+    roughness: 0.85,
+    pattern: { id: 'woven-rattan-fine', scale: 0.16, contrast: 1 },
+  },
+  {
+    id: 'striped-sage-ceramic',
+    name: 'Sage & white striped ceramic',
+    category: 'solid',
+    color: '#ffffff',
+    roughness: 0.24,
+    pattern: { id: 'sage-ceramic-stripes', scale: 0.11, contrast: 1 },
+  },
+  {
+    id: 'autumn-olive-leaves',
+    name: 'Dried olive-bronze foliage',
+    category: 'solid',
+    color: '#6b5941',
+    roughness: 0.72,
+  },
+  {
+    id: 'warm-mist-print',
+    name: 'Warm misty blush art print',
+    category: 'solid',
+    color: '#ffffff',
+    roughness: 0.8,
+    pattern: { id: 'warm-mist-art', scale: 0.25, contrast: 1 },
   },
   {
     id: 'warm-natural-oak',
@@ -3621,6 +3747,277 @@ const curvedHeadboardWallPanel = defineItem({
   ],
 });
 
+// ---------------------------------------------------------------------------
+// Floating pill-shaped sage & woven-rattan TV console with framed art & striped vase
+// ---------------------------------------------------------------------------
+
+/** Extrudes an X–Y elevation polygon cleanly forward along +Z from `z0` to `z0 + depth`. */
+function zPrism(slot: string, ptsXY: V2[], z0: number, depth: number, opts?: { plan?: boolean }): Part {
+  // Under Rx(+pi/2), local (x, y, z) maps to (x, -z, y); so negate Y and reverse winding.
+  const outline: V2[] = ptsXY.map(([x, y]) => [x, -y] as V2).reverse();
+  const base = prism(slot, outline, 0, depth, opts);
+  const [cx, , cz] = base.position;
+  return { ...base, position: [cx, -cz, z0], rotation: [Math.PI / 2, 0, 0] };
+}
+
+/** Closed C-shaped semicircular arc band in X–Y from angle `a0` to `a1` (radians). */
+function xyArcBand(cx: number, cy: number, rOut: number, rIn: number, a0: number, a1: number, seg = 14): V2[] {
+  const pts: V2[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = a0 + ((a1 - a0) * i) / seg;
+    pts.push([cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut]);
+  }
+  for (let i = seg; i >= 0; i--) {
+    const a = a0 + ((a1 - a0) * i) / seg;
+    pts.push([cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn]);
+  }
+  return pts;
+}
+
+/** Half-pill polygon in X–Y: straight inner edge at `xInner`, semicircular outer end at `cxArc`. */
+function xyHalfPill(side: 'left' | 'right', xInner: number, cxArc: number, cy: number, r: number, seg = 14): V2[] {
+  const pts: V2[] = [];
+  if (side === 'left') {
+    pts.push([xInner, cy + r]);
+    for (let i = 0; i <= seg; i++) {
+      const a = Math.PI / 2 + (Math.PI * i) / seg;
+      pts.push([cxArc + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    pts.push([xInner, cy - r]);
+  } else {
+    pts.push([xInner, cy - r]);
+    for (let i = 0; i <= seg; i++) {
+      const a = -Math.PI / 2 + (Math.PI * i) / seg;
+      pts.push([cxArc + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    pts.push([xInner, cy + r]);
+  }
+  return pts;
+}
+
+function pillTvRim(size: Size3, p?: ParamValues): number {
+  return clamp(Number(p?.rimThick ?? 0.022), 0.014, Math.min(0.042, size.h * 0.24));
+}
+
+const pillTvParams: AssetParam[] = [
+  {
+    id: 'rimThick',
+    label: 'Outer rim thickness',
+    kind: 'length',
+    default: 0.022,
+    min: 0.014,
+    max: 0.042,
+    step: 0.002,
+    handle: (size, p) => {
+      const t = pillTvRim(size, p);
+      return { at: [0, size.h - t, size.d / 2], dir: [0, -1, 0] };
+    },
+  },
+];
+
+function buildPillFloatingTvConsole(size: Size3, p?: ParamValues): Part[] {
+  const { w, d, h } = size;
+  const rOut = h / 2;
+  const rimT = pillTvRim(size, p);
+  const rIn = Math.max(0.02, rOut - rimT);
+  const straightHalf = Math.max(0.04, w / 2 - rOut);
+  const zBack = -d / 2;
+  const zFront = d / 2;
+  const recessD = Math.min(0.018, d * 0.12);
+  const zRecess = zFront - recessD;
+
+  const parts: Part[] = [];
+
+  // 1. Rear solid pill-shaped sage outer shell (wall-flush back to recessed front face).
+  const outerPillXY = roundRectPoints(0, h / 2, w, h, rOut - 0.001, 14);
+  parts.push(zPrism('body', outerPillXY, zBack, d - recessD, { plan: true }));
+
+  // 2. True 3D hollow recessed front pill bezel lip (top bar, bottom bar, left & right C-arcs + center mullion).
+  const lipZ0 = zRecess - 0.002;
+  const lipDepth = recessD + 0.002;
+  parts.push(
+    span('body', [-straightHalf, straightHalf], [h - rimT, h], [lipZ0, zFront], o),
+    span('body', [-straightHalf, straightHalf], [0, rimT], [lipZ0, zFront], o),
+    zPrism('body', xyArcBand(-straightHalf, h / 2, rOut, rIn, Math.PI / 2, (3 * Math.PI) / 2, 14), lipZ0, lipDepth, o),
+    zPrism('body', xyArcBand(straightHalf, h / 2, rOut, rIn, -Math.PI / 2, Math.PI / 2, 14), lipZ0, lipDepth, o),
+    span('body', [-0.0025, 0.0025], [rimT - 0.002, h - rimT + 0.002], [lipZ0, zFront - 0.007], o),
+  );
+
+  // 3. Two woven natural-rattan half-pill drawer fronts, cleanly recessed inside the sage lip.
+  const rDrw = Math.max(0.015, rIn - 0.003);
+  const drwZ0 = zRecess + 0.002;
+  const drwZ1 = zFront - 0.006;
+  const drwDepth = Math.max(0.005, drwZ1 - drwZ0);
+  parts.push(
+    zPrism('cane', xyHalfPill('left', -0.0035, -straightHalf, h / 2, rDrw, 14), drwZ0, drwDepth, o),
+    zPrism('cane', xyHalfPill('right', 0.0035, straightHalf, h / 2, rDrw, 14), drwZ0, drwDepth, o),
+  );
+
+  // 4. Two minimalist matte-black turned round knobs centered on each drawer.
+  const knobX = Math.max(0.08, (w / 2 - rimT) * 0.5);
+  for (const s of [-1, 1]) {
+    const kx = s * knobX;
+    parts.push(
+      { ...cyl('hardware', [0, 0, 0], 0.0055, 0.016, { segments: 12, plan: false }), position: [kx, h / 2, drwZ1 + 0.006], rotation: [Math.PI / 2, 0, 0] } as Part,
+      { ...cyl('hardware', [0, 0, 0], 0.008, 0.009, { rTop: 0.0135, segments: 18, plan: false }), position: [kx, h / 2, drwZ1 + 0.015], rotation: [Math.PI / 2, 0, 0] } as Part,
+    );
+  }
+
+  return parts;
+}
+
+/** Tabletop decorations matching the reference photo: left matte-black photo frame + right striped ceramic vase & arching olive-leaf branch. */
+function buildPillTvProps(size: Size3): Part[] {
+  const { w, d, h } = size;
+  const yTop = h + 0.001;
+  const straightHalf = Math.max(0.06, w / 2 - h / 2);
+  const parts: Part[] = [];
+
+  // 1. Left matte-black vertical tabletop photo frame with warm misty art print & easel back stand.
+  const frX = -Math.min(straightHalf - 0.11, w * 0.31);
+  const frZ = Math.min(0.02, d * 0.08);
+  const frW = 0.155;
+  const frH = 0.195;
+  const frRot: V3 = [-0.14, 0.22, 0];
+  parts.push(
+    box('hardware', [frX, yTop + frH / 2 - 0.002, frZ], [frW, frH, 0.014], { bevel: 0.002, rotation: frRot, plan: false }),
+    box('print', [frX + Math.sin(0.22) * 0.0085, yTop + frH / 2 - 0.001, frZ + Math.cos(0.22) * 0.0085], [frW - 0.03, frH - 0.03, 0.002], {
+      rotation: frRot,
+      plan: false,
+    }),
+    rod('hardware', [frX - Math.sin(0.22) * 0.01, yTop + frH * 0.45, frZ - Math.cos(0.22) * 0.01], [frX - Math.sin(0.22) * 0.055, yTop + 0.004, frZ - Math.cos(0.22) * 0.055], 0.004, o),
+  );
+
+  // 2. Right plump striped sage-and-white glazed ceramic bottle vase.
+  const vx = Math.min(straightHalf - 0.10, w * 0.29);
+  const vz = Math.min(0.015, d * 0.06);
+  const vaseProfile: V2[] = [
+    [0, 0],
+    [0.036, 0],
+    [0.052, 0.028],
+    [0.058, 0.068],
+    [0.053, 0.108],
+    [0.036, 0.142],
+    [0.017, 0.162],
+    [0.019, 0.175],
+    [0.012, 0.175],
+    [0.011, 0.158],
+  ];
+  parts.push(lathe('vase', [vx, yTop, vz], vaseProfile, { segments: 28, plan: false }));
+
+  // 3. Gracefully arching dark-woody branch with 7 symmetrical pairs of oval olive-bronze leaves & upper berry twigs.
+  const stemPts: V3[] = [
+    [vx, yTop + 0.15, vz],
+    [vx + 0.018, yTop + 0.24, vz - 0.005],
+    [vx + 0.044, yTop + 0.34, vz - 0.01],
+    [vx + 0.072, yTop + 0.45, vz - 0.014],
+    [vx + 0.105, yTop + 0.56, vz - 0.018],
+  ];
+  parts.push(...rodPath('hardware', stemPts, 0.0028, { segments: 8, plan: false }));
+
+  // Sample 7 paired oval olive-bronze leaves symmetrically flanking the arching stem.
+  for (let i = 0; i < 7; i++) {
+    const t = (i + 0.6) / 7.4;
+    const lxBase = vx + 0.012 + 0.082 * t ** 1.15;
+    const lyBase = yTop + 0.18 + 0.32 * t;
+    const lzBase = vz - 0.003 - 0.013 * t;
+    const leafR = 0.019 - i * 0.0012;
+    for (const s of [-1, 1]) {
+      const offX = s * (0.018 + (1 - t) * 0.006);
+      const offY = s * -0.006 + 0.003;
+      const offZ = (i % 2 === 0 ? 1 : -1) * 0.005 * s;
+      parts.push(
+        sphere('foliage', [lxBase + offX, lyBase + offY, lzBase + offZ], leafR, {
+          scale: [1.25, 0.68, 0.24],
+          rotation: [0.18 * s, 0.25 * s, s * -0.35 - 0.22],
+          plan: false,
+        }),
+      );
+    }
+  }
+
+  // Upper airy berry twig cluster crowning the top of the branch.
+  const topA = stemPts[4];
+  const twigTips: V3[] = [
+    [topA[0] + 0.032, topA[1] + 0.068, topA[2] - 0.012],
+    [topA[0] - 0.022, topA[1] + 0.056, topA[2] + 0.01],
+    [topA[0] + 0.052, topA[1] + 0.032, topA[2] + 0.008],
+  ];
+  for (const tip of twigTips) {
+    parts.push(
+      rod('hardware', topA, tip, 0.0016, { segments: 6, plan: false }),
+      sphere('foliage', tip, 0.007, o),
+      sphere('foliage', [topA[0] * 0.45 + tip[0] * 0.55, topA[1] * 0.45 + tip[1] * 0.55 + 0.006, tip[2]], 0.0055, o),
+    );
+  }
+
+  return parts;
+}
+
+const pillFloatingTvConsole = defineItem({
+  id: 'pill-floating-tv-console',
+  name: 'Sage & woven-rattan pill floating TV console',
+  category: 'living',
+  type: 'storage',
+  group: 'Media units',
+  mount: 'wall',
+  wallSnap: true,
+  defaultElevation: 0.36,
+  tags: [
+    'tv console',
+    'tv unit',
+    'media unit',
+    'floating tv stand',
+    'wall-mounted',
+    'pill shape',
+    'rounded',
+    'sage green',
+    'rattan',
+    'cane',
+    'kệ tivi',
+    'kệ tivi treo tường',
+    'tủ tivi',
+  ],
+  description:
+    'A wall-mounted horizontal pill-shaped floating TV console in muted eucalyptus sage lacquer with a recessed front rim, two woven natural-rattan half-pill drawers with matte-black round knobs, and styled tabletop decor (a black photo frame and a sage-and-white striped ceramic vase with an arching olive-leaf branch).',
+  defaultSize: { w: 1.5, d: 0.34, h: 0.24 },
+  minSize: { w: 0.9, d: 0.24, h: 0.18 },
+  maxSize: { w: 2.6, d: 0.48, h: 0.36 },
+  price: { vnd: 4_200_000, estimate: true },
+  slots: [
+    matSlot('body', 'Sage console body', 'muted-sage-lacquer'),
+    matSlot('cane', 'Woven rattan drawers', 'woven-rattan-drawer'),
+    matSlot('hardware', 'Black knobs & frame', 'metal-black-matte'),
+  ],
+  params: pillTvParams,
+  variants: [
+    { id: 'warm-white', name: 'Warm white & rattan', materials: { body: 'paint-warm-white' } },
+    { id: 'warm-oak', name: 'Warm oak & rattan', materials: { body: 'warm-natural-oak' } },
+    { id: 'greige', name: 'Warm greige & rattan', materials: { body: 'laminate-greige' } },
+  ],
+  build: (size, p) => buildPillFloatingTvConsole(size, p),
+  planDetail: ({ w, d }) => [
+    line([-w / 2, d / 2 - 0.008], [w / 2, d / 2 - 0.008]),
+    line([0, d / 2 - 0.018], [0, d / 2]),
+  ],
+  models: [
+    {
+      id: 'styled',
+      name: 'Styled with vase & photo frame',
+      slots: [
+        matSlot('vase', 'Striped ceramic vase', 'striped-sage-ceramic'),
+        matSlot('foliage', 'Branch & olive leaves', 'autumn-olive-leaves'),
+        matSlot('print', 'Photo frame art', 'warm-mist-print'),
+      ],
+      props: (size) => buildPillTvProps(size),
+    },
+    {
+      id: 'clean',
+      name: 'Clean (console only)',
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
@@ -3650,6 +4047,7 @@ export default definePack({
     sageWatercolorHillsPainting,
     earthToneGeometricPainting,
     waterfallDeskTvConsole,
+    pillFloatingTvConsole,
     donutPouf,
     rolledBed,
   ],

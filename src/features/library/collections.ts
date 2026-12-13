@@ -1,5 +1,13 @@
 import type { GroupSnapshot } from '@/domain/model/schema';
-import { addToCollection, createCollection, deleteCollection, removeFromCollection, updateCollection, usedItemIds } from '@/domain/commands/collections';
+import {
+  addToCollection,
+  createCollection,
+  deleteCollection,
+  optionItemIds,
+  removeFromCollection,
+  updateCollection,
+  usedItemIds,
+} from '@/domain/commands/collections';
 import { getAsset } from '@/data/assets/registry';
 import type { MenuItem } from '@/components/ContextMenu';
 import { useProjectStore } from '@/state/projectStore';
@@ -24,6 +32,11 @@ export function newCollection(itemId?: string): void {
   useDialogStore.getState().open('collection-details', itemId ? { itemId } : {});
 }
 
+/** Opens the dialog to create a collection pre-filled with a list of library item ids. */
+export function newCollectionFromItems(itemIds: string[], defaultName?: string): void {
+  useDialogStore.getState().open('collection-details', { itemIds, ...(defaultName ? { defaultName } : {}) });
+}
+
 /** Opens the dialog to rename or describe a collection. */
 export function editCollection(id: string): void {
   useDialogStore.getState().open('collection-details', { id });
@@ -37,8 +50,8 @@ export function groupSnapshotsFor(itemId: string): GroupSnapshot[] {
 }
 
 /** Creates a collection (from the dialog) and shows it. */
-export function saveNewCollection(name: string, description: string, itemId?: string): string | null {
-  const items = itemId ? [itemId] : [];
+export function saveNewCollection(name: string, description: string, initialItems?: string | string[]): string | null {
+  const items = Array.isArray(initialItems) ? initialItems : initialItems ? [initialItems] : [];
   const id = useProjectStore.getState().execute(`New collection “${name.trim()}”`, (d) => createCollection(d, name, description, items, items.flatMap(groupSnapshotsFor)));
   if (id) showCollection(id);
   return id ?? null;
@@ -80,6 +93,62 @@ export function addUsedItemsToCollection(id: string): void {
   toast.success(
     `Added ${Math.min(room, fresh.length)} item${fresh.length === 1 ? '' : 's'} to “${c.name}”`,
     fresh.length > room ? `A collection holds 500 items: ${fresh.length - room} did not fit.` : 'As they come from the library, without shape edits.',
+  );
+}
+
+/** Library item ids placed anywhere in a layout option (across all rooms/layers, still in the library). */
+export function optionLibraryItemIds(optionId: string): string[] {
+  const project = useProjectStore.getState().project;
+  if (!project) return [];
+  return optionItemIds(project, optionId).filter((a) => !!getAsset(project, a));
+}
+
+/**
+ * Adds every library item placed in one layout option (across the whole room/plan, regardless of
+ * layer or visibility) to a specific collection.
+ */
+export function addOptionItemsToCollection(collectionId: string, optionId: string, optionName: string): void {
+  const project = useProjectStore.getState().project;
+  const c = collections().find((x) => x.id === collectionId);
+  if (!project || !c) return;
+  const ids = optionLibraryItemIds(optionId);
+  if (!ids.length) {
+    toast.info(`No furniture in “${optionName}”`);
+    return;
+  }
+  const fresh = ids.filter((a) => !c.items.includes(a));
+  if (!fresh.length) {
+    toast.info(`“${c.name}” already has every item in “${optionName}”`, `${ids.length} items`);
+    return;
+  }
+  const room = 500 - c.items.length;
+  useProjectStore
+    .getState()
+    .execute(`Add items from “${optionName}” to “${c.name}”`, (d) => addToCollection(d, collectionId, fresh));
+  toast.success(
+    `Added ${Math.min(room, fresh.length)} item${fresh.length === 1 ? '' : 's'} to “${c.name}”`,
+    fresh.length > room
+      ? `A collection holds 500 items: ${fresh.length - room} did not fit.`
+      : `From “${optionName}” (${ids.length} unique items).`,
+  );
+}
+
+/** Marks every library item placed in one layout option (across all rooms/layers) as a favourite. */
+export function favouriteOptionItems(optionId: string, optionName: string): void {
+  const ids = optionLibraryItemIds(optionId);
+  if (!ids.length) {
+    toast.info(`No furniture in “${optionName}”`);
+    return;
+  }
+  const added = usePrefsStore.getState().addFavouriteAssets(ids);
+  if (added === 0) {
+    toast.info(`All ${ids.length} items in “${optionName}” are already favourites`);
+    return;
+  }
+  const already = ids.length - added;
+  toast.success(
+    `Favourited ${added} item${added === 1 ? '' : 's'} from “${optionName}”`,
+    already > 0 ? `${already} already in Favourites.` : undefined,
   );
 }
 

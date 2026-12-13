@@ -4941,6 +4941,14 @@
    "file": "soft-curve-furniture_palm-leaf-fan.webp",
    "fp": "0adc3c58c4e76ec5"
   },
+  "soft-curve-furniture:pill-floating-tv-console": {
+   "file": "soft-curve-furniture_pill-floating-tv-console.webp",
+   "fp": "c13d6300c3703aff"
+  },
+  "soft-curve-furniture:pill-floating-tv-console@model:styled": {
+   "file": "soft-curve-furniture_pill-floating-tv-console_model_styled.webp",
+   "fp": "221e75a28e2c1474"
+  },
   "soft-curve-furniture:rolled-headboard-bed": {
    "file": "soft-curve-furniture_rolled-headboard-bed.webp",
    "fp": "06d325ce816ccf46"

@@ -14,7 +14,13 @@ import {
 import { useProjectStore } from '@/state/projectStore';
 import { useEditorStore } from '@/state/editorStore';
 import { confirmAction } from '@/state/uiStores';
-import { openContextMenu } from '@/components/ContextMenu';
+import { openContextMenu, type MenuItem } from '@/components/ContextMenu';
+import {
+  addOptionItemsToCollection,
+  favouriteOptionItems,
+  newCollectionFromItems,
+  optionLibraryItemIds,
+} from '@/features/library/collections';
 import { useLiveStore } from '@/sync/live';
 import { useAuthStore } from '@/sync/auth';
 import { Avatar, peerName } from '@/sync/LiveUI';
@@ -130,6 +136,22 @@ export function OptionSwitcher() {
     e.preventDefault();
     e.stopPropagation();
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const itemIds = optionLibraryItemIds(id);
+    const cols = project.collections ?? [];
+    const collectionSub: MenuItem[] = [
+      ...cols.map((c) => ({
+        label: c.name,
+        run: () => addOptionItemsToCollection(c.id, id, name),
+      })),
+      ...(cols.length ? [{ separator: true, label: '' }] : []),
+      {
+        label: 'New collection with these items…',
+        run: () => {
+          setOpen(false);
+          newCollectionFromItems(itemIds, name);
+        },
+      },
+    ];
     openContextMenu(
       e.type === 'contextmenu' ? e.clientX : r.left,
       e.type === 'contextmenu' ? e.clientY : r.bottom + 4,
@@ -153,6 +175,17 @@ export function OptionSwitcher() {
           label: 'Move down',
           disabled: i === options.length - 1,
           run: () => run(`Move ${name}`, (d) => moveOption(d, id, 1)),
+        },
+        { separator: true, label: '' },
+        {
+          label: `Add all items to collection (${itemIds.length})`,
+          disabled: itemIds.length === 0,
+          ...(itemIds.length > 0 ? { submenu: collectionSub } : {}),
+        },
+        {
+          label: `Favourite all items (${itemIds.length})`,
+          disabled: itemIds.length === 0,
+          run: () => favouriteOptionItems(id, name),
         },
         { separator: true, label: '' },
         { label: 'Delete…', danger: true, disabled: options.length < 2, run: () => void remove(id, name) },

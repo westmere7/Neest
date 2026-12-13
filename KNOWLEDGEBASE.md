@@ -3375,3 +3375,17 @@ Known limitations (also in README):
 316. Added **Move to top** (`moveOptionToTop` in `src/domain/commands/options.ts`) to the Layout Options row context /
      more (`…`) menu in `src/features/editor/OptionSwitcher.tsx`, allowing any option to be moved straight to the first
      position in one click (disabled when already first, undoable and synced) (done).
+317. Added bulk option-item actions to the Layout Options row context / more (`…`) menu in
+     `src/features/editor/OptionSwitcher.tsx`: **Add all items to collection (N)** (submenu listing every project
+     collection plus **New collection with these items…**) and **Favourite all items (N)**, powered by `optionItemIds`
+     (`src/domain/commands/collections.ts`), `addFavouriteAssets` (`src/state/uiStores.ts`), and
+     `addOptionItemsToCollection` / `favouriteOptionItems` (`src/features/library/collections.ts`), collecting every
+     placed item in that option across all rooms/layers regardless of visibility or active option (done).
+318. Added `soft-curve-furniture:pill-floating-tv-console` (**Sage & woven-rattan pill floating TV console**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'living'`, `type: 'storage'`, `group: 'Media units'`,
+     wall-mounted `1.5 × 0.34 × 0.24 m`): horizontal pill-shaped floating TV unit in muted eucalyptus-sage lacquer
+     (`muted-sage-lacquer`) with a true 3D recessed front pill rim (`rimThick` Shape Editor param), two half-pill woven
+     natural-rattan drawers (`woven-rattan-drawer`) with matte-black turned round knobs, and styled tabletop props in
+     the default `styled` model (matte-black photo frame with misty blush print + plump sage-and-white vertically
+     striped ceramic bottle vase `striped-sage-ceramic` holding an arching olive-leaf & berry branch), plus a `clean`
+     model and warm-white / oak / greige variants (done).

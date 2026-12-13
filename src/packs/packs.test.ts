@@ -1492,6 +1492,28 @@ describe('pack models', () => {
     expect(frameless.some((p) => p.slot === 'frame')).toBe(false);
     expect(frameless.some((p) => p.slot === 'art')).toBe(true);
   });
+
+  it('builds soft-curve-furniture:pill-floating-tv-console with recessed pill sage body, two woven-rattan drawers, black knobs and styled/clean models', () => {
+    const tv = ASSETS_BY_ID['soft-curve-furniture:pill-floating-tv-console'];
+    expect(tv).toBeDefined();
+    expect(tv.category).toBe('living');
+    expect(tv.type).toBe('storage');
+    expect(tv.group).toBe('Media units');
+    expect(tv.mount).toBe('wall');
+    expect(tv.params?.map((p) => p.id)).toEqual(['rimThick']);
+    expect(assetModels(tv).map((m) => m.id)).toEqual(['styled', 'clean']);
+
+    const styled = withModel(tv, 'styled').build(tv.defaultSize);
+    expect(styled.filter((p) => p.slot === 'cane' && p.shape === 'prism')).toHaveLength(2);
+    expect(styled.some((p) => p.slot === 'vase' && p.shape === 'lathe')).toBe(true);
+    expect(styled.some((p) => p.slot === 'foliage')).toBe(true);
+    expect(styled.some((p) => p.slot === 'print')).toBe(true);
+
+    const clean = withModel(tv, 'clean').build(tv.defaultSize);
+    expect(clean.filter((p) => p.slot === 'cane' && p.shape === 'prism')).toHaveLength(2);
+    expect(clean.some((p) => p.slot === 'vase')).toBe(false);
+    expect(clean.some((p) => p.slot === 'foliage')).toBe(false);
+  });
 });
 
 describeAssetChecks(packItems);

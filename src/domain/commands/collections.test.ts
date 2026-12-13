@@ -4,7 +4,7 @@ import { createEmptyProject } from '../model/defaults';
 import { ProjectSchema, type GroupSnapshot, type Project } from '../model/schema';
 import { migrateProject } from '@/storage/migrations';
 import type { D } from './walls';
-import { addToCollection, createCollection, deleteCollection, moveCollection, removeFromCollection, updateCollection, usedItemIds } from './collections';
+import { addToCollection, createCollection, deleteCollection, moveCollection, optionItemIds, removeFromCollection, updateCollection, usedItemIds } from './collections';
 import { addOption, deleteOption, switchOption } from './options';
 
 const edit = (p: Project, fn: (d: D) => void): Project => produce(p, fn);
@@ -38,6 +38,47 @@ describe('library collections', () => {
       addToCollection(d, id, usedItemIds(d as unknown as Project));
     });
     expect([...p.collections[0].items].sort()).toEqual(['floor-lamp-tripod', 'rug-rect', 'sofa-3']);
+  });
+
+  it('lists every item in a single layout option (active or stored, including hidden/locked items)', () => {
+    const place = (d: D, id: string, assetId: string, extra?: { hidden?: boolean; locked?: boolean; layer?: string }) =>
+      void (d.objects[id] = {
+        id,
+        assetId,
+        name: null,
+        x: 0,
+        y: 0,
+        elevation: 0,
+        rotation: 0,
+        width: 1,
+        depth: 1,
+        height: 1,
+        mirrored: false,
+        materials: {},
+        locked: extra?.locked ?? false,
+        hidden: extra?.hidden ?? false,
+        ...(extra?.layer ? { layer: extra.layer } : {}),
+      } as never);
+
+    // Implicit single-option project (default).
+    const single = edit(createEmptyProject(), (d) => {
+      place(d, 'o1', 'sofa-3', { hidden: true });
+      place(d, 'o2', 'rug-rect', { locked: true, layer: 'layer_2' });
+    });
+    expect(optionItemIds(single, 'default').sort()).toEqual(['rug-rect', 'sofa-3']);
+
+    // Multi-option project: active and inactive options each report only their own full-plan items.
+    let optB = '';
+    const multi = edit(single, (d) => {
+      optB = addOption(d, 'blank');
+      place(d, 'o3', 'floor-lamp-tripod', { hidden: true });
+      place(d, 'o4', 'desk-simple');
+      place(d, 'o5', 'desk-simple');
+    });
+    const optA = multi.options!.find((o) => o.id !== optB)!.id;
+    expect(optionItemIds(multi, optA).sort()).toEqual(['rug-rect', 'sofa-3']);
+    expect(optionItemIds(multi, optB).sort()).toEqual(['desk-simple', 'floor-lamp-tripod']);
+    expect(optionItemIds(multi, 'missing-option')).toEqual([]);
   });
 
   it('creates, edits, fills and deletes collections', () => {

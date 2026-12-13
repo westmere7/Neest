@@ -937,6 +937,10 @@
    "file": "45cf21efba0c7692.webp",
    "tile": true
   },
+  "468363a303a7aeca": {
+   "file": "468363a303a7aeca.webp",
+   "tile": true
+  },
   "46df3efbadb7a0bc": {
    "file": "46df3efbadb7a0bc.webp",
    "tile": true
@@ -1168,6 +1172,10 @@
   "573720ae3dcf11ec": {
    "file": "573720ae3dcf11ec.webp",
    "tile": false
+  },
+  "575eea9fc90f3c43": {
+   "file": "575eea9fc90f3c43.webp",
+   "tile": true
   },
   "5765054467e62cad": {
    "file": "5765054467e62cad.webp",
@@ -3049,6 +3057,10 @@
    "file": "cc2e16748b666df6.webp",
    "tile": false
   },
+  "cc876c50be8f57ee": {
+   "file": "cc876c50be8f57ee.webp",
+   "tile": true
+  },
   "cc98caa501b4ed8a": {
    "file": "cc98caa501b4ed8a.webp",
    "tile": true
@@ -4506,9 +4518,12 @@
   "soft-curve-furniture:coffee-book-taupe": "bc50839a387df0d1",
   "soft-curve-furniture:earth-tone-geometric-art": "41d98a19a9d32b81",
   "soft-curve-furniture:sage-hills-art": "05beed723709cac2",
+  "soft-curve-furniture:striped-sage-ceramic": "cc876c50be8f57ee",
+  "soft-curve-furniture:warm-mist-print": "468363a303a7aeca",
   "soft-curve-furniture:warm-natural-oak": "0cc8b716d7a220b2",
   "soft-curve-furniture:warm-oat-plaster": "c7f6e1f40eb06f3b",
   "soft-curve-furniture:woven-oat-linen-wall": "b50bf050b6325dc6",
+  "soft-curve-furniture:woven-rattan-drawer": "575eea9fc90f3c43",
   "soft-curve-kitchen:cream-glaze": "f77a59359153f057",
   "soft-curve-kitchen:sand-glaze": "c5140967eec5fb31",
   "soft-curve-kitchen:terracotta-glaze": "54c5a0cfd1802700",

@@ -77,6 +77,8 @@ export function EditorDialogs() {
         <CollectionDetailsDialog
           id={props.id as string | undefined}
           itemId={props.itemId as string | undefined}
+          itemIds={props.itemIds as string[] | undefined}
+          defaultName={props.defaultName as string | undefined}
           onClose={close}
         />
       )}

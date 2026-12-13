@@ -9,17 +9,29 @@ import { saveCollectionDetails, saveNewCollection } from './collections';
  * Name and description of a library collection: a new one (`id` absent, optionally starting with
  * `itemId`) or an existing one. Opened through the dialog store as 'collection-details'.
  */
-export function CollectionDetailsDialog({ id, itemId, onClose }: { id?: string; itemId?: string; onClose: () => void }) {
+export function CollectionDetailsDialog({
+  id,
+  itemId,
+  itemIds,
+  defaultName,
+  onClose,
+}: {
+  id?: string;
+  itemId?: string;
+  itemIds?: string[];
+  defaultName?: string;
+  onClose: () => void;
+}) {
   const existing = useProjectStore((s) => (id ? s.project?.collections.find((c) => c.id === id) : undefined));
   const count = useProjectStore((s) => s.project?.collections.length ?? 0);
   const item = useProjectStore((s) => (itemId && s.project ? getAsset(s.project, itemId) : null));
-  const [name, setName] = useState(existing?.name ?? `Collection ${count + 1}`);
+  const [name, setName] = useState(existing?.name ?? defaultName ?? `Collection ${count + 1}`);
   const [description, setDescription] = useState(existing?.description ?? '');
   if (id && !existing) return null;
   const save = () => {
     if (!name.trim()) return;
     if (existing) saveCollectionDetails(existing.id, name, description);
-    else saveNewCollection(name, description, itemId);
+    else saveNewCollection(name, description, itemIds?.length ? itemIds : itemId);
     onClose();
   };
   return (
@@ -67,8 +79,12 @@ export function CollectionDetailsDialog({ id, itemId, onClose }: { id?: string; 
             onKeyDown={(e) => e.stopPropagation()}
           />
           <span className="field-hint">
-            {item ? `Starts with “${item.name}”. ` : ''}Collections belong to this project and are shared by all its options. Right-click any item or group in the
-            library to add it.
+            {itemIds?.length
+              ? `Starts with ${itemIds.length} item${itemIds.length === 1 ? '' : 's'}. `
+              : item
+                ? `Starts with “${item.name}”. `
+                : ''}
+            Collections belong to this project and are shared by all its options. Right-click any item or group in the library to add it.
           </span>
         </label>
       </div>

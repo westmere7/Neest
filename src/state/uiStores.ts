@@ -96,6 +96,8 @@ interface PrefsState {
   setThemePref(p: ThemePref): void;
   syncSystemTheme(): void;
   toggleFavouriteAsset(id: string): void;
+  /** Marks every id in `ids` as a favourite (preserving existing favourites); returns how many were newly added. */
+  addFavouriteAssets(ids: string[]): number;
   pushRecentAsset(id: string): void;
   toggleFavouriteMaterial(id: string): void;
   pushRecentMaterial(id: string): void;
@@ -159,6 +161,21 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur];
     set({ favouriteAssets: next });
     persist('favouriteAssets', next);
+  },
+  addFavouriteAssets(ids) {
+    const cur = get().favouriteAssets;
+    const seen = new Set(cur);
+    const fresh: string[] = [];
+    for (const id of ids) {
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      fresh.push(id);
+    }
+    if (!fresh.length) return 0;
+    const next = [...fresh, ...cur];
+    set({ favouriteAssets: next });
+    persist('favouriteAssets', next);
+    return fresh.length;
   },
   pushRecentAsset(id) {
     const next = [id, ...get().recentAssets.filter((x) => x !== id)].slice(0, 12);

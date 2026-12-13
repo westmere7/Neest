@@ -85,6 +85,24 @@ export function usedItemIds(p: Pick<Project, 'objects' | 'options'>): string[] {
   return [...seen];
 }
 
+/**
+ * Library ids of every item placed in one layout option (active or stored), across the whole plan
+ * regardless of room, layer, group or hidden state, each once.
+ */
+export function optionItemIds(
+  p: Pick<Project, 'objects' | 'options' | 'activeOptionId'>,
+  optionId: string,
+): string[] {
+  const activeId = p.activeOptionId ?? p.options?.[0]?.id ?? 'default';
+  const objects =
+    optionId === activeId
+      ? p.objects
+      : (p.options?.find((o) => o.id === optionId)?.plan?.objects ?? {});
+  const seen = new Set<string>();
+  for (const o of Object.values(objects)) seen.add(o.assetId);
+  return [...seen];
+}
+
 /** Moves a collection to a new position in the list (for reordering). */
 export function moveCollection(d: D, id: string, to: number): void {
   const list = d.collections ?? [];
