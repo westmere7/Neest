@@ -3233,3 +3233,19 @@ Known limitations (also in README):
      cushion, bolsters, back pillows, brass sconces, under-seat drawers and right illuminated bookcase, with per-model
      Shape Editor params & 3D handles (`windowWidth`, `rightShelfWidth`, `seatHeight`, `topCabinetHeight`, `drawers`)
      (done).
+295. Added `shelving:tall-oak-decor-shelf-tower` (**Tall oak shelf tower with trailing plant & books**,
+     `packs/shelving.pack.ts`, `category: 'living'`, `type: 'storage'`, `group: 'Bookcases & shelves'`, default
+     `0.48 × 0.36 × 2.38 m`): slim golden-oak 4-tier bookcase over a flush greige lower cupboard with an oak edge
+     pull, warm top pin spotlight + bright under-shelf LED bar over Bay 1, styled with Bay 0 woven basket + plant &
+     books (with 1 tilted), Bay 1 ceramic vase with green stems + 4 stacked books & mini succulent pot, Bay 2 row of
+     books with leaning end book, and Bay 3 tall books + ceramic planter with bushy crown and 3 cascading trailing
+     pothos vines. Includes Shape Editor params (`cupboardHeight`, `shelves`), 2 models (`styled`, `empty`) and 4
+     colour variants (done).
+296. Added `sofas:one-arm-open-end-sofa` (**One-arm open-end sofa with pillows**, `packs/sofas.pack.ts`,
+     `category: 'living'`, `type: 'seating'`, `group: 'Sofas & loveseats'`, default `2.25 × 1.0 × 0.78 m`): low deep
+     warm camel-terracotta (`suede-camel`) modular sofa with one wide softly-bevelled track armrest, two monolithic
+     pillow-top seat modules, an extended armless open lounge end projecting past the backrest, low dark block corner
+     feet, and 2 white (`fabric-white-cotton`) throw pillows at both corners, plus a reversed `white-terracotta`
+     finish variant (white sofa & dark terracotta pillows) and tan leather / dark rust velvet variants. Includes
+     Shape Editor params (`seatHeight`, `armWidth`, `openEnd`) and 3 models (`arm-left`, `arm-right`,
+     `arm-left-no-pillows`) (done).

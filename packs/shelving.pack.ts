@@ -42,9 +42,12 @@ import {
   sphere,
   torus,
   vcyl,
+  type AssetParam,
   type PackPattern,
+  type ParamValues,
   type Part,
   type PlanStroke,
+  type Size3,
   type V2,
   type V3,
 } from '@/packs/kit';
@@ -2292,6 +2295,292 @@ const hatShelf = defineItem({
 });
 
 // ---------------------------------------------------------------------------
+// Tall slim oak shelf tower with lower cupboard, warm LED, books, basket & trailing vine
+// ---------------------------------------------------------------------------
+
+function oakTowerGeo(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const t = 0.022;
+  const cupH = clamp(Number(p?.cupboardHeight ?? 0.62), 0.34, Math.min(0.95, h - 1.1));
+  const bays = clamp(Math.round(Number(p?.shelves ?? 4)), 3, 5);
+  const ia = -w / 2 + t;
+  const ib = w / 2 - t;
+  const iw = ib - ia;
+  const zBack = -d / 2 + 0.016;
+  const yBase = cupH + t;
+  const yTop = h - t;
+  const pitch = (yTop - yBase) / bays;
+  return { w, d, h, t, cupH, bays, ia, ib, iw, zBack, yBase, yTop, pitch };
+}
+
+const oakTowerParams: AssetParam[] = [
+  {
+    id: 'cupboardHeight',
+    label: 'Lower cupboard height',
+    kind: 'length',
+    default: 0.62,
+    min: 0.34,
+    max: 0.95,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = oakTowerGeo(size, p);
+      return { at: [0, g.cupH, g.d / 2], dir: [0, 1, 0] };
+    },
+  },
+  {
+    id: 'shelves',
+    label: 'Shelf bays',
+    kind: 'count',
+    default: 4,
+    min: 3,
+    max: 5,
+    step: 1,
+  },
+];
+
+function buildOakDecorTower(size: Size3, p: ParamValues | undefined, withDecor: boolean): Part[] {
+  const g = oakTowerGeo(size, p);
+  const { w, d, h, t, cupH, bays, ia, ib, iw, zBack, yBase, yTop, pitch } = g;
+  const shelfFront = d / 2 - 0.032;
+  const zDoorFront = d / 2 - 0.016;
+  const parts: Part[] = [
+    // Lower flush greige cupboard carcass, door and centred oak edge tab pull.
+    span('door', [-w / 2, w / 2], [0, cupH - 0.002], [-d / 2, zDoorFront - 0.016]),
+    span('door', [-w / 2 + 0.002, w / 2 - 0.002], [0.002, cupH - 0.003], [zDoorFront - 0.016, zDoorFront], { bevel: 0.003, plan: false }),
+    span('wood', [-Math.min(0.048, iw * 0.22), Math.min(0.048, iw * 0.22)], [cupH - 0.016, cupH - 0.004], [zDoorFront + 0.001, d / 2], { bevel: 0.002, plan: false }),
+    // Upper oak surround (sill, header, left & right cheeks, solid oak back).
+    span('wood', [-w / 2, w / 2], [cupH, yBase], [-d / 2, d / 2]),
+    span('wood', [-w / 2, w / 2], [yTop, h], [-d / 2, d / 2]),
+    span('wood', [-w / 2, ia], [yBase, yTop], [-d / 2, d / 2]),
+    span('wood', [ib, w / 2], [yBase, yTop], [-d / 2, d / 2]),
+    span('wood', [ia, ib], [yBase, yTop], [-d / 2, zBack], NP),
+  ];
+
+  // Open oak shelves dividing yBase..yTop into `bays` equal compartments.
+  const bayYs: number[] = [yBase];
+  for (let k = 1; k < bays; k++) {
+    const sy = yBase + k * pitch;
+    bayYs.push(sy);
+    parts.push(span('wood', [ia, ib], [sy - t, sy], [zBack, shelfFront], NP));
+  }
+
+  // Warm lighting: top pin spotlight under header + bright full-width LED strip above Bay 1.
+  const zMid = (zBack + shelfFront) / 2;
+  parts.push(cyl('glow', [0, yTop - 0.004, zMid], 0.015, 0.006, NP));
+  const ledShelfIdx = bays >= 3 ? 2 : 1;
+  if (bayYs[ledShelfIdx] !== undefined) {
+    const yLedTop = bayYs[ledShelfIdx] - t - 0.001;
+    parts.push(span('glow', [ia + 0.01, ib - 0.01], [yLedTop - 0.006, yLedTop], [shelfFront - 0.022, shelfFront - 0.006], NP));
+  }
+
+  if (!withDecor) return parts;
+
+  const clear = pitch - t - 0.02;
+  const depthAvail = shelfFront - zBack;
+  const bookD = Math.min(0.17, depthAvail * 0.62);
+  const bookZ0 = shelfFront - bookD - 0.018;
+  const bookZ1 = shelfFront - 0.018;
+
+  // Bay 0 (bottom): woven tapered basket with small green plant on left + leaning & upright books on right.
+  const y0 = bayYs[0] + 0.001;
+  const baskR = Math.min(0.078, iw * 0.19, depthAvail * 0.32);
+  const baskH = Math.min(0.14, clear * 0.44);
+  const baskX = ia + baskR + 0.02;
+  const baskZ = zMid + 0.015;
+  parts.push(
+    pot('wood', [baskX, y0, baskZ], baskR, baskH, 'taper', NP),
+    // Small recessed handle cutout tab on the basket front.
+    span('door', [baskX - 0.022, baskX + 0.022], [y0 + baskH * 0.68, y0 + baskH * 0.8], [baskZ + baskR * 0.9, baskZ + baskR * 0.98], NP),
+    ...foliage('foliage', [baskX, y0 + baskH - 0.01, baskZ], Math.min(baskR * 0.9, 0.065), Math.min(0.065, clear - baskH), 5, 11, { leafWid: 0.024, spread: 0.7 }),
+  );
+  // Standing books on the right side of Bay 0 (1 tilted leaning book + 5 upright alternating books).
+  const b0Widths = [0.026, 0.028, 0.024, 0.026, 0.028];
+  const b0Heights = [0.22, 0.205, 0.23, 0.21, 0.225].map((bh) => Math.min(bh, clear * 0.72));
+  let bxCursor = ib - 0.016;
+  for (let i = b0Widths.length - 1; i >= 0; i--) {
+    const bw = Math.min(b0Widths[i], iw * 0.075);
+    if (bxCursor - bw < baskX + baskR + 0.03) break;
+    const slot = i === 2 ? 'wood' : 'door';
+    parts.push(span(slot, [bxCursor - bw, bxCursor], [y0, y0 + b0Heights[i]], [bookZ0, bookZ1], { bevel: 0.002, plan: false }));
+    bxCursor -= bw + 0.003;
+  }
+  const leanH0 = Math.min(0.2, clear * 0.65);
+  if (bxCursor - 0.06 > baskX + baskR + 0.01) {
+    parts.push(box('door', [bxCursor - 0.028, y0 + leanH0 * 0.49, (bookZ0 + bookZ1) / 2], [0.022, leanH0, bookD * 0.9], { rotation: [0, 0, -0.22], bevel: 0.002, plan: false }));
+  }
+
+  // Bay 1 (LED-lit shelf): taupe ceramic vase with upright green stems on left + 4 stacked books & tiny succulent pot on right.
+  if (bayYs.length >= 2) {
+    const y1 = bayYs[1] + 0.001;
+    const vr = Math.min(0.056, iw * 0.14, depthAvail * 0.28);
+    const vh = Math.min(0.145, clear * 0.45);
+    const vx = ia + vr + 0.028;
+    const vz = zMid + 0.01;
+    parts.push(
+      pot('door', [vx, y1, vz], vr, vh, 'belly', NP),
+      rod('foliage', [vx - 0.01, y1 + vh * 0.78, vz], [vx - 0.022, y1 + vh + Math.min(0.09, clear * 0.25), vz + 0.008], 0.005, NP),
+      rod('foliage', [vx, y1 + vh * 0.8, vz - 0.006], [vx - 0.003, y1 + vh + Math.min(0.11, clear * 0.3), vz - 0.004], 0.0055, NP),
+      rod('foliage', [vx + 0.01, y1 + vh * 0.78, vz + 0.004], [vx + 0.018, y1 + vh + Math.min(0.085, clear * 0.24), vz + 0.01], 0.005, NP),
+      rod('foliage', [vx + 0.004, y1 + vh * 0.8, vz + 0.01], [vx + 0.009, y1 + vh + Math.min(0.075, clear * 0.22), vz + 0.014], 0.0045, NP),
+    );
+    // 4 stacked horizontal books stepped pyramid-style on the right side of Bay 1.
+    const stackCx = ia + iw * 0.65;
+    const maxBw = Math.min(0.2, (ib - stackCx) * 1.85, (stackCx - (vx + vr + 0.02)) * 1.85);
+    const stackSpecs = [
+      { f: 1.0, th: 0.024 },
+      { f: 0.88, th: 0.023 },
+      { f: 0.72, th: 0.021 },
+      { f: 0.64, th: 0.02 },
+    ];
+    let sy = y1;
+    for (const st of stackSpecs) {
+      const bw = Math.max(0.08, maxBw * st.f);
+      const bd = Math.min(0.13, depthAvail * 0.48) * (0.85 + 0.15 * st.f);
+      parts.push(span('door', [stackCx - bw / 2, stackCx + bw / 2], [sy, sy + st.th], [zMid - bd / 2, zMid + bd / 2], { bevel: 0.002, plan: false }));
+      sy += st.th + 0.001;
+    }
+    // Small ceramic pot with green succulent sitting on top of the 4 stacked books.
+    const miniR = Math.min(0.036, maxBw * 0.24);
+    const miniH = Math.min(0.038, Math.max(0.024, clear - (sy - y1) - 0.05));
+    parts.push(
+      pot('door', [stackCx, sy, zMid], miniR, miniH, 'taper', NP),
+      ...foliage('foliage', [stackCx, sy + miniH - 0.004, zMid], miniR * 1.15, Math.min(0.05, clear - (sy - y1) - miniH), 5, 23, { leafWid: 0.018, spread: 0.75 }),
+    );
+  }
+
+  // Bay 2 (3rd shelf from bottom): full row of neutral standing books from the left wall ending in a leaning book.
+  if (bayYs.length >= 3) {
+    const y2 = bayYs[2] + 0.001;
+    const b2Specs = [
+      { w: 0.028, h: 0.23 },
+      { w: 0.026, h: 0.22 },
+      { w: 0.03, h: 0.225 },
+      { w: 0.025, h: 0.205 },
+      { w: 0.028, h: 0.185 },
+      { w: 0.026, h: 0.195 },
+      { w: 0.028, h: 0.215 },
+    ];
+    let x2 = ia + 0.016;
+    for (let i = 0; i < b2Specs.length; i++) {
+      const bw = Math.min(b2Specs[i].w, iw * 0.085);
+      if (x2 + bw > ib - 0.09) break;
+      const bh = Math.min(b2Specs[i].h, clear * 0.72);
+      const slot = i === 3 ? 'wood' : 'door';
+      parts.push(span(slot, [x2, x2 + bw], [y2, y2 + bh], [bookZ0, bookZ1], { bevel: 0.002, plan: false }));
+      x2 += bw + 0.004;
+    }
+    const leanH2 = Math.min(0.21, clear * 0.68);
+    if (x2 + 0.065 < ib) {
+      parts.push(box('door', [x2 + 0.032, y2 + leanH2 * 0.48, (bookZ0 + bookZ1) / 2], [0.024, leanH2, bookD * 0.9], { rotation: [0, 0, 0.26], bevel: 0.002, plan: false }));
+    }
+  }
+
+  // Bay 3 (top shelf under spotlight): 3 tall books on left + round ceramic planter with bushy crown & 3 cascading trailing pothos vines!
+  const topBayIdx = bayYs.length - 1;
+  const yTopBay = bayYs[topBayIdx] + 0.001;
+  const topBookH = Math.min(0.22, clear * 0.66);
+  let xt = ia + 0.016;
+  for (let i = 0; i < 3; i++) {
+    const bw = Math.min(0.025, iw * 0.065);
+    parts.push(span('door', [xt, xt + bw], [yTopBay, yTopBay + topBookH * (1 - i * 0.04)], [bookZ0, bookZ1], { bevel: 0.002, plan: false }));
+    xt += bw + 0.004;
+  }
+  const potR = Math.min(0.084, iw * 0.21, depthAvail * 0.34);
+  const potH = Math.min(0.118, clear * 0.38);
+  const potX = clamp(ia + iw * 0.56, xt + potR + 0.012, ib - potR - 0.016);
+  const potZ = zMid + 0.02;
+  parts.push(pot('door', [potX, yTopBay, potZ], potR, potH, 'belly', NP));
+
+  // Bushy green crown mounded above and around the ceramic planter rim.
+  const crownY = yTopBay + potH - 0.008;
+  const crownMaxR = Math.min(potR * 1.48, ib - potX - 0.01, potX - ia - 0.01, d / 2 - potZ - 0.012);
+  const crownMaxH = Math.min(0.135, clear - potH - 0.015);
+  parts.push(...foliage('foliage', [potX, crownY, potZ], Math.max(0.05, crownMaxR), Math.max(0.05, crownMaxH), 10, 77, { leafWid: 0.044, spread: 0.82 }));
+
+  // Three trailing pothos vines cascading cleanly down the front of the recessed shelves (inside d/2!).
+  const zVine = d / 2 - 0.022;
+  const maxDrop = Math.min(pitch * 2.08, yTopBay - yBase - 0.12);
+  const strands = [
+    { xOff: -0.025, sway: 0.022, drop: maxDrop * 0.7, n: 6 },
+    { xOff: 0.012, sway: -0.018, drop: maxDrop, n: 9 },
+    { xOff: 0.052, sway: 0.016, drop: maxDrop * 0.48, n: 5 },
+  ];
+  for (const [si, st] of strands.entries()) {
+    const sx0 = clamp(potX + st.xOff, ia + 0.035, ib - 0.035);
+    const stemPts: V3[] = [
+      [sx0, crownY + 0.015, potZ + potR * 0.55],
+      [sx0, yTopBay + 0.01, zVine],
+      [clamp(sx0 + st.sway, ia + 0.035, ib - 0.035), yTopBay - st.drop * 0.5, zVine],
+      [clamp(sx0 - st.sway * 0.6, ia + 0.035, ib - 0.035), yTopBay - st.drop, zVine],
+    ];
+    parts.push(...rodPath('foliage', stemPts, 0.0028, NP));
+    for (let li = 0; li < st.n; li++) {
+      const f = (li + 0.5) / st.n;
+      const ly = yTopBay + 0.015 - f * st.drop;
+      const lx = clamp(sx0 + Math.sin(f * Math.PI * 1.8 + si) * st.sway, ia + 0.03, ib - 0.03);
+      const sideSign = li % 2 === 0 ? 1 : -1;
+      const az = Math.PI / 2 + sideSign * 0.7;
+      parts.push(leaf('foliage', [lx, ly, zVine], 0.044, 0.034, az, 2.55, { thick: 0.005, plan: false }));
+    }
+  }
+
+  return parts;
+}
+
+const tallOakDecorTower = defineItem({
+  id: 'tall-oak-decor-shelf-tower',
+  name: 'Tall oak shelf tower with trailing plant & books',
+  category: 'living',
+  type: 'storage',
+  group: 'Bookcases & shelves',
+  tags: [
+    'oak bookcase',
+    'tall shelf',
+    'narrow bookcase',
+    'trailing plant',
+    'LED shelf',
+    'styled shelf',
+    'kệ sách gỗ sồi',
+    'kệ trang trí',
+    'tủ kệ decor',
+  ],
+  description:
+    'A slim floor-to-ceiling natural oak shelf tower over a flush greige lower cupboard with an oak edge pull, featuring a top pin spotlight, a warm under-shelf LED strip, a seagrass basket, stoneware vases, standing and stacked books, and a potted trailing vine cascading down the shelves.',
+  defaultSize: { w: 0.48, d: 0.36, h: 2.38 },
+  minSize: { w: 0.34, d: 0.28, h: 1.8 },
+  maxSize: { w: 0.85, d: 0.55, h: 3.0 },
+  wallSnap: true,
+  price: { vnd: 7_500_000, estimate: true },
+  slots: [
+    matSlot('wood', 'Oak frame & basket', 'oak-veneer'),
+    matSlot('door', 'Lower door, pots & books', 'paint-greige'),
+    matSlot('foliage', 'Trailing vine & plants', 'plant-leaf'),
+    matSlot('glow', 'LED lighting', 'light-warm'),
+  ],
+  params: oakTowerParams,
+  variants: [
+    { id: 'white-oak', name: 'Light oak & warm white', materials: { wood: 'wood-oak-light', door: 'paint-warm-white' } },
+    { id: 'walnut-cream', name: 'Walnut & warm white', materials: { wood: 'walnut-veneer', door: 'paint-warm-white' } },
+    { id: 'sage-oak', name: 'Oak & sage door', materials: { wood: 'oak-veneer', door: 'paint-sage' } },
+    { id: 'cool-led', name: 'Cool white LED', materials: { glow: 'light-cool' } },
+  ],
+  build: (size, p) => buildOakDecorTower(size, p, true),
+  planDetail: ({ w, d }) => [rectPoly(-w / 2, -d / 2, w / 2, d / 2), line([-w / 2 + 0.022, -d / 2 + 0.016], [w / 2 - 0.022, -d / 2 + 0.016])],
+  models: [
+    {
+      id: 'styled',
+      name: 'Styled (with trailing plant, books & basket)',
+    },
+    {
+      id: 'empty',
+      name: 'Empty shelves',
+      hide: ['foliage'],
+      build: (size, p) => buildOakDecorTower(size, p, false),
+    },
+  ],
+});
+
+// ---------------------------------------------------------------------------
 // Patterns
 // ---------------------------------------------------------------------------
 
@@ -2446,6 +2735,7 @@ export default definePack({
     wineShelfWall,
     bookLadderLibrary,
     hatShelf,
+    tallOakDecorTower,
   ],
   patterns: PATTERNS,
   materials: [

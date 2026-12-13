@@ -1308,6 +1308,52 @@ describe('pack models', () => {
     const rb = customRight.map(worldBounds);
     expect(Math.max(...rb.map((b) => b.max[0])) - Math.min(...rb.map((b) => b.min[0]))).toBeCloseTo(0.04 + 2.0 + 0.8, 2);
   });
+
+  it('builds shelving:tall-oak-decor-shelf-tower with lower greige cupboard, 4 oak tiers, warm LED, basket, books and cascading trailing plant', () => {
+    const tower = ASSETS_BY_ID['shelving:tall-oak-decor-shelf-tower'];
+    expect(tower).toBeDefined();
+    expect(tower.category).toBe('living');
+    expect(tower.type).toBe('storage');
+    expect(tower.group).toBe('Bookcases & shelves');
+    expect(tower.params?.map((p) => p.id)).toEqual(['cupboardHeight', 'shelves']);
+    expect(assetModels(tower).map((m) => m.id)).toEqual(['styled', 'empty']);
+
+    const styled = tower.build(tower.defaultSize);
+    const empty = withModel(tower, 'empty').build(tower.defaultSize);
+    expect(styled.length).toBeGreaterThan(empty.length);
+    // Styled model has cascading foliage spanning from the top bay down below mid-height.
+    const leaves = styled.filter((p) => p.slot === 'foliage');
+    expect(leaves.length).toBeGreaterThan(25);
+    expect(Math.max(...leaves.map((p) => worldBounds(p).max[1]))).toBeGreaterThan(2.0);
+    expect(Math.min(...leaves.map((p) => worldBounds(p).min[1]))).toBeLessThan(1.3);
+    // Empty model hides foliage while keeping warm LED lighting and lower door.
+    expect(empty.some((p) => p.slot === 'foliage')).toBe(false);
+    expect(empty.filter((p) => p.slot === 'glow')).toHaveLength(2);
+  });
+
+  it('builds sofas:one-arm-open-end-sofa with single left/right arm, extended open end, low feet, camel-terracotta default with 2 white pillows and reversed white-sofa variant', () => {
+    const sofa = ASSETS_BY_ID['sofas:one-arm-open-end-sofa'];
+    expect(sofa).toBeDefined();
+    expect(sofa.category).toBe('living');
+    expect(sofa.type).toBe('seating');
+    expect(sofa.group).toBe('Sofas & loveseats');
+    expect(sofa.slots.find((s) => s.id === 'upholstery')?.defaultMaterial).toBe('suede-camel');
+    expect(sofa.slots.find((s) => s.id === 'pillows')?.defaultMaterial).toBe('fabric-white-cotton');
+    expect(sofa.variants?.some((v) => v.id === 'white-terracotta')).toBe(true);
+    expect(assetModels(sofa).map((m) => m.id)).toEqual(['arm-left', 'arm-right', 'arm-left-no-pillows']);
+
+    const leftParts = sofa.build(sofa.defaultSize);
+    const rightParts = withModel(sofa, 'arm-right').build(sofa.defaultSize);
+    const bareParts = withModel(sofa, 'arm-left-no-pillows').build(sofa.defaultSize);
+
+    // Exactly 2 throw pillows placed on left (x < 0) and right (x > 0) corners.
+    const leftPillows = leftParts.filter((p) => p.slot === 'pillows');
+    expect(leftPillows).toHaveLength(2);
+    expect(leftPillows.some((p) => p.position[0] < 0)).toBe(true);
+    expect(leftPillows.some((p) => p.position[0] > 0)).toBe(true);
+    expect(rightParts.filter((p) => p.slot === 'pillows')).toHaveLength(2);
+    expect(bareParts.some((p) => p.slot === 'pillows')).toBe(false);
+  });
 });
 
 describeAssetChecks(packItems);

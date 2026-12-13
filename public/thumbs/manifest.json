@@ -4645,6 +4645,14 @@
    "file": "shelving_shower-caddy.webp",
    "fp": "73c2a91353977a01"
   },
+  "shelving:tall-oak-decor-shelf-tower": {
+   "file": "shelving_tall-oak-decor-shelf-tower.webp",
+   "fp": "abb62d57c6135fbf"
+  },
+  "shelving:tall-oak-decor-shelf-tower@model:empty": {
+   "file": "shelving_tall-oak-decor-shelf-tower_model_empty.webp",
+   "fp": "73e64bc411680932"
+  },
   "shelving:wall-cubbies": {
    "file": "shelving_wall-cubbies.webp",
    "fp": "d891dad5d04e9a19"
@@ -4740,6 +4748,22 @@
   "sofas:modular-four-seat": {
    "file": "sofas_modular-four-seat.webp",
    "fp": "9c72620a3863bc9c"
+  },
+  "sofas:one-arm-open-end-sofa": {
+   "file": "sofas_one-arm-open-end-sofa.webp",
+   "fp": "9320e0da7b21bf15"
+  },
+  "sofas:one-arm-open-end-sofa@model:arm-left": {
+   "file": "sofas_one-arm-open-end-sofa_model_arm-left.webp",
+   "fp": "9320e0da7b21bf15"
+  },
+  "sofas:one-arm-open-end-sofa@model:arm-left-no-pillows": {
+   "file": "sofas_one-arm-open-end-sofa_model_arm-left-no-pillows.webp",
+   "fp": "6786e953f9ce1276"
+  },
+  "sofas:one-arm-open-end-sofa@model:arm-right": {
+   "file": "sofas_one-arm-open-end-sofa_model_arm-right.webp",
+   "fp": "b05f1b0ff298d315"
   },
   "sofas:wooden-frame-sofa": {
    "file": "sofas_wooden-frame-sofa.webp",

@@ -23,7 +23,9 @@ import {
   sphere,
   tufts,
   turnedLeg,
+  type AssetParam,
   type PackItem,
+  type ParamValues,
   type Part,
   type PlanStroke,
   type Size3,
@@ -540,6 +542,204 @@ const items: PackItem[] = [
     ],
   }),
 ];
+
+// ───────────── One-arm open-end modular sofa ─────────────
+
+function oneArmGeo(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const legH = 0.045;
+  const armW = clamp(Number(p?.armWidth ?? 0.18), 0.12, Math.min(0.28, w * 0.2));
+  const seatH = clamp(Number(p?.seatHeight ?? 0.42), 0.36, Math.min(0.48, h - 0.26));
+  const armH = clamp(seatH + 0.19, seatH + 0.12, h - 0.1);
+  const openEnd = clamp(Number(p?.openEnd ?? 0.26), 0, Math.min(0.55, w - armW - 1.0));
+  const backD = clamp(d * 0.25, 0.2, 0.28);
+  const xArmInner = -w / 2 + armW + 0.004;
+  const xBackEnd = w / 2 - openEnd;
+  const xMid = (xArmInner + xBackEnd) / 2;
+  return { w, d, h, legH, armW, seatH, armH, openEnd, backD, xArmInner, xBackEnd, xMid };
+}
+
+function mirrorPartX(part: Part): Part {
+  const position: [number, number, number] = [-part.position[0], part.position[1], part.position[2]];
+  const rotation = part.rotation ? ([part.rotation[0], -part.rotation[1], -part.rotation[2]] as [number, number, number]) : undefined;
+  return rotation ? { ...part, position, rotation } : { ...part, position };
+}
+
+const ONE_ARM_SHARED_PARAMS: AssetParam[] = [
+  {
+    id: 'seatHeight',
+    label: 'Seat height',
+    kind: 'length',
+    default: 0.42,
+    min: 0.36,
+    max: 0.48,
+    step: 0.01,
+    handle: (size, p) => {
+      const g = oneArmGeo(size, p);
+      return { at: [0, g.seatH, g.d / 2], dir: [0, 1, 0] };
+    },
+  },
+];
+
+function oneArmParams(armSide: 'left' | 'right'): AssetParam[] {
+  const s = armSide === 'left' ? 1 : -1;
+  return [
+    {
+      id: 'armWidth',
+      label: 'Armrest width',
+      kind: 'length',
+      default: 0.18,
+      min: 0.12,
+      max: 0.28,
+      step: 0.01,
+      handle: (size, p) => {
+        const g = oneArmGeo(size, p);
+        return { at: [s * (-g.w / 2 + g.armW), g.armH, g.d / 2], dir: [s, 0, 0] };
+      },
+    },
+    {
+      id: 'openEnd',
+      label: 'Open end overhang',
+      kind: 'length',
+      default: 0.26,
+      min: 0,
+      max: 0.55,
+      step: 0.02,
+      handle: (size, p) => {
+        const g = oneArmGeo(size, p);
+        return { at: [s * g.xBackEnd, g.h * 0.85, -g.d / 2 + g.backD], dir: [-s, 0, 0] };
+      },
+    },
+  ];
+}
+
+const ONE_ARM_LEFT_PARAMS = oneArmParams('left');
+const ONE_ARM_RIGHT_PARAMS = oneArmParams('right');
+
+function buildOneArmSofa(size: Size3, p: ParamValues | undefined, opts: { armSide: 'left' | 'right'; withPillows: boolean }): Part[] {
+  const g = oneArmGeo(size, p);
+  const { w, d, h, legH, armW, seatH, armH, backD, xArmInner, xBackEnd, xMid } = g;
+  const parts: Part[] = [
+    // Left monolithic softly bevelled track armrest.
+    span('upholstery', [-w / 2, -w / 2 + armW], [legH, armH], [-d / 2, d / 2], { bevel: 0.032 }),
+    // Module 1 (arm side): monolithic seat base + softly crowned pillow-top deck.
+    span('upholstery', [xArmInner, xMid - 0.002], [legH, seatH - 0.048], [-d / 2, d / 2], { bevel: 0.016 }),
+    cushion('upholstery', [xArmInner + 0.003, xMid - 0.005], [seatH - 0.068, seatH], [-d / 2 + 0.003, d / 2 - 0.003], { softness: 0.42 }),
+    // Module 2 (open-end side): extends cleanly past the right backrest with no armrest.
+    span('upholstery', [xMid + 0.002, w / 2], [legH, seatH - 0.048], [-d / 2, d / 2], { bevel: 0.016 }),
+    cushion('upholstery', [xMid + 0.005, w / 2 - 0.003], [seatH - 0.068, seatH], [-d / 2 + 0.003, d / 2 - 0.003], { softness: 0.42 }),
+    // Two plump boxy backrest cushions aligned with the centre seam, stopping short of the open end.
+    cushion('upholstery', [xArmInner + 0.003, xMid - 0.005], [seatH - 0.012, h], [-d / 2 + 0.004, -d / 2 + backD], { softness: 0.26 }),
+    cushion('upholstery', [xMid + 0.005, xBackEnd], [seatH - 0.012, h], [-d / 2 + 0.004, -d / 2 + backD], { softness: 0.26 }),
+  ];
+
+  // Low dark block corner feet tucked cleanly beneath the four corners (inset 1 mm below sofa base).
+  const fx = 0.11;
+  const fz = 0.09;
+  const padX = 0.03;
+  const padZ = 0.04;
+  for (const sx of [-1, 1] as const) {
+    for (const sz of [-1, 1] as const) {
+      const cx = sx < 0 ? -w / 2 + padX + fx / 2 : w / 2 - padX - fx / 2;
+      const cz = sz < 0 ? -d / 2 + padZ + fz / 2 : d / 2 - padZ - fz / 2;
+      parts.push(span('legs', [cx - fx / 2, cx + fx / 2], [0, legH - 0.001], [cz - fz / 2, cz + fz / 2], { bevel: 0.004, plan: false }));
+    }
+  }
+
+  // Two throw pillows placed at both corners (left arm corner & right backrest end).
+  if (opts.withPillows) {
+    const pw = clamp(Math.min(w * 0.17, (h - seatH) * 0.9), 0.28, 0.37);
+    const py = seatH + pw * 0.46 + 0.004;
+    const pz = -d / 2 + backD + 0.14;
+    const xLeftP = xArmInner + Math.min(0.26, (xMid - xArmInner) * 0.38);
+    const xRightP = xBackEnd - Math.min(0.24, (xBackEnd - xMid) * 0.36);
+    parts.push(
+      throwPillow([xLeftP, py, pz + 0.01], pw, 0.2, 0.42),
+      throwPillow([xRightP, py, pz], pw, 0.2, -0.34),
+    );
+  }
+
+  return opts.armSide === 'right' ? parts.map(mirrorPartX) : parts;
+}
+
+function oneArmPlan(size: Size3, p: ParamValues | undefined, armSide: 'left' | 'right'): PlanStroke[] {
+  const g = oneArmGeo(size, p);
+  const s = armSide === 'left' ? 1 : -1;
+  const zBack = -g.d / 2 + g.backD;
+  return [
+    { kind: 'line', a: [s * (-g.w / 2 + g.armW), -g.d / 2], b: [s * (-g.w / 2 + g.armW), g.d / 2] },
+    { kind: 'line', a: [s * g.xMid, -g.d / 2], b: [s * g.xMid, g.d / 2] },
+    { kind: 'line', a: [s * g.xArmInner, zBack], b: [s * g.xBackEnd, zBack] },
+    { kind: 'line', a: [s * g.xBackEnd, -g.d / 2], b: [s * g.xBackEnd, zBack] },
+  ];
+}
+
+const ONE_ARM_SLOTS = [
+  matSlot('upholstery', 'Sofa upholstery', 'suede-camel'),
+  matSlot('pillows', 'Throw pillows', 'fabric-white-cotton'),
+  matSlot('legs', 'Feet', 'wood-dark-stain'),
+];
+
+const oneArmOpenEndSofa: PackItem = defineItem({
+  id: 'one-arm-open-end-sofa',
+  name: 'One-arm open-end sofa with pillows',
+  category: 'living',
+  type: 'seating',
+  group: 'Sofas & loveseats',
+  tags: [
+    'one-arm sofa',
+    'open-end sofa',
+    'modular sofa',
+    'daybed sofa',
+    'modern sofa',
+    'terracotta sofa',
+    'camel sofa',
+    'sofa 1 tay vịn',
+    'ghế sofa hiện đại',
+    'sofa băng',
+  ],
+  description:
+    'A low, deep modern modular sofa in warm camel-terracotta with one wide track armrest, two monolithic pillow-top seat blocks, an open armless lounge end extending past the backrest, dark block feet and two white throw pillows (plus a reversed white sofa & terracotta pillows variant).',
+  defaultSize: S(2.25, 1.0, 0.82),
+  minSize: S(1.65, 0.85, 0.72),
+  maxSize: S(3.2, 1.25, 0.94),
+  price: { vnd: 16_500_000, estimate: true },
+  slots: ONE_ARM_SLOTS,
+  params: ONE_ARM_SHARED_PARAMS,
+  variants: [
+    { id: 'white-terracotta', name: 'White sofa & dark terracotta pillows', materials: { upholstery: 'fabric-cream', pillows: 'fabric-velvet-rust', legs: 'wood-dark-stain' } },
+    { id: 'tan-leather-white', name: 'Tan leather & white pillows', materials: { upholstery: 'leather-tan', pillows: 'fabric-white-cotton', legs: 'wood-dark-stain' } },
+    { id: 'rust-white', name: 'Dark rust velvet & white pillows', materials: { upholstery: 'fabric-velvet-rust', pillows: 'fabric-white-cotton', legs: 'wood-dark-stain' } },
+    { id: 'white-camel', name: 'White sofa & camel pillows', materials: { upholstery: 'fabric-cream', pillows: 'suede-camel', legs: 'metal-black-matte' } },
+  ],
+  build: (size, p) => buildOneArmSofa(size, p, { armSide: 'left', withPillows: true }),
+  planDetail: (size, p) => oneArmPlan(size, p, 'left'),
+  models: [
+    {
+      id: 'arm-left',
+      name: 'Left arm, open right end (2 pillows)',
+      params: ONE_ARM_LEFT_PARAMS,
+    },
+    {
+      id: 'arm-right',
+      name: 'Right arm, open left end (2 pillows)',
+      slots: ONE_ARM_SLOTS,
+      params: ONE_ARM_RIGHT_PARAMS,
+      build: (size, p) => buildOneArmSofa(size, p, { armSide: 'right', withPillows: true }),
+      planDetail: (size, p) => oneArmPlan(size, p, 'right'),
+    },
+    {
+      id: 'arm-left-no-pillows',
+      name: 'Left arm, open right end (no pillows)',
+      hide: ['pillows'],
+      params: ONE_ARM_LEFT_PARAMS,
+      build: (size, p) => buildOneArmSofa(size, p, { armSide: 'left', withPillows: false }),
+      planDetail: (size, p) => oneArmPlan(size, p, 'left'),
+    },
+  ],
+});
+
+items.push(oneArmOpenEndSofa);
 
 export default definePack({
   name: 'Sofas',
