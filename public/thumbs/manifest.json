@@ -4795,19 +4795,19 @@
   },
   "sofas:one-arm-open-end-sofa": {
    "file": "sofas_one-arm-open-end-sofa.webp",
-   "fp": "caaf6db9a606a32c"
+   "fp": "68eb6ce689eff230"
   },
   "sofas:one-arm-open-end-sofa@model:arm-left": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-left.webp",
-   "fp": "caaf6db9a606a32c"
+   "fp": "68eb6ce689eff230"
   },
   "sofas:one-arm-open-end-sofa@model:arm-left-no-pillows": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-left-no-pillows.webp",
-   "fp": "6786e953f9ce1276"
+   "fp": "ff8791c1b6947efc"
   },
   "sofas:one-arm-open-end-sofa@model:arm-right": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-right.webp",
-   "fp": "c7f991447a30021f"
+   "fp": "3e2f65c3b5c5e62a"
   },
   "sofas:wooden-frame-sofa": {
    "file": "sofas_wooden-frame-sofa.webp",
@@ -5411,7 +5411,7 @@
   },
   "structures:storage-window-seat": {
    "file": "structures_storage-window-seat.webp",
-   "fp": "f54892f6af2bf7d0"
+   "fp": "c2fdf29a4f52f3b5"
   },
   "structures:straight-staircase-spindles": {
    "file": "structures_straight-staircase-spindles.webp",
@@ -6072,6 +6072,18 @@
   "wardrobes-fullheight:smoked-glass-sliding-wardrobe@model:filled": {
    "file": "wardrobes-fullheight_smoked-glass-sliding-wardrobe_model_filled.webp",
    "fp": "6d1bcccf2e7f8a87"
+  },
+  "wardrobes-fullheight:straight-wardrobe-glass-bag-showcase": {
+   "file": "wardrobes-fullheight_straight-wardrobe-glass-bag-showcase.webp",
+   "fp": "6bfff219c65a78b7"
+  },
+  "wardrobes-fullheight:straight-wardrobe-glass-bag-showcase@model:empty": {
+   "file": "wardrobes-fullheight_straight-wardrobe-glass-bag-showcase_model_empty.webp",
+   "fp": "cfa6d0c8f2119151"
+  },
+  "wardrobes-fullheight:straight-wardrobe-glass-bag-showcase@model:with-bags": {
+   "file": "wardrobes-fullheight_straight-wardrobe-glass-bag-showcase_model_with-bags.webp",
+   "fp": "074204c2cd6d82ef"
   },
   "wardrobes-fullheight:three-panel-sliding-wardrobe": {
    "file": "wardrobes-fullheight_three-panel-sliding-wardrobe.webp",

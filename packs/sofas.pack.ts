@@ -551,7 +551,7 @@ function oneArmGeo(size: Size3, p?: ParamValues) {
   const armW = clamp(Number(p?.armWidth ?? 0.18), 0.12, Math.min(0.28, w * 0.2));
   const seatH = clamp(Number(p?.seatHeight ?? 0.42), 0.36, Math.min(0.48, h - 0.26));
   const armH = clamp(seatH + 0.19, seatH + 0.12, h - 0.1);
-  const openEnd = clamp(Number(p?.openEnd ?? 0.26), 0, Math.min(0.55, w - armW - 1.0));
+  const openEnd = clamp(Number(p?.openEnd ?? 0), 0, Math.min(0.55, w - armW - 1.0));
   const backD = clamp(d * 0.25, 0.2, 0.28);
   const xArmInner = -w / 2 + armW + 0.004;
   const xBackEnd = w / 2 - openEnd;
@@ -648,7 +648,7 @@ function karatePillow(
   const a = Math.PI / 2 - tilt;
   const ca = Math.cos(a);
   const sa = Math.sin(a);
-  const flangeT = Math.min(0.018, thick * 0.16);
+  const flangeT = Math.min(0.036, thick * 0.34);
   const eyP = Math.asin(clamp(syaw * ca, -0.9999, 0.9999));
   const exP = Math.atan2(sa, cyaw * ca);
   const ezP = Math.atan2(-syaw * sa, cyaw);
@@ -656,10 +656,8 @@ function karatePillow(
   const ny = ca;
   const nz = cyaw * sa;
 
-  // Smooth plump feather-down body: two diagonal corner-tapering lobes + central lower belly.
-  const diagL = place(-pw * 0.04, -ph * 0.02, 0, -0.66);
-  const diagR = place(pw * 0.04, -ph * 0.02, 0, 0.66);
-  const belly = place(0, -ph * 0.09, 0, 0);
+  // One single smooth wide pillow dome so the front/back face reads as continuous soft fabric (zero lumps).
+  const belly = place(0, -ph * 0.07, 0, 0);
 
   return [
     {
@@ -671,9 +669,7 @@ function karatePillow(
       slot,
       plan: false,
     },
-    sphere(slot, diagL.pos, 1, { scale: [pw * 0.56, ph * 0.27, thick * 0.46], rotation: diagL.rot, plan: false }),
-    sphere(slot, diagR.pos, 1, { scale: [pw * 0.56, ph * 0.27, thick * 0.46], rotation: diagR.rot, plan: false }),
-    sphere(slot, belly.pos, 1, { scale: [pw * 0.44, ph * 0.36, thick * 0.54], rotation: belly.rot, plan: false }),
+    sphere(slot, belly.pos, 1, { scale: [pw * 0.45, ph * 0.38, thick * 0.46], rotation: belly.rot, plan: false }),
   ];
 }
 
@@ -713,7 +709,7 @@ function oneArmParams(armSide: 'left' | 'right'): AssetParam[] {
       id: 'openEnd',
       label: 'Open end overhang',
       kind: 'length',
-      default: 0.26,
+      default: 0,
       min: 0,
       max: 0.55,
       step: 0.02,

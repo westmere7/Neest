@@ -36,10 +36,12 @@ import {
   sphere,
   torus,
   vcyl,
+  type AssetParam,
   type MaterialSlot,
   type PackItem,
   type PackMaterial,
   type PackPattern,
+  type ParamValues,
   type Part,
   type PlanStroke,
   type Size3,
@@ -1238,6 +1240,242 @@ const corner = wardrobe({
   ],
 });
 
+/** Sculpted luxury handbag facing +z (width along X, depth along Z) resting on a shelf at y0. */
+function luxuryBagZ(kind: 'tote-black' | 'shopper-black' | 'tote-tan' | 'flap-black', cx: number, y0: number, cz: number, maxX: number, maxH: number): Part[] {
+  const y = y0 + 0.001;
+  if (kind === 'flap-black') {
+    const bw = Math.min(0.28, maxX * 0.68);
+    const bd = 0.11;
+    const bh = Math.min(0.165, maxH * 0.46);
+    return [
+      span('bagDark', [cx - bw / 2, cx + bw / 2], [y, y + bh], [cz - bd / 2, cz + bd / 2], { bevel: 0.015, plan: false }),
+      // Front envelope flap slightly proud on +z.
+      span('bagDark', [cx - bw * 0.47, cx + bw * 0.47], [y + bh * 0.34, y + bh - 0.005], [cz + bd / 2 - 0.01, cz + bd / 2 + 0.008], { bevel: 0.008, plan: false }),
+      // Gleaming brass square front clasp 1 mm proud of the flap.
+      span('bagHardware', [cx - 0.02, cx + 0.02], [y + bh * 0.36, y + bh * 0.58], [cz + bd / 2 + 0.009, cz + bd / 2 + 0.017], { bevel: 0.002, plan: false }),
+      // Slim top brass chain/arch handle.
+      torus('bagHardware', [cx, y + bh - 0.004, cz], Math.min(0.062, bw * 0.27), 0.0055, { arc: Math.PI, plan: false }),
+    ];
+  }
+  const slot = kind === 'tote-tan' ? 'bagTan' : 'bagDark';
+  const isWide = kind === 'shopper-black';
+  const bw = Math.min(isWide ? 0.36 : 0.33, maxX * 0.78);
+  const bd = isWide ? 0.14 : 0.135;
+  const bh = Math.min(isWide ? 0.23 : 0.215, maxH * 0.62);
+  const handleR = Math.min(0.08, bw * 0.28, (maxH - bh) * 0.85);
+  return [
+    // Lower structured base + slightly tapered upper body for authentic designer-tote silhouette.
+    span(slot, [cx - bw / 2, cx + bw / 2], [y, y + bh * 0.58], [cz - bd / 2, cz + bd / 2], { bevel: 0.018, plan: false }),
+    span(slot, [cx - bw * 0.45, cx + bw * 0.45], [y + bh * 0.48, y + bh], [cz - bd * 0.44, cz + bd * 0.44], { bevel: 0.018, plan: false }),
+    // Brass front turn-lock clasp sitting 1 mm proud on the +z face.
+    span('bagHardware', [cx - 0.018, cx + 0.018], [y + bh * 0.62, y + bh * 0.75], [cz + bd * 0.45 + 0.001, cz + bd * 0.45 + 0.008], { bevel: 0.002, plan: false }),
+    // Double arched leather top handles (front & back).
+    torus(slot, [cx, y + bh - 0.008, cz + bd * 0.25], handleR, 0.01, { arc: Math.PI, plan: false }),
+    torus(slot, [cx, y + bh - 0.008, cz - bd * 0.25], handleR, 0.01, { arc: Math.PI, plan: false }),
+  ];
+}
+
+function straightBagGeo(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const end = 0.025;
+  const xL = -w / 2 + end;
+  const xR = w / 2 - end;
+  const innerW = xR - xL;
+  const showcaseW = clamp(Number(p?.showcaseWidth ?? 0.6), 0.36, Math.max(0.36, Math.min(1.6, innerW - 0.55)));
+  const xSplit = xR - showcaseW;
+  const z = zones(h);
+  const zF = d / 2 - 0.028;
+  const zD = zF - T;
+  const zb = -d / 2;
+  return { w, d, h, end, xL, xR, innerW, showcaseW, xSplit, z, zF, zD, zb };
+}
+
+const STRAIGHT_BAG_PARAMS: AssetParam[] = [
+  {
+    id: 'showcaseWidth',
+    label: 'Right bag showcase width',
+    kind: 'length',
+    default: 0.6,
+    min: 0.36,
+    max: 1.6,
+    step: 0.02,
+    hint: 'Width of the right-hand glass handbag showcase & lower cupboard',
+    handle: (size, p) => {
+      const g = straightBagGeo(size, p);
+      return { at: [g.xSplit - BT / 2, g.h * 0.55, g.zF + 0.01], dir: [-1, 0, 0] };
+    },
+  },
+];
+
+const STRAIGHT_BAG_EXTRA_SLOTS: MaterialSlot[] = [
+  matSlot('glow', 'Shelf LED strips', 'light-warm'),
+  matSlot('bagDark', 'Dark leather bags', 'leather-smooth-black'),
+  matSlot('bagTan', 'Tan leather bag', 'leather-tan'),
+  matSlot('bagHardware', 'Bag clasps & trim', 'metal-brass'),
+];
+
+const STRAIGHT_BAG_EMPTY_EXTRA_SLOTS: MaterialSlot[] = [matSlot('glow', 'Shelf LED strips', 'light-warm')];
+
+function buildStraightBagWardrobe(size: Size3, p: ParamValues | undefined, mode: 'base' | 'bags' | 'empty'): Part[] {
+  const g = straightBagGeo(size, p);
+  const { w, h, xL, xR, xSplit, z, zF, zD, zb } = g;
+  const k = T + 0.002;
+  const yCupTop = clamp(z.plinth + (z.boxTop - z.plinth) * 0.27, 0.62, 0.82);
+  const backT = 0.022;
+  const shelfT = 0.02;
+  const yDisp0 = yCupTop + shelfT;
+  const yDisp1 = z.boxTop - shelfT;
+  const nTiers = 4;
+  const pitch = (yDisp1 - yDisp0) / nTiers;
+
+  const parts: Part[] = [
+    // Left & right full-height flush end panels, kicker, ceiling scribe.
+    span('carcass', [-w / 2, xL], [0, h], [zb, zF]),
+    span('carcass', [xR, w / 2], [0, h], [zb, zF]),
+    span('carcass', [xL, xR], [0, z.plinth], [zb, zF - 0.06], o),
+    span('carcass', [xL, xR], [z.boxTop, h], [zb, zF - 0.006], o),
+    // Left closed wardrobe run carcass block + full-height dividing gable between closed doors & right showcase.
+    span('carcass', [xL, xSplit - BT], [z.plinth, z.boxTop], [zb, zF - k]),
+    span('carcass', [xSplit - BT, xSplit], [z.plinth, z.boxTop], [zb, zF - k], o),
+  ];
+
+  // Left closed wardrobe doors + top boxes + slim black vertical bar pulls (matching L-corner wardrobe).
+  const nLeft = doorCount(xSplit - BT - xL, 0.5, 1, 8);
+  for (const [i, [x0, x1]] of cellSpans(nLeft, xL, xSplit - BT).entries()) {
+    parts.push(slab('doors', [x0, x1], [z.plinth, z.top], zD));
+    const hx = handleRight(i, nLeft) ? x1 - 0.04 : x0 + 0.04;
+    parts.push(...pull('bar', 'handles', hx, 1.05, zF));
+    if (z.hasBox) parts.push(slab('doors', [x0, x1], [z.top, z.boxTop], zD));
+  }
+
+  // Right section: lower closed cupboard carcass + upper hollow display box (back, floor, top).
+  parts.push(
+    span('carcass', [xSplit, xR], [z.plinth, yCupTop], [zb, zF - k]),
+    span('carcass', [xSplit, xR], [yCupTop, z.boxTop], [zb, zb + backT]),
+    span('carcass', [xSplit, xR], [yCupTop, yDisp0], [zb + backT, zF - k], o),
+    span('carcass', [xSplit, xR], [yDisp1, z.boxTop], [zb + backT, zF - k], o),
+  );
+
+  // Horizontal display shelves + warm boutique LED strips placed forward to illuminate the bag fronts.
+  const shelfTops: number[] = [yDisp0];
+  const ledZ0 = zF - k - 0.15;
+  const ledZ1 = zF - k - 0.125;
+  for (let s = 1; s < nTiers; s++) {
+    const sy = yDisp0 + s * pitch;
+    shelfTops.push(sy);
+    parts.push(span('carcass', [xSplit, xR], [sy - shelfT, sy], [zb + backT, zF - k - 0.012], o));
+    if (mode !== 'base') {
+      parts.push(span('glow', [xSplit + 0.015, xR - 0.015], [sy - shelfT - 0.007, sy - shelfT - 0.001], [ledZ0, ledZ1], o));
+    }
+  }
+  if (mode !== 'base') {
+    parts.push(span('glow', [xSplit + 0.015, xR - 0.015], [yDisp1 - 0.007, yDisp1 - 0.001], [ledZ0, ledZ1], o));
+  }
+
+  // Right showcase columns (1 column at 60 cm default, 2–3 when widened), lower closed doors, ultra-clear glass doors & handbags.
+  const nCols = doorCount(xR - xSplit, 0.56, 1, 3);
+  const cols = cellSpans(nCols, xSplit, xR);
+  const bagOrder: Array<'flap-black' | 'tote-tan' | 'shopper-black' | 'tote-black'> = ['flap-black', 'tote-tan', 'shopper-black', 'tote-black'];
+  const bagZ = zb + backT + (zF - k - (zb + backT)) * 0.68;
+  const fw = 0.02;
+
+  for (const [i, [x0, x1]] of cols.entries()) {
+    const xr: V2 = [x0 + GAP / 2, x1 - GAP / 2];
+    const hxDoor = handleRight(i, nCols) ? x1 - 0.04 : x0 + 0.04;
+
+    if (i > 0) {
+      parts.push(span('carcass', [x0 - 0.009, x0 + 0.009], [yDisp0, yDisp1], [zb + backT, zF - k - 0.01], o));
+    }
+
+    // Lower closed cupboard door + vertical bar pull.
+    parts.push(
+      slab('doors', [x0, x1], [z.plinth, yCupTop], zD),
+      ...pull('bar', 'handles', hxDoor, (z.plinth + yCupTop) / 2 + 0.08, zF, Math.min(0.2, (yCupTop - z.plinth) * 0.36)),
+    );
+
+    // Ultra-clear low-iron showcase glass door (3 mm pane) framed in slim 2 cm stiles/rails + vertical bar pull.
+    const gy0 = yCupTop + GAP / 2;
+    const gy1 = z.boxTop - GAP / 2;
+    parts.push(
+      span('carcass', [xr[0], xr[0] + fw], [gy0, gy1], [zD, zF], o),
+      span('carcass', [xr[1] - fw, xr[1]], [gy0, gy1], [zD, zF], o),
+      span('carcass', [xr[0] + fw, xr[1] - fw], [gy0, gy0 + fw], [zD, zF], o),
+      span('carcass', [xr[0] + fw, xr[1] - fw], [gy1 - fw, gy1], [zD, zF], o),
+      span('glass', [xr[0] + fw + 0.001, xr[1] - fw - 0.001], [gy0 + fw + 0.001, gy1 - fw - 0.001], [zF - 0.011, zF - 0.008], o),
+      ...pull('bar', 'handles', handleRight(i, nCols) ? xr[1] - fw / 2 : xr[0] + fw / 2, yCupTop + 0.42, zF, 0.28),
+    );
+
+    // Four sculpted luxury designer handbags stacked inside each showcase column.
+    if (mode === 'bags') {
+      const colW = x1 - x0 - 0.04;
+      const cx = (x0 + x1) / 2;
+      const clearH = pitch - shelfT - 0.02;
+      for (let ti = 0; ti < shelfTops.length; ti++) {
+        parts.push(...luxuryBagZ(bagOrder[ti % bagOrder.length], cx, shelfTops[ti], bagZ, colW, clearH));
+      }
+    }
+  }
+
+  return parts;
+}
+
+const straightBagWardrobe = wardrobe({
+  id: 'straight-wardrobe-glass-bag-showcase',
+  name: 'Straight wardrobe with right glass bag showcase, full height',
+  w: 2.6,
+  d: 0.6,
+  wr: [1.4, 4.8],
+  dr: [0.5, 0.72],
+  tags: [
+    'wardrobe',
+    'straight wardrobe',
+    'full height',
+    'fitted',
+    'built-in',
+    'glass display',
+    'handbag cabinet',
+    'bag showcase',
+    'tủ quần áo',
+    'tủ áo kính',
+    'tủ túi xách',
+  ],
+  description:
+    'Floor-to-ceiling straight built-in wardrobe matching the L-corner full-height design without the corner return: long bank of flush closed slab doors with slim black bar pulls on the left, paired with a 4-tier warm-LED ultra-clear glass luxury handbag showcase over a closed lower cupboard on the right.',
+  slots: [
+    matSlot('doors', 'Doors', 'laminate-white-matte'),
+    matSlot('carcass', 'Carcass, shelves & glass frame', 'laminate-oak'),
+    matSlot('handles', 'Handles', 'metal-black-matte'),
+    matSlot('glass', 'Display glass', 'showcase-glass'),
+  ],
+  variants: [
+    { id: 'greige', name: 'Greige (matching L-corner)', materials: { doors: 'laminate-greige', carcass: 'laminate-greige', handles: 'metal-black-matte' } },
+    { id: 'white-brass', name: 'White & brass', materials: { doors: 'laminate-white-matte', carcass: 'laminate-white-matte', handles: 'metal-brass' } },
+    { id: 'oak', name: 'All oak', materials: { doors: 'laminate-oak', carcass: 'laminate-oak', handles: 'metal-black-matte' } },
+    { id: 'navy-brass', name: 'Navy & brass', materials: { doors: 'laminate-navy', carcass: 'laminate-navy', handles: 'metal-brass' } },
+  ],
+  params: STRAIGHT_BAG_PARAMS,
+  build: (size, p) => buildStraightBagWardrobe(size, p, 'base'),
+  planDetail: (size, p) => {
+    const g = straightBagGeo(size, p);
+    const nLeft = doorCount(g.xSplit - BT - g.xL, 0.5, 1, 8);
+    return [...frontPlan(g.xL, g.xSplit - BT, g.zF, nLeft), line([g.xSplit, g.zF], [g.xR, g.zF]), line([g.xSplit - BT / 2, g.zb], [g.xSplit - BT / 2, g.zF])];
+  },
+  models: [
+    {
+      id: 'with-bags',
+      name: 'Right glass bag showcase (with bags)',
+      slots: STRAIGHT_BAG_EXTRA_SLOTS,
+      build: (size, p) => buildStraightBagWardrobe(size, p, 'bags'),
+    },
+    {
+      id: 'empty',
+      name: 'Right glass showcase (empty)',
+      slots: STRAIGHT_BAG_EMPTY_EXTRA_SLOTS,
+      build: (size, p) => buildStraightBagWardrobe(size, p, 'empty'),
+    },
+  ],
+});
+
 const bridgeLightX = (3.4 - 2 * clamp(3.4 * 0.19, 0.45, 0.8)) / 4;
 const bridge = wardrobe({
   id: 'over-bed-bridge-wardrobe',
@@ -1558,7 +1796,7 @@ export default definePack({
   author: 'Neest',
   description: 'Floor-to-ceiling built-in wardrobes that meet a 2.7 m ceiling (resizable from 2.3 to 3.2 m): shaker, handleless, sliding mirror, oak and glass, shoji, bi-fold, reeded oak, rattan cane, lit glass walk-in, open system, L corner, over-bed bridge, drawer bank, dressing-mirror niche, loft steel and glass, and Vietnamese melamine and acrylic wardrobes.',
   license: 'CC0',
-  items: [shakerWall, handleless, mirrorSlide, threePanel, glassSlide, shoji, bifold, reeded, cane, walkIn, loft, openSystem, corner, bridge, drawerBank, dressing, melamine, acrylicStyled],
+  items: [shakerWall, handleless, mirrorSlide, threePanel, glassSlide, shoji, bifold, reeded, cane, walkIn, loft, openSystem, corner, straightBagWardrobe, bridge, drawerBank, dressing, melamine, acrylicStyled],
   materials,
   patterns,
 });

@@ -1371,19 +1371,22 @@ describe('pack models', () => {
     const rightParts = withModel(sofa, 'arm-right').build(sofa.defaultSize);
     const bareParts = withModel(sofa, 'arm-left-no-pillows').build(sofa.defaultSize);
 
-    // Paired karate-chopped white + green throw pillows placed in both left (x < 0) and right (x > 0) corners (4 sculpted lobes per pillow).
+    // Paired karate-chopped white + green throw pillows placed in both left (x < 0) and right (x > 0) corners (2 sculpted parts per pillow).
     expect(sofa.slots.find((s) => s.id === 'pillowsGreen')?.defaultMaterial).toBe('fabric-velvet-sage');
     const leftWhite = leftParts.filter((p) => p.slot === 'pillows');
     const leftGreen = leftParts.filter((p) => p.slot === 'pillowsGreen');
-    expect(leftWhite).toHaveLength(8);
-    expect(leftGreen).toHaveLength(8);
+    expect(leftWhite).toHaveLength(4);
+    expect(leftGreen).toHaveLength(4);
     expect(leftWhite.some((p) => p.position[0] < 0)).toBe(true);
     expect(leftWhite.some((p) => p.position[0] > 0)).toBe(true);
     expect(leftGreen.some((p) => p.position[0] < 0)).toBe(true);
     expect(leftGreen.some((p) => p.position[0] > 0)).toBe(true);
-    expect(rightParts.filter((p) => p.slot === 'pillows')).toHaveLength(8);
-    expect(rightParts.filter((p) => p.slot === 'pillowsGreen')).toHaveLength(8);
+    expect(rightParts.filter((p) => p.slot === 'pillows')).toHaveLength(4);
+    expect(rightParts.filter((p) => p.slot === 'pillowsGreen')).toHaveLength(4);
     expect(bareParts.some((p) => p.slot === 'pillows' || p.slot === 'pillowsGreen')).toBe(false);
+    // Backrest extends all the way to the open end (+w/2 on arm-left) by default.
+    const backMaxX = Math.max(...leftParts.filter((p) => p.slot === 'upholstery' && worldBounds(p).max[1] > 0.7).map((p) => worldBounds(p).max[0]));
+    expect(backMaxX).toBeCloseTo(sofa.defaultSize.w / 2, 2);
   });
 
   it('adds glass luxury bag showcase models on the L-return wing of wardrobes-fullheight:l-corner-wardrobe-full-height', () => {

@@ -3329,3 +3329,15 @@ Known limitations (also in README):
      vertical wood-framed reflective mirror (`glass-mirror`) standing on the upper shelf (default right side, plus left
      side and no-boxes models), two minimalist matte-white lidded storage boxes with wood dot pulls on the lower shelf,
      and Shape Editor controls (`mirrorWidth`, `shelfGap`) (done).
+309. Updated `sofas:one-arm-open-end-sofa` (`packs/sofas.pack.ts`): changed default `openEnd` from `0.26 m` to `0 m` so
+     the backrest extends flush all the way across the open end of the sofa by default (while remaining adjustable in
+     Shape Editor `0..0.55 m`); also smoothed the karate-chopped pillows on `sofas:one-arm-open-end-sofa` and
+     `structures:storage-window-seat` to a single clean central pillow dome + pinched karate-chop flange (removing the
+     triple-lobe bumps) (done).
+310. Added `wardrobes-fullheight:straight-wardrobe-glass-bag-showcase` (**Straight wardrobe with right glass bag
+     showcase, full height**, `packs/wardrobes-fullheight.pack.ts`, `category: 'bedroom'`, `type: 'storage'`,
+     `group: 'Wardrobes'`, `2.6 × 0.6 × 2.7 m`, resizable `1.4–4.8 m`): straight floor-to-ceiling counterpart of
+     `l-corner-wardrobe-full-height` (no L-return) with closed white slab doors + black bar pulls on the left, a
+     Shape-editable (`showcaseWidth`, `0.36–1.6 m`) right-hand 4-tier warm-LED ultra-clear `showcase-glass` luxury
+     handbag showcase over a closed lower cupboard, oak carcass default (plus greige/white/oak/navy variants), and
+     `with-bags` (default) / `empty` models (done).
