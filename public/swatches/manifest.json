@@ -2629,6 +2629,10 @@
    "file": "b4e67bded2618546.webp",
    "tile": true
   },
+  "b50bf050b6325dc6": {
+   "file": "b50bf050b6325dc6.webp",
+   "tile": true
+  },
   "b588f4fb5c773ef7": {
    "file": "b588f4fb5c773ef7.webp",
    "tile": true
@@ -2956,6 +2960,10 @@
   "c7ee875bdbcdd734": {
    "file": "c7ee875bdbcdd734.webp",
    "tile": false
+  },
+  "c7f6e1f40eb06f3b": {
+   "file": "c7f6e1f40eb06f3b.webp",
+   "tile": true
   },
   "c80af7657ec0e3e6": {
    "file": "c80af7657ec0e3e6.webp",
@@ -4499,6 +4507,8 @@
   "soft-curve-furniture:earth-tone-geometric-art": "41d98a19a9d32b81",
   "soft-curve-furniture:sage-hills-art": "05beed723709cac2",
   "soft-curve-furniture:warm-natural-oak": "0cc8b716d7a220b2",
+  "soft-curve-furniture:warm-oat-plaster": "c7f6e1f40eb06f3b",
+  "soft-curve-furniture:woven-oat-linen-wall": "b50bf050b6325dc6",
   "soft-curve-kitchen:cream-glaze": "f77a59359153f057",
   "soft-curve-kitchen:sand-glaze": "c5140967eec5fb31",
   "soft-curve-kitchen:terracotta-glaze": "54c5a0cfd1802700",

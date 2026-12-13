@@ -3372,3 +3372,6 @@ Known limitations (also in README):
      `woven-oat-linen` woven linen/grasscloth plaster pattern) and `warm-oat-plaster` (**Warm oat sand plaster**,
      `category: 'plaster'`, `#bda78e` matte plaster), plus added `oat-linen-white` finish variant on
      `soft-curve-furniture:curved-headboard-wall-panel` (done).
+316. Added **Move to top** (`moveOptionToTop` in `src/domain/commands/options.ts`) to the Layout Options row context /
+     more (`…`) menu in `src/features/editor/OptionSwitcher.tsx`, allowing any option to be moved straight to the first
+     position in one click (disabled when already first, undoable and synced) (done).

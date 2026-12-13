@@ -5,7 +5,7 @@ import { ProjectSchema, type Project } from '../model/schema';
 import type { D } from './walls';
 import { addWallChain } from './walls';
 import { deleteMaterial, duplicateMaterial, placeObject } from './entities';
-import { addOption, deleteOption, listOptions, moveOption, nextOptionName, renameOption, switchOption } from './options';
+import { addOption, deleteOption, listOptions, moveOption, moveOptionToTop, nextOptionName, renameOption, switchOption } from './options';
 
 const edit = (p: Project, fn: (d: D) => void): Project => produce(p, fn);
 
@@ -93,6 +93,16 @@ describe('layout options', () => {
     q = edit(q, (d) => renameOption(d, b.id, 'Open kitchen'));
     expect(q.options![1].name).toBe('Open kitchen');
     q = edit(q, (d) => moveOption(d, c.id, -1));
+    expect(q.options!.map((o) => o.id)).toEqual([a.id, c.id, b.id]);
+    // Move B straight to the top from the bottom; moving an already-first option is a no-op.
+    q = edit(q, (d) => moveOptionToTop(d, b.id));
+    expect(q.options!.map((o) => o.id)).toEqual([b.id, a.id, c.id]);
+    expect(edit(q, (d) => moveOptionToTop(d, b.id)).options!.map((o) => o.id)).toEqual([b.id, a.id, c.id]);
+    // Restore [a, c, b] order for deletion checks below.
+    q = edit(q, (d) => {
+      moveOptionToTop(d, c.id);
+      moveOptionToTop(d, a.id);
+    });
     expect(q.options!.map((o) => o.id)).toEqual([a.id, c.id, b.id]);
     // Deleting the active option (C) switches to its neighbour first.
     q = edit(q, (d) => void deleteOption(d, c.id));

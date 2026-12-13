@@ -23,6 +23,7 @@ import {
   deleteOption,
   listOptions,
   moveOption,
+  moveOptionToTop,
   renameOption,
   switchOption,
   type NewOptionMode,
@@ -141,6 +142,11 @@ export function OptionSwitcher() {
               switchOption(d, id);
               addOption(d, 'duplicate', `${name} copy`);
             }),
+        },
+        {
+          label: 'Move to top',
+          disabled: i === 0,
+          run: () => run(`Move ${name} to top`, (d) => moveOptionToTop(d, id)),
         },
         { label: 'Move up', disabled: i === 0, run: () => run(`Move ${name}`, (d) => moveOption(d, id, -1)) },
         {

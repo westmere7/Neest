@@ -159,6 +159,15 @@ export function moveOption(d: D, id: string, dir: -1 | 1): void {
   options.splice(j, 0, o);
 }
 
+/** Moves an option straight to the top (first position) of the list. */
+export function moveOptionToTop(d: D, id: string): void {
+  const options = ensureOptions(d);
+  const i = options.findIndex((o) => o.id === id);
+  if (i <= 0) return;
+  const [o] = options.splice(i, 1);
+  options.unshift(o);
+}
+
 /**
  * Runs `fn` inside option `optionId`'s plan (directly when it is the active option, or by swapping
  * its stored plan into the project's fields while `fn` runs). Returns false when the option is unknown.
