@@ -2085,6 +2085,18 @@
    "file": "curved-builtins_arched-wall-backdrop.webp",
    "fp": "3061b5fe5eff50c5"
   },
+  "curved-builtins:arched-window-seat-left-shelf": {
+   "file": "curved-builtins_arched-window-seat-left-shelf.webp",
+   "fp": "872359d8ea4a745f"
+  },
+  "curved-builtins:arched-window-seat-left-shelf@model:clean": {
+   "file": "curved-builtins_arched-window-seat-left-shelf_model_clean.webp",
+   "fp": "eca541b450741755"
+  },
+  "curved-builtins:arched-window-seat-left-shelf@model:shade-only": {
+   "file": "curved-builtins_arched-window-seat-left-shelf_model_shade-only.webp",
+   "fp": "adad82de66d8f384"
+  },
   "curved-builtins:bead-column-shelf-tower": {
    "file": "curved-builtins_bead-column-shelf-tower.webp",
    "fp": "a041d1b0cb3754ac"

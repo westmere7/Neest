@@ -1212,6 +1212,43 @@ describe('pack models', () => {
     checkDesk(desk.build(desk.defaultSize, { mainLength: 2.6, returnLength: 2.1 }));
     checkDesk(desk.build(desk.defaultSize, { mainLength: 1.4, returnLength: 1.25 }));
   });
+
+  it('builds curved-builtins:arched-window-seat-left-shelf with rounded top corners, left outward-facing arched LED shelves, lower cabinets and 2 throw pillows', () => {
+    const nook = ASSETS_BY_ID['curved-builtins:arched-window-seat-left-shelf'];
+    expect(nook).toBeDefined();
+    expect(nook.category).toBe('living');
+    expect(nook.type).toBe('structure');
+    expect(nook.group).toBe('Built-ins');
+    expect(nook.params?.map((p) => p.id)).toEqual(['shelfWidth', 'seatHeight', 'soffitHeight', 'cornerRadius', 'drawers']);
+    expect(assetModels(nook).map((m) => m.id)).toEqual(['styled', 'shade-only', 'clean']);
+
+    const styledParts = nook.build(nook.defaultSize);
+    const shadeOnlyParts = withModel(nook, 'shade-only').build(nook.defaultSize);
+    const cleanParts = withModel(nook, 'clean').build(nook.defaultSize);
+
+    // Exactly 2 angled throw pillows on the bench in every model (rotated fabric boxes above the seat cushion).
+    const countPillows = (ps: typeof styledParts) =>
+      ps.filter((p) => p.slot === 'fabric' && p.shape === 'box' && p.rotation && Math.abs(p.rotation[0]) > 0.1).length;
+    expect(countPillows(styledParts)).toBe(2);
+    expect(countPillows(shadeOnlyParts)).toBe(2);
+    expect(countPillows(cleanParts)).toBe(2);
+
+    // Left arched LED shelf niche sits entirely on the left side (x < 0) and opens toward +z.
+    const glowParts = styledParts.filter((p) => p.slot === 'glow');
+    expect(glowParts.length).toBeGreaterThanOrEqual(3);
+    expect(glowParts.every((p) => worldBounds(p).max[0] < 0)).toBe(true);
+
+    // Default 3 lower cabinet drawers under the bench (each split into 3 routed front pieces), configurable 2..4.
+    const countDrawerPieces = (ps: typeof styledParts) =>
+      ps.filter((p) => p.slot === 'cabinet' && p.shape === 'box' && p.bevel === 0.002).length;
+    expect(countDrawerPieces(cleanParts)).toBe(3 * 3);
+    expect(countDrawerPieces(withModel(nook, 'clean').build(nook.defaultSize, { drawers: 4 }))).toBe(4 * 3);
+    expect(countDrawerPieces(withModel(nook, 'clean').build(nook.defaultSize, { drawers: 2 }))).toBe(2 * 3);
+
+    // Styled model adds Roman shade + shelf ceramics; shade-only adds shade only; clean has neither.
+    expect(styledParts.length).toBeGreaterThan(shadeOnlyParts.length);
+    expect(shadeOnlyParts.length).toBeGreaterThan(cleanParts.length);
+  });
 });
 
 describeAssetChecks(packItems);

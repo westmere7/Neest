@@ -12,9 +12,11 @@
  */
 import {
   barPull,
+  box,
   cellSpans,
   cells,
   clamp,
+  cushion,
   cyl,
   dedupe,
   defineItem,
@@ -23,13 +25,16 @@ import {
   line,
   matSlot,
   poly,
+  pot,
   prism,
   range,
   rectPoly,
   ring,
+  rod,
   spaced,
   span,
   sphere,
+  torus,
   vcyl,
   type AssetParam,
   type ParamValues,
@@ -1037,12 +1042,424 @@ const archedGlassPartition = defineItem({
   },
 });
 
+// ───────────── 15. Arched window seat with left shelf niche ─────────────
+
+function windowSeatGeom(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const leftCheek = clamp(w * 0.036, 0.06, 0.1);
+  const pierW = clamp(w * 0.044, 0.08, 0.12);
+  const rightCheek = clamp(w * 0.044, 0.08, 0.12);
+
+  const maxShelfW = Math.max(0.22, w - leftCheek - pierW - rightCheek - 0.72);
+  const shelfW = clamp(Number(p?.shelfWidth ?? 0.4), 0.22, maxShelfW);
+  const xShelf0 = -w / 2 + leftCheek;
+  const xShelf1 = xShelf0 + shelfW;
+
+  const xBay0 = xShelf1 + pierW;
+  const xBay1 = w / 2 - rightCheek;
+  const bayW = xBay1 - xBay0;
+
+  const soffitH = clamp(Number(p?.soffitHeight ?? 0.24), 0.1, Math.min(0.55, h * 0.28));
+  const yBayTop = h - soffitH;
+  const seatH = clamp(Number(p?.seatHeight ?? 0.48), 0.36, Math.min(0.62, yBayTop - 0.85));
+  const cushionH = clamp(seatH * 0.18, 0.065, 0.095);
+  const deckTop = seatH - cushionH;
+  const plinthH = clamp(deckTop * 0.12, 0.035, 0.06);
+
+  const maxCornerR = Math.max(0.02, Math.min(bayW * 0.35, (yBayTop - seatH - 0.3) * 0.45, 0.4));
+  const rTop = clamp(Number(p?.cornerRadius ?? 0.2), 0.02, maxCornerR);
+
+  const drawers = clamp(Math.round(Number(p?.drawers ?? 3)), 2, 4);
+
+  const shelfDepth = clamp(d * 0.56, 0.22, Math.min(0.4, d - 0.1));
+  const zShelfBack = d / 2 - shelfDepth;
+  const backWallT = clamp(d * 0.1, 0.04, 0.07);
+  const ySill = Math.min(seatH + 0.24, yBayTop - 0.65);
+
+  return {
+    w,
+    d,
+    h,
+    leftCheek,
+    pierW,
+    rightCheek,
+    shelfW,
+    xShelf0,
+    xShelf1,
+    xBay0,
+    xBay1,
+    bayW,
+    soffitH,
+    yBayTop,
+    seatH,
+    cushionH,
+    deckTop,
+    plinthH,
+    rTop,
+    drawers,
+    shelfDepth,
+    zShelfBack,
+    backWallT,
+    ySill,
+  };
+}
+
+const windowSeatParams: AssetParam[] = [
+  {
+    id: 'shelfWidth',
+    label: 'Left shelf width',
+    kind: 'length',
+    default: 0.4,
+    min: 0.22,
+    max: 0.75,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = windowSeatGeom(size, p);
+      return { at: [g.xShelf1, g.h * 0.55, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'seatHeight',
+    label: 'Seat height',
+    kind: 'length',
+    default: 0.48,
+    min: 0.36,
+    max: 0.6,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = windowSeatGeom(size, p);
+      return { at: [(g.xBay0 + g.xBay1) / 2, g.seatH, g.d / 2], dir: [0, 1, 0] };
+    },
+  },
+  {
+    id: 'soffitHeight',
+    label: 'Top drop',
+    kind: 'length',
+    default: 0.24,
+    min: 0.1,
+    max: 0.55,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = windowSeatGeom(size, p);
+      return { at: [(g.xBay0 + g.xBay1) / 2, g.yBayTop, g.d / 2], dir: [0, -1, 0] };
+    },
+  },
+  {
+    id: 'cornerRadius',
+    label: 'Top corner radius',
+    kind: 'length',
+    default: 0.2,
+    min: 0.02,
+    max: 0.4,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = windowSeatGeom(size, p);
+      return { at: [g.xBay0 + g.rTop, g.yBayTop, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'drawers',
+    label: 'Cabinet bays',
+    kind: 'count',
+    default: 3,
+    min: 2,
+    max: 4,
+    step: 1,
+  },
+];
+
+const WINDOW_SEAT_SLOTS = [
+  matSlot('wall', 'Plaster surround', 'limewash-warm'),
+  matSlot('cabinet', 'Lower cabinets', 'microcement-sand'),
+  matSlot('fabric', 'Cushion, pillows & shade', 'fabric-linen'),
+  GLOW,
+];
+
+function buildArchedWindowSeat(
+  size: Size3,
+  p: ParamValues | undefined,
+  opts: { withShade: boolean; withDecor: boolean },
+): Part[] {
+  const g = windowSeatGeom(size, p);
+  const {
+    w,
+    d,
+    h,
+    shelfW,
+    xShelf0,
+    xShelf1,
+    xBay0,
+    xBay1,
+    bayW,
+    yBayTop,
+    seatH,
+    deckTop,
+    plinthH,
+    rTop,
+    drawers,
+    shelfDepth,
+    zShelfBack,
+    backWallT,
+    ySill,
+  } = g;
+
+  const yArchCrown = Math.min(h - 0.1, yBayTop + 0.04);
+  const nicheArch = archOf(xShelf0, xShelf1, deckTop, yArchCrown, 0.55);
+  const shelfT = 0.032;
+
+  const parts: Part[] = [
+    // Plaster surround: left cheek, shelf tower back wall, arched spandrel, centre pier, right cheek.
+    span('wall', [-w / 2, xShelf0], [0, h], [-d / 2, d / 2]),
+    span('wall', [xShelf0, xShelf1], [0, h], [-d / 2, zShelfBack]),
+    panelXY('wall', spandrelXY(nicheArch, h, 20), zShelfBack, d / 2 - zShelfBack),
+    span('wall', [xShelf0, xShelf1], [0, plinthH], [zShelfBack, d / 2 - 0.024], o),
+    span('wall', [xShelf0, xShelf1], [deckTop - 0.03, deckTop], [zShelfBack, d / 2 - 0.008], o),
+    span('wall', [xShelf1, xBay0], [0, h], [-d / 2, d / 2]),
+    span('wall', [xBay1, w / 2], [0, h], [-d / 2, d / 2]),
+  ];
+
+  // Top header + rounded upper corners of the main window bay (full depth).
+  const headerPts = dedupe([
+    [xBay0, h],
+    [xBay0, yBayTop - rTop],
+    ...arc(xBay0 + rTop, yBayTop - rTop, rTop, rTop, Math.PI, Math.PI / 2, 14),
+    ...arc(xBay1 - rTop, yBayTop - rTop, rTop, rTop, Math.PI / 2, 0, 14),
+    [xBay1, h],
+  ]);
+  parts.push(panelXY('wall', headerPts, -d / 2, d));
+
+  // Low back wall & window sill behind the bench (open above ySill so a room window shows through).
+  parts.push(
+    span('wall', [xBay0, xBay1], [0, ySill - 0.025], [-d / 2, -d / 2 + backWallT], o),
+    span('wall', [xBay0, xBay1], [ySill - 0.025, ySill], [-d / 2, -d / 2 + backWallT + 0.01], { bevel: 0.004, plan: false }),
+  );
+
+  // Floating plaster shelves + concealed warm LED strips in the left outward-facing arched niche.
+  const topBayFloor = Math.min(nicheArch.ys - 0.16, yArchCrown - 0.42);
+  const usableH = Math.max(0.32, topBayFloor - deckTop);
+  const nLowerBays = clamp(Math.round(usableH / 0.52), 2, 3);
+  const shelfYs: number[] = [];
+  for (let i = 1; i <= nLowerBays; i++) {
+    const sy = deckTop + (usableH * i) / nLowerBays;
+    shelfYs.push(sy);
+    parts.push(
+      span('wall', [xShelf0, xShelf1], [sy - shelfT, sy], [zShelfBack, d / 2 - 0.008], o),
+      span('glow', [xShelf0 + 0.022, xShelf1 - 0.022], [sy - shelfT - 0.007, sy - shelfT - 0.001], [zShelfBack + 0.018, zShelfBack + 0.036], o),
+    );
+  }
+  // Subtle warm LED downlight tucked beneath the arch crown.
+  parts.push(cyl('glow', [nicheArch.cx, yArchCrown - 0.018, zShelfBack + shelfDepth * 0.36], Math.min(0.028, shelfW * 0.12), 0.007, o));
+
+  // Closed flush cubby under the left shelf niche (inset from plaster cheeks and bottom shelf).
+  parts.push(
+    span('cabinet', [xShelf0 + 0.004, xShelf1 - 0.004], [plinthH + 0.002, deckTop - 0.032], [zShelfBack + 0.002, d / 2 - 0.012], { bevel: 0.003, plan: false }),
+  );
+
+  // Lower bench storage cabinets (plinth, recessed carcass, top deck, flush drawer fronts with routed finger pulls).
+  const zFront = d / 2 - 0.012;
+  const frontT = 0.018;
+  const frontY0 = plinthH + 0.004;
+  const frontY1 = deckTop - 0.032;
+  parts.push(
+    span('cabinet', [xBay0 + 0.002, xBay1 - 0.002], [0, plinthH], [-d / 2 + backWallT + 0.002, d / 2 - 0.024], o),
+    span('cabinet', [xBay0 + 0.004, xBay1 - 0.004], [plinthH, deckTop - 0.028], [-d / 2 + backWallT + 0.002, zFront - frontT - 0.022], o),
+    span('cabinet', [xBay0 + 0.002, xBay1 - 0.002], [deckTop - 0.028, deckTop], [-d / 2 + backWallT + 0.002, d / 2 - 0.01], { bevel: 0.003 }),
+    span('cabinet', [xBay0 + 0.002, xBay0 + 0.014], [plinthH, deckTop - 0.028], [zFront - frontT, zFront], o),
+    span('cabinet', [xBay1 - 0.014, xBay1 - 0.002], [plinthH, deckTop - 0.028], [zFront - frontT, zFront], o),
+  );
+
+  for (const [dx0, dx1] of cellSpans(drawers, xBay0 + 0.014, xBay1 - 0.014)) {
+    const gap = 0.005;
+    const fx0 = dx0 + gap;
+    const fx1 = dx1 - gap;
+    const dcx = (fx0 + fx1) / 2;
+    const pullW = Math.min(0.16, (fx1 - fx0) * 0.34);
+    const pullH = Math.min(0.024, (frontY1 - frontY0) * 0.14);
+    const pullY0 = frontY1 - pullH;
+    parts.push(
+      // Routed finger-pull drawer front in three flush sections revealing a deep shadow recess behind.
+      span('cabinet', [fx0, fx1], [frontY0, pullY0], [zFront - frontT, zFront], { bevel: 0.002, plan: false }),
+      span('cabinet', [fx0, dcx - pullW / 2], [pullY0, frontY1], [zFront - frontT, zFront], { bevel: 0.002, plan: false }),
+      span('cabinet', [dcx + pullW / 2, fx1], [pullY0, frontY1], [zFront - frontT, zFront], { bevel: 0.002, plan: false }),
+    );
+  }
+
+  // Upholstered window-seat cushion resting 1 mm proud of the cabinet deck.
+  parts.push(
+    cushion('fabric', [xBay0 + 0.008, xBay1 - 0.008], [deckTop + 0.001, seatH], [-d / 2 + backWallT + 0.008, d / 2 - 0.008], { softness: 0.42 }),
+  );
+
+  // Two plump throw pillows leaning naturally at the left and right ends of the bench.
+  const pw = clamp(bayW * 0.24, 0.26, 0.42);
+  const ph = clamp(0.4, 0.28, yBayTop - seatH - 0.45);
+  const pt = 0.13;
+  const pxOff = Math.min(0.26, bayW * 0.23);
+  const pzOff = Math.min(0.22, (d - backWallT) * 0.4);
+  const py = seatH + ph * 0.46 + 0.004;
+  parts.push(
+    box('fabric', [xBay0 + pxOff, py, -d / 2 + backWallT + pzOff], [pw, ph, pt], { rotation: [-0.2, 0.42, 0], bevel: pt * 0.44, plan: false }),
+    box('fabric', [xBay1 - pxOff - 0.04, py, -d / 2 + backWallT + pzOff - 0.01], [pw, ph, pt], { rotation: [-0.19, -0.34, 0], bevel: pt * 0.44, plan: false }),
+  );
+
+  // Woven linen Roman shade tucked neatly at the top of the rounded window opening.
+  if (opts.withShade) {
+    const shadeInset = 0.014;
+    const zShade = -d / 2 + 0.06;
+    const shadeDrop = clamp((yBayTop - ySill) * 0.3, 0.28, 0.48);
+    const shadeBot = Math.max(ySill + 0.26, yBayTop - Math.max(shadeDrop, rTop + 0.14));
+    const sx0 = xBay0 + shadeInset;
+    const sx1 = xBay1 - shadeInset;
+    const syTop = yBayTop - shadeInset;
+    const sr = Math.max(0.01, Math.min(rTop - shadeInset, (sx1 - sx0) * 0.3, (syTop - shadeBot) * 0.6));
+    const shadePts = dedupe([
+      [sx0, shadeBot],
+      [sx1, shadeBot],
+      [sx1, syTop - sr],
+      ...arc(sx1 - sr, syTop - sr, sr, sr, 0, Math.PI / 2, 12),
+      ...arc(sx0 + sr, syTop - sr, sr, sr, Math.PI / 2, Math.PI, 12),
+    ]);
+    parts.push(panelXY('fabric', shadePts, zShade, 0.014));
+    // Soft horizontal Roman-blind bottom pleats below the curved corner transition.
+    const pleatTop = Math.min(syTop - sr - 0.008, shadeBot + 0.13);
+    if (pleatTop > shadeBot + 0.04) {
+      parts.push(
+        span('fabric', [sx0, sx1], [shadeBot + 0.055, pleatTop], [zShade + 0.014, zShade + 0.026], { bevel: 0.005, plan: false }),
+        span('fabric', [sx0, sx1], [shadeBot, shadeBot + 0.058], [zShade + 0.016, zShade + 0.032], { bevel: 0.006, plan: false }),
+      );
+    }
+  }
+
+  // Minimalist ceramics & stacked books inside the left arched shelf bays.
+  if (opts.withDecor) {
+    const zObj = zShelfBack + shelfDepth * 0.48;
+    const cx = nicheArch.cx;
+    // Bay 0 (bottom): shallow stoneware bowl.
+    parts.push(pot('cabinet', [cx, deckTop + 0.001, zObj], Math.min(0.075, shelfW * 0.22), 0.055, 'bowl', o));
+    // Bay 1: ceramic belly vase with slender dried stems.
+    if (shelfYs.length >= 1) {
+      const y1 = shelfYs[0] + 0.001;
+      const vr = Math.min(0.068, shelfW * 0.2);
+      const vh = 0.145;
+      parts.push(
+        pot('wall', [cx, y1, zObj], vr, vh, 'belly', o),
+        rod('cabinet', [cx, y1 + vh * 0.75, zObj], [cx - vr * 0.75, y1 + vh + 0.15, zObj + 0.015], 0.0035, o),
+        rod('cabinet', [cx, y1 + vh * 0.75, zObj], [cx + vr * 0.2, y1 + vh + 0.18, zObj - 0.01], 0.0035, o),
+        rod('cabinet', [cx, y1 + vh * 0.75, zObj], [cx + vr * 0.85, y1 + vh + 0.13, zObj + 0.02], 0.0035, o),
+      );
+    }
+    // Bay 2: two stacked hardcover books topped with a sculptural ceramic ring vase.
+    if (shelfYs.length >= 2) {
+      const y2 = shelfYs[1] + 0.001;
+      const bw = Math.min(0.095, shelfW * 0.34);
+      const bd = Math.min(0.068, shelfDepth * 0.28);
+      const rr = Math.min(0.052, shelfW * 0.16);
+      const rt = Math.min(0.022, rr * 0.44);
+      parts.push(
+        span('wall', [cx - bw, cx + bw], [y2, y2 + 0.022], [zObj - bd, zObj + bd], { bevel: 0.003, plan: false }),
+        span('cabinet', [cx - bw * 0.86, cx + bw * 0.86], [y2 + 0.023, y2 + 0.043], [zObj - bd * 0.88, zObj + bd * 0.88], { bevel: 0.003, plan: false }),
+        torus('wall', [cx, y2 + 0.044 + rr + rt * 0.85, zObj], rr, rt, { rotation: [0, 0.18, 0], plan: false }),
+      );
+    }
+    // Top arched bay: stoneware urn and small matte ceramic orb.
+    if (shelfYs.length >= 3) {
+      const y3 = shelfYs[shelfYs.length - 1] + 0.001;
+      const ur = Math.min(0.06, shelfW * 0.17);
+      const or = Math.min(0.032, shelfW * 0.1);
+      parts.push(
+        pot('cabinet', [cx - ur * 0.35, y3, zObj], ur, 0.15, 'urn', o),
+        sphere('wall', [cx + ur * 0.95, y3 + or, zObj + 0.018], or, o),
+      );
+    }
+  }
+
+  return parts;
+}
+
+function windowSeatPlan(size: Size3, p?: ParamValues) {
+  const g = windowSeatGeom(size, p);
+  return [
+    rectPoly(g.xShelf0, g.zShelfBack, g.xShelf1, g.d / 2),
+    line([g.xBay0, -g.d / 2 + g.backWallT], [g.xBay1, -g.d / 2 + g.backWallT]),
+    rectPoly(g.xBay0 + 0.01, -g.d / 2 + g.backWallT + 0.01, g.xBay1 - 0.01, g.d / 2 - 0.01),
+  ];
+}
+
+const archedWindowSeatLeftShelf = defineItem({
+  id: 'arched-window-seat-left-shelf',
+  name: 'Arched window seat with left shelf niche',
+  category: 'living',
+  type: 'structure',
+  group: 'Built-ins',
+  tags: [
+    'window seat',
+    'reading nook',
+    'arched shelf',
+    'built-in',
+    'storage bench',
+    'rounded arch',
+    'kệ cửa sổ',
+    'bục cửa sổ',
+    'ghế cửa sổ',
+  ],
+  description:
+    'A plastered built-in window seat with softly rounded upper corners, lower storage cabinets with routed finger pulls, an upholstered bench cushion with two throw pillows, and a tall outward-facing arched LED shelf niche on the left.',
+  defaultSize: { w: 2.55, d: 0.62, h: 2.68 },
+  minSize: { w: 1.45, d: 0.42, h: 2.0 },
+  maxSize: { w: 4.2, d: 0.9, h: 3.4 },
+  wallSnap: true,
+  price: { vnd: 18_500_000, estimate: true },
+  slots: WINDOW_SEAT_SLOTS,
+  params: windowSeatParams,
+  variants: [
+    {
+      id: 'warm-white-oak',
+      name: 'Warm white & oak',
+      materials: { wall: 'paint-warm-white', cabinet: 'wood-oak-light', fabric: 'fabric-boucle-oat' },
+    },
+    {
+      id: 'sage-cream',
+      name: 'Sage & cream',
+      materials: { wall: 'paint-warm-white', cabinet: 'paint-sage', fabric: 'fabric-cream' },
+    },
+    {
+      id: 'sand-walnut',
+      name: 'Sand plaster & walnut',
+      materials: { wall: 'tadelakt-sand', cabinet: 'wood-walnut', fabric: 'fabric-stone' },
+    },
+    COOL_LED,
+  ],
+  build: (size, p) => buildArchedWindowSeat(size, p, { withShade: true, withDecor: true }),
+  planDetail: windowSeatPlan,
+  models: [
+    {
+      id: 'styled',
+      name: 'With Roman shade & shelf decor',
+    },
+    {
+      id: 'shade-only',
+      name: 'With Roman shade, empty shelves',
+      slots: WINDOW_SEAT_SLOTS,
+      params: windowSeatParams,
+      build: (size, p) => buildArchedWindowSeat(size, p, { withShade: true, withDecor: false }),
+      planDetail: windowSeatPlan,
+    },
+    {
+      id: 'clean',
+      name: 'Clean (bench, 2 pillows & empty shelves)',
+      slots: WINDOW_SEAT_SLOTS,
+      params: windowSeatParams,
+      build: (size, p) => buildArchedWindowSeat(size, p, { withShade: false, withDecor: false }),
+      planDetail: windowSeatPlan,
+    },
+  ],
+});
+
 export default definePack({
   name: 'Curved built-ins',
   version: '1.0.0',
   author: 'Neest team',
   description:
-    'Soft, arched joinery and plasterwork: an arched feature panel, stone-ledge and scalloped banquettes, a tiled column with wrap-around shelves, a tongue-and-groove LED-cove ceiling, an arched fin partition, an arched-panel headboard wall, a half-moon shelf wall, a bead-column shelf tower, a curved-bay display wall, a cubby bookcase with an arched niche, an LED step platform, a wavy ceiling soffit and an arched glass partition. All resize freely; arches, counts and spacing are rebuilt for every size.',
+    'Soft, arched joinery and plasterwork: an arched feature panel, stone-ledge and scalloped banquettes, a tiled column with wrap-around shelves, a tongue-and-groove LED-cove ceiling, an arched fin partition, an arched-panel headboard wall, a half-moon shelf wall, a bead-column shelf tower, a curved-bay display wall, a cubby bookcase with an arched niche, an LED step platform, a wavy ceiling soffit, an arched glass partition and an arched window seat with a left LED shelf niche. All resize freely; arches, counts and spacing are rebuilt for every size.',
   license: 'CC0 (made for Neest)',
   items: [
     archedBackdrop,
@@ -1060,5 +1477,6 @@ export default definePack({
     ledPlatform,
     wavySoffit,
     archedGlassPartition,
+    archedWindowSeatLeftShelf,
   ],
 });

@@ -3209,3 +3209,12 @@ Known limitations (also in README):
      own settings (wall height, top depth, table top height) live in the models' `params`, so this model shows only its
      height and end radius. It ends where the open corner's curve starts (x = xr − cornerR), as the user drew it, not at the item's right side like the vanity model (pack 1.18.0; 1.16.0 briefly made it turn the corner after "use the curved front", but the user meant the end's rounded top corner, "the corner of the plane", not a curve in plan). Lesson: when a choice is between two words ("curved"), ask with a sketch or point at the exact spot, not a label. A first try removed the whole front (jamb to the floor): "ditch the table"
      meant the table top only (done).
+292. Added `curved-builtins:arched-window-seat-left-shelf` (**Arched window seat with left shelf niche**,
+     `packs/curved-builtins.pack.ts`, `category: 'living'`, `type: 'structure'`, `group: 'Built-ins'`, default
+     `2.55 × 0.62 × 2.68 m`): a plastered built-in window alcove with softly rounded upper corners (`panelXY`
+     full-depth curved header spandrel), an open back above the low sill for real windows, a tall outward-facing
+     (`+z`) arched recessed LED shelf niche on the left with 4 bays and a closed bottom cubby, a row of lower bench
+     storage cabinets with real 3D routed finger-pull cutouts (`2..4` bays), an upholstered bench cushion, and
+     exactly 2 angled throw pillows. Includes Shape Editor params + 3D handles (`shelfWidth`, `seatHeight`,
+     `soffitHeight`, `cornerRadius`, `drawers`), 3 models (`styled` with rounded-top Roman shade & ceramic shelf
+     decor, `shade-only`, `clean`), and 4 finish variants (done).
