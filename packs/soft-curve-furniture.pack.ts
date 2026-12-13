@@ -3888,66 +3888,66 @@ function buildPillTvProps(size: Size3): Part[] {
     rod('hardware', [frX - Math.sin(0.22) * 0.01, yTop + frH * 0.45, frZ - Math.cos(0.22) * 0.01], [frX - Math.sin(0.22) * 0.055, yTop + 0.004, frZ - Math.cos(0.22) * 0.055], 0.004, o),
   );
 
-  // 2. Right plump striped sage-and-white glazed ceramic bottle vase.
+  // 2. Right plump striped sage-and-white glazed ceramic bottle vase (compact height to stay clear below a wall TV).
   const vx = Math.min(straightHalf - 0.10, w * 0.29);
   const vz = Math.min(0.015, d * 0.06);
   const vaseProfile: V2[] = [
     [0, 0],
-    [0.036, 0],
-    [0.052, 0.028],
-    [0.058, 0.068],
-    [0.053, 0.108],
-    [0.036, 0.142],
-    [0.017, 0.162],
-    [0.019, 0.175],
-    [0.012, 0.175],
-    [0.011, 0.158],
+    [0.033, 0],
+    [0.048, 0.024],
+    [0.053, 0.056],
+    [0.048, 0.090],
+    [0.032, 0.118],
+    [0.015, 0.135],
+    [0.017, 0.146],
+    [0.011, 0.146],
+    [0.010, 0.132],
   ];
   parts.push(lathe('vase', [vx, yTop, vz], vaseProfile, { segments: 28, plan: false }));
 
-  // 3. Gracefully arching dark-woody branch with 7 symmetrical pairs of oval olive-bronze leaves & upper berry twigs.
+  // 3. Compact arching dark-woody branch (~32 cm total above console top so it never blocks a wall-mounted TV).
   const stemPts: V3[] = [
-    [vx, yTop + 0.15, vz],
-    [vx + 0.018, yTop + 0.24, vz - 0.005],
-    [vx + 0.044, yTop + 0.34, vz - 0.01],
-    [vx + 0.072, yTop + 0.45, vz - 0.014],
-    [vx + 0.105, yTop + 0.56, vz - 0.018],
+    [vx, yTop + 0.125, vz],
+    [vx + 0.016, yTop + 0.168, vz - 0.004],
+    [vx + 0.038, yTop + 0.212, vz - 0.008],
+    [vx + 0.064, yTop + 0.256, vz - 0.011],
+    [vx + 0.092, yTop + 0.295, vz - 0.014],
   ];
-  parts.push(...rodPath('hardware', stemPts, 0.0028, { segments: 8, plan: false }));
+  parts.push(...rodPath('hardware', stemPts, 0.0024, { segments: 8, plan: false }));
 
-  // Sample 7 paired oval olive-bronze leaves symmetrically flanking the arching stem.
-  for (let i = 0; i < 7; i++) {
-    const t = (i + 0.6) / 7.4;
-    const lxBase = vx + 0.012 + 0.082 * t ** 1.15;
-    const lyBase = yTop + 0.18 + 0.32 * t;
-    const lzBase = vz - 0.003 - 0.013 * t;
-    const leafR = 0.019 - i * 0.0012;
+  // 6 compact paired oval olive-bronze leaves symmetrically flanking the low arching stem.
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6.3;
+    const lxBase = vx + 0.01 + 0.072 * t ** 1.15;
+    const lyBase = yTop + 0.142 + 0.136 * t;
+    const lzBase = vz - 0.002 - 0.011 * t;
+    const leafR = 0.0155 - i * 0.001;
     for (const s of [-1, 1]) {
-      const offX = s * (0.018 + (1 - t) * 0.006);
-      const offY = s * -0.006 + 0.003;
-      const offZ = (i % 2 === 0 ? 1 : -1) * 0.005 * s;
+      const offX = s * (0.014 + (1 - t) * 0.004);
+      const offY = s * -0.005 + 0.002;
+      const offZ = (i % 2 === 0 ? 1 : -1) * 0.004 * s;
       parts.push(
         sphere('foliage', [lxBase + offX, lyBase + offY, lzBase + offZ], leafR, {
           scale: [1.25, 0.68, 0.24],
-          rotation: [0.18 * s, 0.25 * s, s * -0.35 - 0.22],
+          rotation: [0.18 * s, 0.25 * s, s * -0.35 - 0.25],
           plan: false,
         }),
       );
     }
   }
 
-  // Upper airy berry twig cluster crowning the top of the branch.
+  // Low airy berry twig cluster crowning the branch tip (~32 cm max above console top).
   const topA = stemPts[4];
   const twigTips: V3[] = [
-    [topA[0] + 0.032, topA[1] + 0.068, topA[2] - 0.012],
-    [topA[0] - 0.022, topA[1] + 0.056, topA[2] + 0.01],
-    [topA[0] + 0.052, topA[1] + 0.032, topA[2] + 0.008],
+    [topA[0] + 0.024, topA[1] + 0.026, topA[2] - 0.008],
+    [topA[0] - 0.016, topA[1] + 0.024, topA[2] + 0.008],
+    [topA[0] + 0.038, topA[1] + 0.012, topA[2] + 0.006],
   ];
   for (const tip of twigTips) {
     parts.push(
-      rod('hardware', topA, tip, 0.0016, { segments: 6, plan: false }),
-      sphere('foliage', tip, 0.007, o),
-      sphere('foliage', [topA[0] * 0.45 + tip[0] * 0.55, topA[1] * 0.45 + tip[1] * 0.55 + 0.006, tip[2]], 0.0055, o),
+      rod('hardware', topA, tip, 0.0014, { segments: 6, plan: false }),
+      sphere('foliage', tip, 0.0055, o),
+      sphere('foliage', [topA[0] * 0.45 + tip[0] * 0.55, topA[1] * 0.45 + tip[1] * 0.55 + 0.004, tip[2]], 0.0045, o),
     );
   }
 

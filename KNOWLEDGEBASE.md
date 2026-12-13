@@ -3386,6 +3386,6 @@ Known limitations (also in README):
      wall-mounted `1.5 × 0.34 × 0.24 m`): horizontal pill-shaped floating TV unit in muted eucalyptus-sage lacquer
      (`muted-sage-lacquer`) with a true 3D recessed front pill rim (`rimThick` Shape Editor param), two half-pill woven
      natural-rattan drawers (`woven-rattan-drawer`) with matte-black turned round knobs, and styled tabletop props in
-     the default `styled` model (matte-black photo frame with misty blush print + plump sage-and-white vertically
-     striped ceramic bottle vase `striped-sage-ceramic` holding an arching olive-leaf & berry branch), plus a `clean`
-     model and warm-white / oak / greige variants (done).
+     the default `styled` model (matte-black photo frame with misty blush print + compact plump sage-and-white
+     vertically striped ceramic bottle vase `striped-sage-ceramic` holding a low ~32 cm arching olive-leaf & berry
+     branch sized to clear a wall-mounted TV), plus a `clean` model and warm-white / oak / greige variants (done).
