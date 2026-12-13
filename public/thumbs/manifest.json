@@ -5341,6 +5341,14 @@
    "file": "structures_u-shaped-staircase.webp",
    "fp": "ce6b8d094e6f0a6c"
   },
+  "structures:window-seat-curtain-bookcases": {
+   "file": "structures_window-seat-curtain-bookcases.webp",
+   "fp": "a794693e27f9277d"
+  },
+  "structures:window-seat-curtain-bookcases@model:empty-shelves": {
+   "file": "structures_window-seat-curtain-bookcases_model_empty-shelves.webp",
+   "fp": "64261ccea0a7892c"
+  },
   "structures:window-seat-with-bookcases": {
    "file": "structures_window-seat-with-bookcases.webp",
    "fp": "f3bcf81aa2b68a76"

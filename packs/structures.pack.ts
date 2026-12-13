@@ -28,6 +28,7 @@ import {
   matSlot,
   plantBox,
   poly,
+  pot,
   prism,
   range,
   rectPoly,
@@ -41,7 +42,9 @@ import {
   torus,
   turnedLeg,
   vcyl,
+  type AssetParam,
   type AssetPresetVariant,
+  type ParamValues,
   type Part,
   type PlanStroke,
   type Size3,
@@ -948,6 +951,517 @@ const windowSeatBookcases = defineItem({
     }
     return keep(parts, size);
   },
+});
+
+// Window seat with flanking illuminated bookcases, upper bridge cabinets, brass wall sconces,
+// styled shelf decor and full-height sheer pleated curtain.
+function windowBayCurtainGeo(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const hasWidthParam =
+    typeof p?.leftShelfWidth === 'number' ||
+    typeof p?.windowWidth === 'number' ||
+    typeof p?.rightShelfWidth === 'number';
+  const baseSide = Math.abs(w - 3.1) < 1e-9 ? 0.6 : clamp(w * (0.6 / 3.1), 0.34, 0.85);
+  const baseWin = Math.abs(w - 3.1) < 1e-9 ? 1.9 : Math.max(0.7, w - baseSide * 2);
+
+  const leftW = typeof p?.leftShelfWidth === 'number' ? clamp(p.leftShelfWidth, 0.28, 1.5) : hasWidthParam ? 0.6 : baseSide;
+  const rightW = typeof p?.rightShelfWidth === 'number' ? clamp(p.rightShelfWidth, 0.28, 1.5) : hasWidthParam ? 0.6 : baseSide;
+  const winW = typeof p?.windowWidth === 'number' ? clamp(p.windowWidth, 0.8, 3.4) : hasWidthParam ? 1.9 : baseWin;
+  const totalW = leftW + winW + rightW;
+
+  const xL = -totalW / 2;
+  const xW0 = xL + leftW;
+  const xW1 = xW0 + winW;
+  const xR = totalW / 2;
+
+  const crownH = clamp(h * 0.034, 0.06, 0.11);
+  const topCabH = clamp(Number(p?.topCabinetHeight ?? 0.42), 0.26, Math.min(0.65, h * 0.28));
+  const yBridgeBot = h - crownH - topCabH;
+
+  const seatH = clamp(Number(p?.seatHeight ?? 0.48), 0.38, Math.min(0.6, yBridgeBot - 0.95));
+  const cushionH = clamp(seatH * 0.22, 0.08, 0.12);
+  const deckTop = seatH - cushionH;
+  const plinthH = clamp(deckTop * 0.24, 0.06, 0.1);
+  const cupTop = Math.min(seatH + 0.06, yBridgeBot - 0.9);
+  const drawers = clamp(Math.round(Number(p?.drawers ?? 3)), 2, 5);
+
+  const zb = -d / 2;
+  const zFront = d / 2 - 0.024;
+  const t = 0.022;
+
+  return {
+    w,
+    d,
+    h,
+    leftW,
+    rightW,
+    winW,
+    totalW,
+    xL,
+    xW0,
+    xW1,
+    xR,
+    crownH,
+    topCabH,
+    yBridgeBot,
+    seatH,
+    cushionH,
+    deckTop,
+    plinthH,
+    cupTop,
+    drawers,
+    zb,
+    zFront,
+    t,
+  };
+}
+
+const windowBayCurtainParams: AssetParam[] = [
+  {
+    id: 'windowWidth',
+    label: 'Window width',
+    kind: 'length',
+    default: 1.9,
+    min: 0.8,
+    max: 3.4,
+    step: 0.02,
+    hint: 'Width of the centre window-seat opening (independent of both side shelves)',
+    handle: (size, p) => {
+      const g = windowBayCurtainGeo(size, p);
+      return { at: [g.xW1, g.seatH + 0.55, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'leftShelfWidth',
+    label: 'Left shelf width',
+    kind: 'length',
+    default: 0.6,
+    min: 0.28,
+    max: 1.5,
+    step: 0.02,
+    hint: 'Width of the left bookcase bay (independent of window and right shelf)',
+    handle: (size, p) => {
+      const g = windowBayCurtainGeo(size, p);
+      return { at: [g.xL, g.h * 0.52, g.d / 2], dir: [-1, 0, 0] };
+    },
+  },
+  {
+    id: 'rightShelfWidth',
+    label: 'Right shelf width',
+    kind: 'length',
+    default: 0.6,
+    min: 0.28,
+    max: 1.5,
+    step: 0.02,
+    hint: 'Width of the right bookcase bay (independent of window and left shelf)',
+    handle: (size, p) => {
+      const g = windowBayCurtainGeo(size, p);
+      return { at: [g.xR, g.h * 0.52, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'seatHeight',
+    label: 'Seat height',
+    kind: 'length',
+    default: 0.48,
+    min: 0.38,
+    max: 0.6,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = windowBayCurtainGeo(size, p);
+      return { at: [(g.xW0 + g.xW1) / 2, g.seatH, g.d / 2], dir: [0, 1, 0] };
+    },
+  },
+  {
+    id: 'topCabinetHeight',
+    label: 'Upper cabinet height',
+    kind: 'length',
+    default: 0.42,
+    min: 0.26,
+    max: 0.65,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = windowBayCurtainGeo(size, p);
+      return { at: [(g.xW0 + g.xW1) / 2, g.yBridgeBot, g.d / 2], dir: [0, -1, 0] };
+    },
+  },
+  {
+    id: 'drawers',
+    label: 'Under-seat drawers',
+    kind: 'count',
+    default: 3,
+    min: 2,
+    max: 5,
+    step: 1,
+  },
+];
+
+function framedArt(cx: number, y0: number, z: number, fw: number, fh: number): Part[] {
+  const ft = 0.012;
+  const fd = 0.014;
+  return [
+    span('accent', [cx - fw / 2, cx + fw / 2], [y0, y0 + fh], [z - fd / 2, z + fd / 2], { bevel: 0.002, plan: false }),
+    span('fabric', [cx - fw / 2 + ft, cx + fw / 2 - ft], [y0 + ft, y0 + fh - ft], [z + fd / 2 + 0.001, z + fd / 2 + 0.004], o),
+  ];
+}
+
+/** Continuous S-wave pleated curtain ribbon outline in plan [x, z] (1 single prism part!). */
+function curtainWaveOutline(x0: number, x1: number, zMid: number, amp: number, nFolds: number, thick = 0.008): V2[] {
+  const steps = Math.max(24, nFolds * 4);
+  const front: V2[] = [];
+  const back: V2[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const x = x0 + u * (x1 - x0);
+    const z = zMid + amp * Math.sin(u * nFolds * Math.PI * 2);
+    front.push([x, z]);
+    back.push([x, z - thick]);
+  }
+  return [...front, ...back.reverse()];
+}
+
+function buildWindowSeatCurtainBookcases(
+  size: Size3,
+  p: ParamValues | undefined,
+  opts: { withDecor: boolean },
+): Part[] {
+  const g = windowBayCurtainGeo(size, p);
+  const {
+    d,
+    h,
+    winW,
+    xL,
+    xW0,
+    xW1,
+    xR,
+    crownH,
+    yBridgeBot,
+    seatH,
+    deckTop,
+    plinthH,
+    cupTop,
+    drawers,
+    zb,
+    zFront,
+    t,
+  } = g;
+
+  const doorT = 0.018;
+  const zDoorBack = zFront - doorT;
+  const parts: Part[] = [
+    // Stepped crown moulding running full width across the top.
+    span('joinery', [xL, xR], [h - crownH, h - crownH * 0.48], [zb, d / 2 - 0.012], o),
+    span('joinery', [xL, xR], [h - crownH * 0.48, h], [zb, d / 2], { bevel: 0.004, plan: false }),
+    // Continuous base plinth / skirting across the full width.
+    span('joinery', [xL, xR], [0, plinthH], [zb, zFront + 0.008]),
+    // Upper bridge cabinet carcass across the full width (hollow front for panelled doors).
+    span('joinery', [xL, xR], [yBridgeBot, h - crownH], [zb, zDoorBack]),
+    span('joinery', [xL, xR], [yBridgeBot, yBridgeBot + t], [zb, zFront], o),
+  ];
+
+  // Upper bridge panelled cupboard doors: 1 over left bay, 2–4 over centre window bay, 1 over right bay.
+  const topY0 = yBridgeBot + t + 0.004;
+  const topY1 = h - crownH - 0.004;
+  const nWinTop = clamp(Math.round(winW / 0.5), 2, 4);
+  for (const [x0, x1] of [
+    [xL + 0.01, xW0 - 0.006] as V2,
+    ...cellSpans(nWinTop, xW0 + 0.006, xW1 - 0.006),
+    [xW1 + 0.006, xR - 0.01] as V2,
+  ]) {
+    const dx0 = x0 + 0.003;
+    const dx1 = x1 - 0.003;
+    const rail = Math.min(0.042, (dx1 - dx0) * 0.22, (topY1 - topY0) * 0.22);
+    parts.push(
+      span('joinery', [dx0, dx1], [topY0, topY1], [zDoorBack, zFront - 0.005], { bevel: 0.003, plan: false }),
+      span('joinery', [dx0 + rail, dx1 - rail], [topY0 + rail, topY1 - rail], [zFront - 0.005, zFront], { bevel: 0.003, plan: false }),
+    );
+  }
+
+  // Left & right flanking illuminated bookcases with lower double shaker cupboards.
+  const nTiers = clamp(Math.round((yBridgeBot - cupTop) / 0.45), 3, 4);
+  const tierPitch = (yBridgeBot - cupTop) / nTiers;
+  const shelfT = 0.024;
+  const backT = 0.016;
+
+  const towers: Array<{ side: -1 | 1; a: number; b: number }> = [
+    { side: -1, a: xL, b: xW0 },
+    { side: 1, a: xW1, b: xR },
+  ];
+
+  for (const { side, a, b } of towers) {
+    const tw = b - a;
+    const ia = a + t;
+    const ib = b - t;
+    const iw = ib - ia;
+    const icx = (ia + ib) / 2;
+    const shelfDepth = zFront - (zb + backT);
+    const zMid = zb + backT + shelfDepth * 0.5;
+
+    // Tower outer & inner cheeks, solid back panel, lower cupboard body & counter shelf.
+    parts.push(
+      span('joinery', [a, ia], [plinthH, yBridgeBot], [zb, zFront]),
+      span('joinery', [ib, b], [plinthH, yBridgeBot], [zb, zFront]),
+      span('joinery', [ia, ib], [plinthH, yBridgeBot], [zb, zb + backT], o),
+      span('joinery', [ia, ib], [plinthH, cupTop - shelfT], [zb + backT, zDoorBack], o),
+      span('joinery', [ia, ib], [cupTop - shelfT, cupTop], [zb + backT, zFront + 0.006], { bevel: 0.003, plan: false }),
+    );
+
+    // Lower shaker cupboard doors + antique brass knobs near the top meeting edge.
+    const nCup = tw >= 0.46 ? 2 : 1;
+    for (const [i, [dx0, dx1]] of cellSpans(nCup, ia - 0.004, ib + 0.004).entries()) {
+      parts.push(...shakerFront('joinery', [dx0, dx1], [plinthH + 0.004, cupTop - shelfT - 0.004], zDoorBack, doorT, { rail: 0.04, gap: 0.004 }));
+      const kx = nCup === 1 ? (side < 0 ? dx1 - 0.045 : dx0 + 0.045) : i === 0 ? dx1 - 0.032 : dx0 + 0.032;
+      parts.push(sphere('accent', [kx, cupTop - shelfT - 0.032, zFront + 0.011], 0.011, { scale: [1, 1, 0.85], plan: false }));
+    }
+
+    // Open shelves + concealed warm LED strip under each shelf and under the top soffit.
+    const shelfTops: number[] = [cupTop];
+    for (let k = 1; k < nTiers; k++) {
+      const sy = cupTop + k * tierPitch;
+      shelfTops.push(sy);
+      parts.push(
+        span('joinery', [ia, ib], [sy - shelfT, sy], [zb + backT, zFront - 0.008], o),
+        span('glow', [ia + 0.018, ib - 0.018], [sy - shelfT - 0.007, sy - shelfT - 0.001], [zb + backT + 0.035, zb + backT + 0.055], o),
+      );
+    }
+    // Top bay under-soffit warm LED strip.
+    parts.push(span('glow', [ia + 0.018, ib - 0.018], [yBridgeBot - 0.007, yBridgeBot - 0.001], [zb + backT + 0.035, zb + backT + 0.055], o));
+
+    // Styled shelf decor (books, framed art prints, sculptural bowls/vases/bookends) adapting to iw.
+    if (opts.withDecor && iw >= 0.2) {
+      const maxH = tierPitch - shelfT - 0.05;
+      const bd = Math.min(0.18, shelfDepth * 0.45);
+      const bookZ = zb + backT + Math.min(0.14, shelfDepth * 0.34);
+
+      if (side < 0) {
+        // Left tower Tier 0 (bottom): vertical art books on left + arched brass bookend on right.
+        const y0 = shelfTops[0] + 0.001;
+        parts.push(...bookRow('fabric', [ia + 0.02, ia + iw * 0.58], y0, bookZ, Math.min(0.24, maxH), bd, 17, { fill: 0.62, minW: 0.038, maxW: 0.056 }));
+        if (iw >= 0.34) {
+          const ar = Math.min(0.042, iw * 0.11);
+          parts.push(torus('accent', [ib - 0.08, y0 + ar, zMid + 0.02], ar, 0.012, { arc: Math.PI, plan: false }));
+        }
+        // Tier 1: pair of sculpted totemic vases on left + standing books on right.
+        if (shelfTops.length >= 2) {
+          const y1 = shelfTops[1] + 0.001;
+          const vr = Math.min(0.036, iw * 0.09);
+          parts.push(
+            pot('accent', [ia + iw * 0.24, y1, zMid + 0.02], vr, Math.min(0.14, maxH * 0.55), 'urn', o),
+            pot('accent', [ia + iw * 0.44, y1, zMid - 0.01], vr * 1.1, Math.min(0.19, maxH * 0.72), 'belly', o),
+            ...bookRow('fabric', [ia + iw * 0.58, ib - 0.02], y1, bookZ, Math.min(0.23, maxH), bd, 29, { fill: 0.58, minW: 0.038, maxW: 0.054 }),
+          );
+        }
+        // Tier 2: horizontal book stack topped with a brass bowl + leaning art frame.
+        if (shelfTops.length >= 3) {
+          const y2 = shelfTops[2] + 0.001;
+          const bw = Math.min(0.12, iw * 0.36);
+          const bx = ia + iw * 0.36;
+          parts.push(
+            span('fabric', [bx - bw / 2, bx + bw / 2], [y2, y2 + 0.028], [zMid - 0.065, zMid + 0.065], { bevel: 0.003, plan: false }),
+            pot('accent', [bx, y2 + 0.029, zMid], Math.min(0.048, iw * 0.12), 0.058, 'bowl', o),
+          );
+          if (iw >= 0.36) {
+            const fw = Math.min(0.16, iw * 0.36);
+            parts.push(...framedArt(ib - fw / 2 - 0.025, y2, zb + backT + 0.06, fw, Math.min(0.22, maxH * 0.8)));
+          }
+        }
+        // Tier 3 (top): sculptural stoneware pot on left + vertical books on right.
+        if (shelfTops.length >= 4) {
+          const y3 = shelfTops[3] + 0.001;
+          parts.push(
+            pot('accent', [ia + iw * 0.32, y3, zMid], Math.min(0.06, iw * 0.16), Math.min(0.12, maxH * 0.5), 'belly', o),
+            ...bookRow('fabric', [ia + iw * 0.56, ib - 0.02], y3, bookZ, Math.min(0.24, maxH), bd, 43, { fill: 0.62, minW: 0.038, maxW: 0.055 }),
+          );
+        }
+      } else {
+        // Right tower Tier 0 (bottom): upright framed cover, horizontal book & ceramic orb.
+        const y0 = shelfTops[0] + 0.001;
+        const fw0 = Math.min(0.18, iw * 0.42);
+        parts.push(...framedArt(ia + fw0 / 2 + 0.03, y0, zb + backT + 0.08, fw0, Math.min(0.25, maxH * 0.85)));
+        if (iw >= 0.36) {
+          const bx = ib - Math.min(0.11, iw * 0.25);
+          const bw = Math.min(0.13, iw * 0.32);
+          parts.push(
+            span('fabric', [bx - bw / 2, bx + bw / 2], [y0, y0 + 0.024], [zMid - 0.065, zMid + 0.065], { bevel: 0.003, plan: false }),
+            sphere('accent', [bx, y0 + 0.025 + 0.032, zMid], 0.032, o),
+          );
+        }
+        // Tier 1: stoneware pot on left + horizontal book & small decorative box on right.
+        if (shelfTops.length >= 2) {
+          const y1 = shelfTops[1] + 0.001;
+          parts.push(pot('accent', [ia + iw * 0.28, y1, zMid + 0.02], Math.min(0.056, iw * 0.14), Math.min(0.11, maxH * 0.46), 'taper', o));
+          const bx = ia + iw * 0.68;
+          const bw = Math.min(0.16, iw * 0.44);
+          parts.push(
+            span('fabric', [bx - bw / 2, bx + bw / 2], [y1, y1 + 0.03], [zMid - 0.065, zMid + 0.065], { bevel: 0.003, plan: false }),
+            span('accent', [bx - 0.034, bx + 0.034], [y1 + 0.031, y1 + 0.064], [zMid - 0.034, zMid + 0.034], { bevel: 0.003, plan: false }),
+          );
+        }
+        // Tier 2: layered pair of framed art prints leaning cleanly inside the lit bay.
+        if (shelfTops.length >= 3) {
+          const y2 = shelfTops[2] + 0.001;
+          const fwA = Math.min(0.22, iw * 0.48);
+          const fwB = Math.min(0.17, iw * 0.38);
+          parts.push(
+            ...framedArt(icx + iw * 0.08, y2, zb + backT + 0.05, fwA, Math.min(0.27, maxH * 0.86)),
+            ...framedArt(ia + fwB / 2 + 0.035, y2, zb + backT + 0.11, fwB, Math.min(0.22, maxH * 0.72)),
+          );
+        }
+        // Tier 3 (top): leaning framed print on left + stacked book topped with a small brass sculpture on right.
+        if (shelfTops.length >= 4) {
+          const y3 = shelfTops[3] + 0.001;
+          const fw3 = Math.min(0.18, iw * 0.4);
+          parts.push(...framedArt(ia + fw3 / 2 + 0.03, y3, zb + backT + 0.07, fw3, Math.min(0.22, maxH * 0.76)));
+          if (iw >= 0.34) {
+            const bx = ib - Math.min(0.12, iw * 0.28);
+            const bw = Math.min(0.15, iw * 0.36);
+            parts.push(
+              span('fabric', [bx - bw / 2, bx + bw / 2], [y3, y3 + 0.028], [zMid - 0.06, zMid + 0.06], { bevel: 0.003, plan: false }),
+              pot('accent', [bx, y3 + 0.029, zMid], 0.028, 0.095, 'urn', o),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // Centre window seat: lower drawer base, thick daybed cushion, bolsters, throw pillows,
+  // continuous S-wave sheer pleated curtain (always included!) and brass wall sconces.
+  parts.push(
+    span('joinery', [xW0, xW1], [plinthH, deckTop - 0.024], [zb, zDoorBack]),
+    span('joinery', [xW0, xW1], [deckTop - 0.024, deckTop], [zb, zFront + 0.006], { bevel: 0.003 }),
+  );
+
+  // Under-seat shaker drawers (default 3, editable 2..5) with centred top-rail antique brass knobs.
+  for (const [dx0, dx1] of cellSpans(drawers, xW0 + 0.008, xW1 - 0.008)) {
+    const fy0 = plinthH + 0.012;
+    const fy1 = deckTop - 0.028;
+    parts.push(
+      ...shakerFront('joinery', [dx0, dx1], [fy0, fy1], zDoorBack, doorT, { rail: 0.038, gap: 0.006 }),
+      sphere('accent', [(dx0 + dx1) / 2, fy1 - 0.02, zFront + 0.011], 0.011, { scale: [1, 1, 0.85], plan: false }),
+    );
+  }
+
+  // Always-on full-height sheer pleated curtain (single seamless S-wave prism across the window bay).
+  const curtY0 = deckTop + 0.02;
+  const curtY1 = yBridgeBot - 0.004;
+  const nFolds = clamp(Math.round(winW / 0.085), 8, 28);
+  parts.push(prism('fabric', curtainWaveOutline(xW0 + 0.022, xW1 - 0.022, zb + 0.044, 0.02, nFolds), curtY0, curtY1 - curtY0, o));
+
+  // Thick upholstered daybed mattress cushion sitting cleanly in front of the sheer curtain.
+  const zCush0 = zb + 0.08;
+  const zCush1 = d / 2 - 0.014;
+  parts.push(cushion('fabric', [xW0 + 0.008, xW1 - 0.008], [deckTop + 0.001, seatH], [zCush0, zCush1], { softness: 0.36 }));
+
+  // Two cylindrical side bolster pillows resting against the left and right bookcase cheeks.
+  const br = clamp(0.072, 0.055, winW * 0.08);
+  const bl = Math.max(0.22, zCush1 - zCush0 - 0.06);
+  const zBolster = (zCush0 + zCush1) / 2;
+  parts.push(
+    cyl('fabric', [xW0 + br + 0.014, seatH + br + 0.001, zBolster], br, bl, { rotation: [Math.PI / 2, 0, 0], plan: false }),
+    cyl('fabric', [xW1 - br - 0.014, seatH + br + 0.001, zBolster], br, bl, { rotation: [Math.PI / 2, 0, 0], plan: false }),
+  );
+
+  // Row of plump square back pillows along the sheer curtain (5 at default 1.9 m window width).
+  const pSpan0 = xW0 + br * 2 + 0.03;
+  const pSpan1 = xW1 - br * 2 - 0.03;
+  const pSpanW = Math.max(0.3, pSpan1 - pSpan0);
+  const nPillows = clamp(Math.round(pSpanW / 0.31), 2, 6);
+  const pw = clamp((pSpanW / nPillows) * 1.12, 0.24, 0.42);
+  const ph = clamp(0.38, 0.28, yBridgeBot - seatH - 0.45);
+  const pt = 0.12;
+  for (const [i, px] of cells(nPillows, pSpan0, pSpan1).entries()) {
+    const zP = zCush0 + 0.085 + (i % 2 ? 0.014 : 0);
+    const turn = i === 0 ? 0.12 : i === nPillows - 1 ? -0.12 : i % 2 ? -0.07 : 0.07;
+    parts.push(squarePillow('fabric', [px, seatH + ph * 0.46 + 0.003, zP], pw, ph, pt, 0.19, turn));
+  }
+
+  // Articulated brass wall sconces mounted on the left and right inner window-alcove cheeks.
+  const armLen = Math.min(0.16, winW * 0.15);
+  const ySconce = seatH + clamp((yBridgeBot - seatH) * 0.47, 0.52, 0.9);
+  const zSconce = zFront - Math.min(0.18, d * 0.3);
+  for (const s of [-1, 1] as const) {
+    const xw = s < 0 ? xW0 : xW1;
+    const dir = -s;
+    const xShade = xw + dir * armLen;
+    parts.push(
+      cyl('accent', [xw + dir * 0.008, ySconce, zSconce], 0.04, 0.014, { rotation: [0, 0, Math.PI / 2], plan: false }),
+      rod('accent', [xw + dir * 0.014, ySconce, zSconce], [xShade, ySconce, zSconce], 0.006, o),
+      rod('accent', [xShade, ySconce, zSconce], [xShade, ySconce - 0.042, zSconce], 0.006, o),
+      lathe('accent', [xShade, ySconce - 0.165, zSconce], [[0.068, 0], [0.064, 0.008], [0.026, 0.115], [0.022, 0.128]], o),
+      sphere('glow', [xShade, ySconce - 0.128, zSconce], 0.022, o),
+    );
+  }
+
+  return parts;
+}
+
+function windowBayCurtainPlan(size: Size3, p?: ParamValues): PlanStroke[] {
+  const g = windowBayCurtainGeo(size, p);
+  return [
+    rectPoly(g.xL, g.zb, g.xW0, g.zFront),
+    rectPoly(g.xW1, g.zb, g.xR, g.zFront),
+    rectPoly(g.xW0 + 0.01, g.zb + 0.08, g.xW1 - 0.01, g.d / 2 - 0.014),
+    line([g.xW0, g.zb + 0.046], [g.xW1, g.zb + 0.046]),
+  ];
+}
+
+const WINDOW_BAY_CURTAIN_SLOTS = [
+  matSlot('joinery', 'Cabinetry & moulding', 'paint-greige'),
+  matSlot('fabric', 'Curtains, cushion & pillows', 'fabric-cream'),
+  matSlot('accent', 'Brass sconces, knobs & decor', 'metal-brass'),
+  matSlot('glow', 'LED strips & sconce light', 'light-warm'),
+];
+
+const windowSeatCurtainBookcases = defineItem({
+  id: 'window-seat-curtain-bookcases',
+  name: 'Window seat with bookcases, sconces & sheer curtain',
+  category: 'bedroom',
+  type: 'structure',
+  group: 'Built-ins',
+  tags: [
+    'window seat',
+    'built-in',
+    'bookcase',
+    'sheer curtain',
+    'wall sconce',
+    'reading nook',
+    'shaker joinery',
+    'ghế cửa sổ',
+    'tủ kệ cửa sổ',
+    'rèm cửa',
+  ],
+  description:
+    'Floor-to-ceiling shaker joinery framing a daybed window seat: crown moulding, upper bridge cupboards, flanking illuminated bookcases with lower cupboards and styled shelf decor, brass reading sconces, under-seat drawers, bolsters, throw pillows and a full-height pleated sheer curtain.',
+  defaultSize: { w: 3.1, d: 0.58, h: 2.72 },
+  minSize: { w: 1.9, d: 0.42, h: 2.2 },
+  maxSize: { w: 5.0, d: 0.85, h: 3.4 },
+  wallSnap: true,
+  price: { vnd: 28_500_000, estimate: true },
+  slots: WINDOW_BAY_CURTAIN_SLOTS,
+  params: windowBayCurtainParams,
+  variants: [
+    { id: 'white-brass', name: 'Warm white & brass', materials: { joinery: 'paint-warm-white', fabric: 'fabric-linen', accent: 'metal-brass' } },
+    { id: 'sage-brass', name: 'Sage & brass', materials: { joinery: 'paint-sage', fabric: 'fabric-cream', accent: 'metal-brass' } },
+    { id: 'oak-black', name: 'Light oak & black', materials: { joinery: 'wood-oak-light', fabric: 'fabric-boucle-oat', accent: 'metal-black-matte' } },
+    { id: 'cool-led', name: 'Cool white LED', materials: { glow: 'light-cool' } },
+  ],
+  build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: true }),
+  planDetail: windowBayCurtainPlan,
+  models: [
+    {
+      id: 'styled',
+      name: 'Styled (with shelf decor & curtain)',
+    },
+    {
+      id: 'empty-shelves',
+      name: 'Empty shelves (with curtain)',
+      slots: WINDOW_BAY_CURTAIN_SLOTS,
+      params: windowBayCurtainParams,
+      build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: false }),
+      planDetail: windowBayCurtainPlan,
+    },
+  ],
 });
 
 const storageWindowSeat = defineItem({
@@ -2773,6 +3287,7 @@ export default definePack({
     pipeRiser,
     cornerChase,
     windowSeatBookcases,
+    windowSeatCurtainBookcases,
     storageWindowSeat,
     banquette,
     mediaWall,

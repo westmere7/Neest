@@ -1249,6 +1249,42 @@ describe('pack models', () => {
     expect(styledParts.length).toBeGreaterThan(shadeOnlyParts.length);
     expect(shadeOnlyParts.length).toBeGreaterThan(cleanParts.length);
   });
+
+  it('builds structures:window-seat-curtain-bookcases with independent window and left/right shelf widths, shelf decor, brass sconces and always-on sheer curtain', () => {
+    const unit = ASSETS_BY_ID['structures:window-seat-curtain-bookcases'];
+    expect(unit).toBeDefined();
+    expect(unit.category).toBe('bedroom');
+    expect(unit.type).toBe('structure');
+    expect(unit.group).toBe('Built-ins');
+    expect(unit.params?.map((p) => p.id)).toEqual([
+      'windowWidth',
+      'leftShelfWidth',
+      'rightShelfWidth',
+      'seatHeight',
+      'topCabinetHeight',
+      'drawers',
+    ]);
+    expect(assetModels(unit).map((m) => m.id)).toEqual(['styled', 'empty-shelves']);
+
+    const styledParts = unit.build(unit.defaultSize);
+    const emptyParts = withModel(unit, 'empty-shelves').build(unit.defaultSize);
+    // Styled model includes shelf decor while both models always keep the full-height pleated sheer curtain prism.
+    expect(styledParts.length).toBeGreaterThan(emptyParts.length);
+    const curtainPrism = (ps: typeof styledParts) => ps.find((p) => p.slot === 'fabric' && p.shape === 'prism');
+    expect(curtainPrism(styledParts)).toBeDefined();
+    expect(curtainPrism(emptyParts)).toBeDefined();
+
+    // Independent editing of leftShelfWidth, windowWidth, and rightShelfWidth updates total width and each bay independently.
+    const wideLeft = unit.build(unit.defaultSize, { leftShelfWidth: 1.0, windowWidth: 1.8, rightShelfWidth: 0.45 });
+    const allBounds = wideLeft.map(worldBounds);
+    const minX = Math.min(...allBounds.map((b) => b.min[0]));
+    const maxX = Math.max(...allBounds.map((b) => b.max[0]));
+    expect(maxX - minX).toBeCloseTo(1.0 + 1.8 + 0.45, 2);
+    // Curtain still spans the exact 1.8 m window bay, shifted right because left shelf (1.0 m) is wider than right shelf (0.45 m).
+    const curtBox = worldBounds(curtainPrism(wideLeft)!);
+    expect(curtBox.max[0] - curtBox.min[0]).toBeCloseTo(1.8 - 0.044, 2);
+    expect((curtBox.min[0] + curtBox.max[0]) / 2).toBeCloseTo((1.0 - 0.45) / 2, 2);
+  });
 });
 
 describeAssetChecks(packItems);

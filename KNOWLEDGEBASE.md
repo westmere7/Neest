@@ -3218,3 +3218,12 @@ Known limitations (also in README):
      exactly 2 angled throw pillows. Includes Shape Editor params + 3D handles (`shelfWidth`, `seatHeight`,
      `soffitHeight`, `cornerRadius`, `drawers`), 3 models (`styled` with rounded-top Roman shade & ceramic shelf
      decor, `shade-only`, `clean`), and 4 finish variants (done).
+293. Added `structures:window-seat-curtain-bookcases` (**Window seat with bookcases, sconces & sheer curtain**,
+     `packs/structures.pack.ts`, `category: 'bedroom'`, `type: 'structure'`, `group: 'Built-ins'`, default
+     `3.1 × 0.58 × 2.72 m`): floor-to-ceiling greige shaker joinery with stepped crown moulding, upper bridge shaker
+     cupboards, flanking 4-tier illuminated LED bookcases with lower double cupboards and curated shelf decor (books,
+     framed prints, sculptural vases/bowls/bookends), brass articulated reading sconces on both inner alcove cheeks,
+     3–5 under-seat shaker drawers with brass knobs, thick daybed cushion with 2 cylindrical bolsters and a row of
+     back throw pillows, and an always-present full-height pleated sheer curtain. Shape Editor supports independent
+     `windowWidth`, `leftShelfWidth`, and `rightShelfWidth` (plus `seatHeight`, `topCabinetHeight`, `drawers`) with
+     3D handles, 2 models (`styled`, `empty-shelves` — both keeping the curtain), and 4 finish variants (done).
