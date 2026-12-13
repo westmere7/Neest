@@ -3341,3 +3341,10 @@ Known limitations (also in README):
      Shape-editable (`showcaseWidth`, `0.36–1.6 m`) right-hand 4-tier warm-LED ultra-clear `showcase-glass` luxury
      handbag showcase over a closed lower cupboard, oak carcass default (plus greige/white/oak/navy variants), and
      `with-bags` (default) / `empty` models (done).
+311. Added `branded-appliances-vn:karofi-kaq-d36` (**Karofi KAQ-D36 RO water purifier**,
+     `packs/branded-appliances-vn.pack.ts`, `category: 'kitchen'`, `type: 'appliances'`, `group: 'Small appliances'`,
+     published cabinet `0.31 × 0.38 × 0.96 m`, `1.16 m` overall with top gooseneck tap, `4,590,000 VND`): standing
+     10-stage Smax RO purifier with jet-black edge-to-edge tempered glass front & top deck (`fridge-glass-black`),
+     dark powder-coated steel chassis, Karofi blue accent stripe & status dots (`karofi-blue`), removable drip tray
+     grate, and a gleaming chrome gooseneck drinking tap with quarter-turn lever handle (plus Slate grey & White
+     finish variants) (done).

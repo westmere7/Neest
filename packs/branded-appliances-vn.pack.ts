@@ -263,6 +263,120 @@ const karofi = defineItem({
   ]),
 });
 
+const karofiKaqD36 = defineItem({
+  id: 'karofi-kaq-d36',
+  name: 'Karofi KAQ-D36 RO water purifier',
+  category: 'kitchen',
+  type: 'appliances',
+  group: 'Small appliances',
+  tags: [
+    ...TAGS,
+    'karofi',
+    'kaq-d36',
+    'kaq d36',
+    'máy lọc nước',
+    'máy lọc nước karofi',
+    'tủ đứng',
+    'water purifier',
+    'ro',
+    '10 lõi',
+    'smax',
+    'drinking water',
+    'vietnamese brand',
+  ],
+  description:
+    'Floor-standing 10-stage Smax RO water purifier (máy lọc nước tủ đứng) from Vietnamese brand Karofi: jet-black edge-to-edge tempered glass front and top deck, dark powder-coated steel cabinet, Karofi blue accent strip with status LEDs, removable drip tray pad and a gleaming chrome gooseneck tap on top.',
+  // Published cabinet: 310 × 380 × 960 mm; overall height including top gooseneck tap: 1160 mm.
+  ...fixed(0.31, 0.38, 1.16),
+  mount: 'floor',
+  defaultElevation: 0,
+  wallSnap: true,
+  price: {
+    vnd: 4_590_000,
+    estimate: false,
+    source: 'https://karofimiennam.vn/san-pham/may-loc-nuoc-karofi-kaq-d36/',
+  },
+  slots: [
+    matSlot('glass', 'Tempered glass front & top', 'fridge-glass-black'),
+    matSlot('body', 'Steel cabinet body', 'metal-black-matte'),
+    matSlot('tap', 'Chrome gooseneck tap & trim', 'metal-chrome'),
+    matSlot('accent', 'Karofi blue accent & LEDs', 'karofi-blue'),
+  ],
+  variants: [
+    { id: 'grey', name: 'Slate grey glass (KAQ-D36S)', materials: { body: 'metal-gunmetal', glass: 'rice-cooker-panel' } },
+    { id: 'white', name: 'White & silver', materials: { body: 'metal-white-powder', glass: 'laminate-white-gloss' } },
+  ],
+  build: ({ w, d, h }) => {
+    const zb = -d / 2;
+    const zf = d / 2;
+    const footH = 0.018;
+    const cabTop = 0.948;
+    const glassTop = 0.96;
+    const frontT = 0.012;
+    const parts: Part[] = [
+      // Four low rubber anti-slip feet tucked beneath the cabinet corners.
+      ...[
+        [-w / 2 + 0.032, zb + 0.036],
+        [w / 2 - 0.032, zb + 0.036],
+        [-w / 2 + 0.032, zf - 0.038],
+        [w / 2 - 0.032, zf - 0.038],
+      ].map(([fx, fz]) => vcyl('body', fx, fz, 0, footH, 0.018, o)),
+
+      // Powder-coated steel standing cabinet carcass (sides & rear).
+      span('body', [-w / 2, w / 2], [footH, cabTop], [zb, zf - frontT], { bevel: 0.006 }),
+
+      // Edge-to-edge glossy black tempered glass front panel & top deck.
+      span('glass', [-w / 2 + 0.001, w / 2 - 0.001], [footH + 0.002, cabTop], [zf - frontT, zf - 0.002], { bevel: 0.003 }),
+      span('glass', [-w / 2 + 0.001, w / 2 - 0.001], [cabTop, glassTop], [zb + 0.001, zf - 0.001], { bevel: 0.003, plan: false }),
+
+      // Subtle chrome horizontal top-edge bezel & Karofi emblem bar across the upper glass front.
+      span('tap', [-w / 2 + 0.006, w / 2 - 0.006], [cabTop - 0.008, cabTop - 0.002], [zf - 0.002, zf], o),
+      span('tap', [-0.048, 0.048], [0.855, 0.872], [zf - 0.002, zf], { bevel: 0.001, plan: false }),
+
+      // Signature Karofi blue decorative accent stripe & 3 status indicator dots on the front glass.
+      span('accent', [-w / 2 + 0.022, w / 2 - 0.022], [0.79, 0.796], [zf - 0.002, zf], o),
+      span('accent', [-w / 2 + 0.022, -w / 2 + 0.029], [0.22, 0.79], [zf - 0.002, zf], o),
+      ...[-0.028, 0, 0.028].map((dx) => sphere('accent', [dx, 0.822, zf - 0.001], 0.0045, o)),
+
+      // Compact circular drip-tray pad + chrome grate on the front-center of the top glass deck.
+      vcyl('body', 0, 0.082, glassTop, glassTop + 0.008, 0.068, o),
+      ...slats('tap', [-0.046, 0.046], [glassTop + 0.008, glassTop + 0.011], [0.038, 0.126], 6, { axis: 'z', gap: 0.45, plan: false }),
+    ];
+
+    // Gleaming stainless/chrome gooseneck drinking-water tap mounted on the glass top deck.
+    const zTap = -0.022;
+    const archR = 0.052;
+    const yRiserTop = Math.min(h - archR - 0.012, glassTop + 0.136);
+    const zSpout = zTap + archR * 2;
+    parts.push(
+      // Round chrome mounting escutcheon + valve body collar.
+      vcyl('tap', 0, zTap, glassTop, glassTop + 0.01, 0.024, o),
+      vcyl('tap', 0, zTap, glassTop + 0.01, glassTop + 0.052, 0.013, o),
+      // Quarter-turn lever handle protruding to the right with a subtle blue indicator cap.
+      rod('tap', [0.012, glassTop + 0.036, zTap], [0.064, glassTop + 0.044, zTap], 0.0048, o),
+      sphere('accent', [0.066, glassTop + 0.044, zTap], 0.0052, o),
+      // Vertical gooseneck riser tube.
+      vcyl('tap', 0, zTap, glassTop + 0.052, yRiserTop, 0.0068, o),
+      // Smooth 180° arched gooseneck bend curving forward over the drip tray.
+      torus('tap', [0, yRiserTop, zTap + archR], archR, 0.0068, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
+      // Short downward spout nozzle + chrome aerator tip.
+      vcyl('tap', 0, zSpout, yRiserTop - 0.024, yRiserTop, 0.0068, o),
+      vcyl('tap', 0, zSpout, yRiserTop - 0.032, yRiserTop - 0.024, 0.0082, o),
+    );
+
+    return parts;
+  },
+  planDetail: ({ w, d }) => [rectPoly(-w / 2 + 0.008, -d / 2 + 0.008, w / 2 - 0.008, d / 2 - 0.008), circle([0, 0.082], 0.068), circle([0, -0.022], 0.024)],
+  brand: brand('Karofi', 'KAQ-D36', 'RO Water Purifier 10-stage Smax (standing cabinet)', 'https://karofimiennam.vn/san-pham/may-loc-nuoc-karofi-kaq-d36/', [
+    ['Cabinet (W × D × H)', '310 × 380 × 960 mm (≈ 1160 mm with gooseneck tap)'],
+    ['Weight', '≈ 23 kg'],
+    ['Filtration', '10-stage Smax RO system (100 GPD membrane, 20 L/h)'],
+    ['Tank capacity', '5–6 L pressure tank, 1 ambient pure water tap'],
+    ['Cabinet', 'Edge-to-edge black tempered glass front & top'],
+    ['Brand', 'Vietnamese'],
+  ]),
+});
+
 // ---------------------------------------------------------------------------
 // More kitchen, cooling and household appliances
 // ---------------------------------------------------------------------------
@@ -750,6 +864,7 @@ export default definePack({
     riceCooker,
     microwave,
     karofi,
+    karofiKaqD36,
     hafeleHood,
     philipsPressureCooker,
     panaOven,
@@ -763,5 +878,6 @@ export default definePack({
     { id: 'fridge-glass-black', name: 'Black glass door', category: 'glass', color: '#1c1d20', roughness: 0.12, metalness: 0.2 },
     { id: 'rice-cooker-panel', name: 'Grey control panel', category: 'solid', color: '#5d6168', roughness: 0.3 },
     { id: 'vn-pet-bottle-blue', name: 'Blue PET water bottle', category: 'glass', color: '#9cc8e6', roughness: 0.06, opacity: 0.45 },
+    { id: 'karofi-blue', name: 'Karofi signature blue', category: 'solid', color: '#1478c8', roughness: 0.25 },
   ],
 });
