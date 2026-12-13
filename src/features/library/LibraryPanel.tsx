@@ -87,6 +87,7 @@ import { DOOR_KINDS, WINDOW_KINDS, WallPresetCards, extraOpeningIcon } from './B
 import { OpeningBuildOptions } from './OpeningBuildOptions';
 import './library.css';
 import { CategoryButton, CategoryHeading, CategoryRail, useRailCollapsed } from './CategoryRail';
+import { matchesPreparedQuery, prepareSearchQuery } from './search';
 import { servicesSearchText } from '@/domain/model/services';
 import { toUi } from '@/components/uiScale';
 
@@ -572,13 +573,14 @@ function FurnitureTab({ isMobile }: { isMobile: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [custom, packs],
   );
-  const q = query.trim().toLowerCase();
+  const pq = useMemo(() => prepareSearchQuery(query), [query]);
+  const q = pq.raw;
   // Groups: the user's saved groups, then the ready-made ones by shelf, as ordinary item cards —
   // under the Groups entry of the sidebar, and among the results when searching everything.
   const groupMatch = useMemo(
     () => (a: { name: string; tags: string[]; description?: string; group: string }) =>
-      !q || `${a.name} ${a.tags.join(' ')} ${a.description ?? ''} ${a.group}`.toLowerCase().includes(q),
-    [q],
+      !q || matchesPreparedQuery(`${a.name} ${a.tags.join(' ')} ${a.description ?? ''} ${a.group}`, pq),
+    [pq, q],
   );
   // Pack items resolve in place when `packs` changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -596,13 +598,13 @@ function FurnitureTab({ isMobile }: { isMobile: boolean }) {
     () =>
       all.filter((a) => {
         if (q) {
-          const hay = `${a.name} ${a.tags.join(' ')} ${ASSET_CATEGORY_LABELS[a.category]} ${ASSET_TYPE_LABELS[a.type]} ${a.group} ${a.pack?.name ?? ''} ${furnitureCategorySearchText(a)} ${a.plant ? plantSearchText(a.plant) : ''} ${servicesSearchText(a.services)}`;
-          if (!hay.toLowerCase().includes(q)) return false;
+          const hay = `${a.name} ${a.id} ${a.tags.join(' ')} ${a.brand ? `${a.brand.name} ${a.brand.model}` : ''} ${ASSET_CATEGORY_LABELS[a.category]} ${ASSET_TYPE_LABELS[a.type]} ${a.group} ${a.pack?.name ?? ''} ${furnitureCategorySearchText(a)} ${a.plant ? plantSearchText(a.plant) : ''} ${servicesSearchText(a.services)}`;
+          if (!matchesPreparedQuery(hay, pq)) return false;
         }
         if (favOnly && !favourites.includes(a.id)) return false;
         return true;
       }),
-    [all, q, favOnly, favourites],
+    [all, pq, q, favOnly, favourites],
   );
 
   // Live item counts per category so the left rail shows exact counts (and live search counts).
@@ -910,18 +912,19 @@ function StructureTab({ isMobile }: { isMobile: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [packs],
   );
-  const q = query.trim().toLowerCase();
+  const pq = useMemo(() => prepareSearchQuery(query), [query]);
+  const q = pq.raw;
   const baseList = useMemo(
     () =>
       structureAll.filter((a) => {
         if (q) {
-          const hay = `${a.name} ${a.tags.join(' ')} ${ASSET_CATEGORY_LABELS[a.category]} ${ASSET_TYPE_LABELS[a.type]} ${a.group} ${a.pack?.name ?? ''} ${furnitureCategorySearchText(a)}`;
-          if (!hay.toLowerCase().includes(q)) return false;
+          const hay = `${a.name} ${a.id} ${a.tags.join(' ')} ${ASSET_CATEGORY_LABELS[a.category]} ${ASSET_TYPE_LABELS[a.type]} ${a.group} ${a.pack?.name ?? ''} ${furnitureCategorySearchText(a)}`;
+          if (!matchesPreparedQuery(hay, pq)) return false;
         }
         if (favOnly && !favourites.includes(a.id)) return false;
         return true;
       }),
-    [structureAll, q, favOnly, favourites],
+    [structureAll, pq, q, favOnly, favourites],
   );
 
   const recentSet = useMemo(() => new Set(recents), [recents]);

@@ -4577,6 +4577,22 @@
    "file": "shelving-unit_model_empty.webp",
    "fp": "0ec0bd41f0ab25b4"
   },
+  "shelving:a-frame-rack-mirror": {
+   "file": "shelving_a-frame-rack-mirror.webp",
+   "fp": "62cb80df1241c18f"
+  },
+  "shelving:a-frame-rack-mirror@model:mirror-left": {
+   "file": "shelving_a-frame-rack-mirror_model_mirror-left.webp",
+   "fp": "fde6aa157c7985ff"
+  },
+  "shelving:a-frame-rack-mirror@model:mirror-right": {
+   "file": "shelving_a-frame-rack-mirror_model_mirror-right.webp",
+   "fp": "62cb80df1241c18f"
+  },
+  "shelving:a-frame-rack-mirror@model:mirror-right-no-boxes": {
+   "file": "shelving_a-frame-rack-mirror_model_mirror-right-no-boxes.webp",
+   "fp": "50038ca302607c7e"
+  },
   "shelving:bath-wall-shelf": {
    "file": "shelving_bath-wall-shelf.webp",
    "fp": "35b3f51f4395e124"
@@ -4804,6 +4820,14 @@
   "soft-curve-furniture:arched-leg-tea-table": {
    "file": "soft-curve-furniture_arched-leg-tea-table.webp",
    "fp": "5f5fbedeb496829d"
+  },
+  "soft-curve-furniture:curved-headboard-wall-panel": {
+   "file": "soft-curve-furniture_curved-headboard-wall-panel.webp",
+   "fp": "9292440b3201dc92"
+  },
+  "soft-curve-furniture:curved-headboard-wall-panel@model:with-backing": {
+   "file": "soft-curve-furniture_curved-headboard-wall-panel_model_with-backing.webp",
+   "fp": "b2e2fa15422349e6"
   },
   "soft-curve-furniture:curved-shoe-towel-cubby-cabinet": {
    "file": "soft-curve-furniture_curved-shoe-towel-cubby-cabinet.webp",

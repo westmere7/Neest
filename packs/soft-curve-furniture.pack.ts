@@ -3140,12 +3140,190 @@ const organicCaneCoffeeTable = defineItem({
   ],
 });
 
+// ───────────── 18. Curved headboard accent wall panel ─────────────
+
+function curvedPanelGeo(size: Size3, p?: ParamValues, withBacking = false) {
+  const { w, d, h } = size;
+  const sideM = withBacking ? Math.min(0.08, w * 0.04) : 0;
+  const topM = withBacking ? Math.min(0.16, h * 0.08) : 0;
+  const aw = Math.max(0.3, w - 2 * sideM);
+  const ah = Math.max(0.3, h - topM);
+  const maxR = Math.min(aw / 2 - 0.005, ah * 0.85);
+  const r = clamp(Number(p?.cornerRadius ?? 0.52), 0.06, Math.max(0.06, maxR));
+  const tw = clamp(Number(p?.trimWidth ?? 0.026), 0.01, Math.min(0.08, aw * 0.12, r * 0.65));
+  const showTrim = typeof p?.showTrim === 'boolean' ? p.showTrim : true;
+  return { w, d, h, aw, ah, r, tw, showTrim };
+}
+
+/** Flat-bottom, smoothly rounded-top-corners arch outline in [x, y]. */
+function archTopOutline(aw: number, ah: number, r: number, seg = 20): V2[] {
+  const hw = aw / 2;
+  const rr = clamp(r, 0.01, Math.min(hw - 0.001, ah - 0.001));
+  return dedupe([
+    [-hw, 0],
+    [hw, 0],
+    [hw, ah - rr],
+    ...arc(hw - rr, ah - rr, rr, rr, 0, Math.PI / 2, seg),
+    ...arc(-hw + rr, ah - rr, rr, rr, Math.PI / 2, Math.PI, seg),
+    [-hw, ah - rr],
+  ]);
+}
+
+/** Single simple U-arch strip outline for the raised curved perimeter moulding (zero holes). */
+function archTrimOutline(aw: number, ah: number, r: number, tw: number, seg = 20): V2[] {
+  const hw = aw / 2;
+  const rr = clamp(r, 0.02, Math.min(hw - 0.002, ah - 0.002));
+  const t = clamp(tw, 0.006, Math.min(hw * 0.4, rr - 0.006));
+  const hwIn = hw - t;
+  const ahIn = ah - t;
+  const rIn = Math.max(0.006, rr - t);
+  const outer: V2[] = [
+    [-hw, 0],
+    [-hw, ah - rr],
+    ...arc(-hw + rr, ah - rr, rr, rr, Math.PI, Math.PI / 2, seg),
+    ...arc(hw - rr, ah - rr, rr, rr, Math.PI / 2, 0, seg),
+    [hw, 0],
+  ];
+  const innerRev: V2[] = [
+    [hwIn, 0],
+    [hwIn, ahIn - rIn],
+    ...arc(hwIn - rIn, ahIn - rIn, rIn, rIn, 0, Math.PI / 2, seg),
+    ...arc(-hwIn + rIn, ahIn - rIn, rIn, rIn, Math.PI / 2, Math.PI, seg),
+    [-hwIn, 0],
+  ];
+  return dedupe([...outer, ...innerRev]);
+}
+
+function buildCurvedHeadboardWallPanel(size: Size3, p?: ParamValues, withBacking = false): Part[] {
+  const g = curvedPanelGeo(size, p, withBacking);
+  const { w, d, h, aw, ah, r, tw, showTrim } = g;
+  const zBack = -d / 2;
+  const parts: Part[] = [];
+
+  if (withBacking) {
+    const backT = clamp(d * 0.44, 0.006, d * 0.5);
+    const panelT = clamp(d * 0.24, 0.004, d * 0.3);
+    const trimT = Math.max(0.004, d - backT - panelT);
+    // Full-height rectangular backing wall with subtle vertical side-border grooves.
+    parts.push(
+      span('backing', [-w / 2, w / 2], [0, h], [zBack, zBack + backT]),
+      panelXY('panel', archTopOutline(aw, ah, r, 22), zBack + backT, panelT, false),
+    );
+    if (showTrim) {
+      parts.push(panelXY('trim', archTrimOutline(aw, ah, r, tw, 22), zBack + backT + panelT, trimT, false));
+    }
+  } else {
+    const panelT = showTrim ? clamp(d * 0.58, 0.008, d - 0.006) : d;
+    const trimT = Math.max(0.004, d - panelT);
+    // Standalone curved-top decorative accent panel mounted flush on the wall.
+    parts.push(panelXY('panel', archTopOutline(aw, ah, r, 22), zBack, panelT, true));
+    if (showTrim) {
+      parts.push(panelXY('trim', archTrimOutline(aw, ah, r, tw, 22), zBack + panelT, trimT, false));
+    }
+  }
+
+  return parts;
+}
+
+const curvedWallPanelParams: AssetParam[] = [
+  {
+    id: 'cornerRadius',
+    label: 'Top curve radius',
+    kind: 'length',
+    default: 0.52,
+    min: 0.06,
+    max: 1.8,
+    step: 0.02,
+    hint: 'Rounding of the top corners (drag up to half the width for a full semicircular arch)',
+    handle: (size, p) => {
+      const g = curvedPanelGeo(size, p);
+      return { at: [-g.aw / 2 + g.r, g.ah, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'trimWidth',
+    label: 'Moulding width',
+    kind: 'length',
+    default: 0.026,
+    min: 0.01,
+    max: 0.08,
+    step: 0.002,
+    hint: 'Width of the raised curved perimeter moulding trim',
+    handle: (size, p) => {
+      const g = curvedPanelGeo(size, p);
+      return { at: [-g.aw / 2 + g.tw, g.ah * 0.5, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'showTrim',
+    label: 'Raised perimeter moulding',
+    kind: 'toggle',
+    default: true,
+  },
+];
+
+const curvedHeadboardWallPanel = defineItem({
+  id: 'curved-headboard-wall-panel',
+  name: 'Curved headboard accent wall panel',
+  category: 'bedroom',
+  type: 'structure',
+  group: 'Built-ins',
+  mount: 'wall',
+  wallSnap: true,
+  defaultElevation: 0,
+  tags: [
+    'headboard wall',
+    'accent wall',
+    'arch panel',
+    'curved wall panel',
+    'wall moulding',
+    'wall decor',
+    'grasscloth',
+    'bedroom wall',
+    'tường cong',
+    'vách đầu giường',
+    'ốp tường đầu giường',
+    'trang trí đầu giường',
+  ],
+  description:
+    'A curved-top decorative headboard accent wall panel finished in textured natural grasscloth with a slim raised warm-white curved perimeter moulding — with adjustable top corner radius (up to a full arch) and an optional full-height backing wall.',
+  defaultSize: { w: 2.1, d: 0.036, h: 2.5 },
+  minSize: { w: 0.8, d: 0.02, h: 0.8 },
+  maxSize: { w: 4.5, d: 0.12, h: 3.0 },
+  slots: [
+    matSlot('panel', 'Curved accent panel', 'grasscloth-natural'),
+    matSlot('trim', 'Curved moulding trim', 'paint-warm-white'),
+  ],
+  params: curvedWallPanelParams,
+  variants: [
+    { id: 'linen-white', name: 'Natural linen & white trim', materials: { panel: 'fabric-linen', trim: 'paint-warm-white' } },
+    { id: 'greige-white', name: 'Warm greige & white trim', materials: { panel: 'paint-greige', trim: 'paint-warm-white' } },
+    { id: 'sage-white', name: 'Sage grasscloth & white trim', materials: { panel: 'grasscloth-sage', trim: 'paint-warm-white' } },
+    { id: 'oak-white', name: 'Light oak & white trim', materials: { panel: 'wood-oak-light', trim: 'paint-warm-white' } },
+    { id: 'stone-oak', name: 'Stone weave & oak trim', materials: { panel: 'fabric-stone', trim: 'wood-oak-light' } },
+  ],
+  build: (size, p) => buildCurvedHeadboardWallPanel(size, p, false),
+  planDetail: ({ w, d }) => [line([-w / 2, d / 2], [w / 2, d / 2])],
+  models: [
+    {
+      id: 'arch-panel',
+      name: 'Curved panel with moulding',
+    },
+    {
+      id: 'with-backing',
+      name: 'Curved panel on full-height backing wall',
+      slots: [matSlot('backing', 'Full-height backing wall', 'paint-greige')],
+      build: (size, p) => buildCurvedHeadboardWallPanel(size, p, true),
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
   author: 'Neest',
   description:
-    'Sculptural, rounded pieces in walnut, oak, bouclé and velvet: a stacked-sphere pedestal table, a wall-backed peninsula table on a turned bead leg, an oval-back chair, a leaf pendant, a dome sconce, an arched tea table, a palm-leaf fan, a fluted oval coffee table, an organic oak & cane coffee table, a floating vanity shelf, a shouldered mirror, a rounded-corner full-length wall mirror, a curved-waterfall shoe & towel cubby cabinet, a horizontal sage watercolor hills wall painting, a donut pouf and a rolled-headboard bed. All resize freely.',
+    'Sculptural, rounded pieces in walnut, oak, bouclé and velvet: a stacked-sphere pedestal table, a wall-backed peninsula table on a turned bead leg, an oval-back chair, a leaf pendant, a dome sconce, an arched tea table, a palm-leaf fan, a fluted oval coffee table, an organic oak & cane coffee table, a curved headboard accent wall panel, a floating vanity shelf, a shouldered mirror, a rounded-corner full-length wall mirror, a curved-waterfall shoe & towel cubby cabinet, a horizontal sage watercolor hills wall painting, a donut pouf and a rolled-headboard bed. All resize freely.',
   license: 'CC0-1.0',
   patterns: packPatterns,
   materials: packMaterials,
@@ -3161,6 +3339,7 @@ export default definePack({
     palmLeafFan,
     flutedOvalTable,
     organicCaneCoffeeTable,
+    curvedHeadboardWallPanel,
     vanityShelf,
     shoulderedMirror,
     roundedRectWallMirror,

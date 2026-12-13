@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { CategoryButton, CategoryHeading, CategoryRail, useRailCollapsed } from '@/features/library/CategoryRail';
+import { matchesSearchText } from '@/features/library/search';
 import { MaterialSchema, type MaterialCategory, type MaterialDefinition, type PhotoTextureRef, type Project } from '@/domain/model/schema';
 import {
   assignMaterial,
@@ -114,19 +115,10 @@ export function availableMaterials(project: Project): MaterialDefinition[] {
   return out;
 }
 
-const foldSearch = (s: string): string =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase();
-
-/** Accent-insensitive multi-word match against a material's name, category, id and pattern id. */
+/** Accent-, order- and punctuation-insensitive multi-word match against a material's metadata. */
 export function matchesMaterialQuery(m: MaterialDefinition, query: string): boolean {
-  const q = foldSearch(query).trim();
-  if (!q) return true;
-  const hay = foldSearch(`${m.name} ${m.category} ${MATERIAL_CATEGORY_LABELS[m.category]} ${m.id} ${m.texture?.patternId ?? ''}`);
-  return q.split(/\s+/).every((tok) => hay.includes(tok));
+  const hay = `${m.name} ${m.category} ${MATERIAL_CATEGORY_LABELS[m.category]} ${m.id} ${m.texture?.patternId ?? ''}`;
+  return matchesSearchText(hay, query);
 }
 
 /**

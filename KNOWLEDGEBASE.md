@@ -3311,3 +3311,21 @@ Known limitations (also in README):
      2 rear swivel castors, rear diagonal X-brace wire, perforated steel mesh top tray (`lennart-perforated-mesh`
      pattern), and 3 slide-out perforated mesh basket drawers in White / Dark grey / Matte black, with `closed` and
      `top-open` models (done).
+306. Upgraded Library & Materials search (`src/features/library/search.ts`, `LibraryPanel.tsx`, `MaterialUI.tsx`) to
+     order-independent, accent-insensitive, punctuation-tolerant multi-word matching (`prepareSearchQuery` /
+     `matchesPreparedQuery`): every search token only needs to appear anywhere in the item metadata (so `"Single shelf"`
+     and `"shelf single"` both find `"Single floating wall shelf"`), and punctuation/hyphens are normalized as word
+     separators and stripped forms (so `"single"`, `"shelf"`, `"single shelf"`, `"singleshelf"` all match
+     `"Single-shelf"` or `"Arch-groove shoe cabinet"`), with unit tests in `src/features/library/search.test.ts` (done).
+307. Added `soft-curve-furniture:curved-headboard-wall-panel` (**Curved headboard accent wall panel**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'bedroom'`, `type: 'structure'`, `group: 'Built-ins'`,
+     wall-mounted `2.1 × 0.036 × 2.5 m`): curved-top decorative accent wall panel in textured natural grasscloth
+     (`grasscloth-natural`) framed by a continuous slim raised warm-white perimeter moulding (`paint-warm-white`) with
+     Shape Editor controls (`cornerRadius`, `trimWidth`, `showTrim`), 5 material finish variants, and 2 models
+     (`arch-panel` standalone + `with-backing` full-height backing wall) (done).
+308. Added `shelving:a-frame-rack-mirror` (**A-frame clothes rack with mirror & storage boxes**,
+     `packs/shelving.pack.ts`, `category: 'bedroom'`, `type: 'storage'`, `group: 'Wardrobes'`, `1.05 × 0.44 × 1.65 m`):
+     clean empty natural-pine A-frame garment rack with an empty wooden hanging bar, two slatted wood shelves, a tall
+     vertical wood-framed reflective mirror (`glass-mirror`) standing on the upper shelf (default right side, plus left
+     side and no-boxes models), two minimalist matte-white lidded storage boxes with wood dot pulls on the lower shelf,
+     and Shape Editor controls (`mirrorWidth`, `shelfGap`) (done).

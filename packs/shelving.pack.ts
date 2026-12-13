@@ -2948,6 +2948,244 @@ const singleFloatingShelf = defineItem({
 });
 
 // ---------------------------------------------------------------------------
+// A-frame wooden clothes rack with tall mirror & 2 minimalist white boxes
+// ---------------------------------------------------------------------------
+
+function aFrameRackGeo(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const legT = 0.024;
+  const legW = 0.032;
+  const xIn0 = -w / 2 + legT;
+  const xIn1 = w / 2 - legT;
+  const innerW = Math.max(0.4, xIn1 - xIn0);
+  const y1 = 0.13;
+  const y2 = clamp(Number(p?.shelfGap ?? 0.48), 0.36, Math.min(0.68, h - 0.85));
+  const mirrorW = clamp(Number(p?.mirrorWidth ?? 0.34), 0.22, Math.min(0.65, innerW * 0.56));
+  return { w, d, h, legT, legW, xIn0, xIn1, innerW, y1, y2, mirrorW };
+}
+
+function aFrameRackParams(mirrorSide: 'right' | 'left'): AssetParam[] {
+  const s = mirrorSide === 'right' ? 1 : -1;
+  return [
+    {
+      id: 'mirrorWidth',
+      label: 'Mirror width',
+      kind: 'length',
+      default: 0.34,
+      min: 0.22,
+      max: 0.65,
+      step: 0.02,
+      handle: (size, p) => {
+        const g = aFrameRackGeo(size, p);
+        const edgeX = mirrorSide === 'right' ? g.xIn1 - 0.018 - g.mirrorW : g.xIn0 + 0.018 + g.mirrorW;
+        return { at: [edgeX, (g.y2 + g.h) / 2, 0.05], dir: [-s, 0, 0] };
+      },
+    },
+    {
+      id: 'shelfGap',
+      label: 'Upper shelf height',
+      kind: 'length',
+      default: 0.48,
+      min: 0.36,
+      max: 0.68,
+      step: 0.02,
+      handle: (size, p) => {
+        const g = aFrameRackGeo(size, p);
+        return { at: [0, g.y2, g.d * 0.28], dir: [0, 1, 0] };
+      },
+    },
+  ];
+}
+
+const A_FRAME_RIGHT_PARAMS = aFrameRackParams('right');
+const A_FRAME_LEFT_PARAMS = aFrameRackParams('left');
+
+function buildAFrameRackMirror(
+  size: Size3,
+  p: ParamValues | undefined,
+  opts: { mirrorSide: 'right' | 'left'; withBoxes: boolean },
+): Part[] {
+  const g = aFrameRackGeo(size, p);
+  const { w, d, h, legW, xIn0, xIn1, innerW, y1, y2, mirrorW } = g;
+  const zFoot = d / 2 - 0.004;
+  const parts: Part[] = [];
+
+  // Left and right solid-wood A-frame legs (flat on the floor, mitered cleanly at the top apex).
+  const frontLegPts: V2[] = [
+    [zFoot, 0],
+    [zFoot - legW, 0],
+    [0.002, h],
+    [0.002 + legW, h],
+  ];
+  const backLegPts: V2[] = [
+    [-zFoot, 0],
+    [-zFoot + legW, 0],
+    [-0.002, h],
+    [-0.002 - legW, h],
+  ];
+  for (const [lx0, lx1] of [
+    [-w / 2, xIn0],
+    [xIn1, w / 2],
+  ] as [number, number][]) {
+    parts.push(
+      sideProfile('wood', frontLegPts, lx0, lx1),
+      sideProfile('wood', backLegPts, lx0, lx1),
+      // Top apex tie block joining the front & back A-frame legs cleanly.
+      span('wood', [lx0, lx1], [h - 0.056, h], [-0.024, 0.024], { bevel: 0.002, plan: false }),
+    );
+  }
+
+  // Empty round wooden top hanging bar across the A-frame apex (no clothes or hangers).
+  parts.push(rodX('wood', xIn0, xIn1, h - 0.04, 0, 0.013, { plan: false }));
+
+  // Helper: Z half-span inside the front & back A-frame legs at height y.
+  const zInnerAt = (y: number) => Math.max(0.06, (zFoot - legW) * (1 - y / h) + 0.008);
+
+  // Two slatted wood shelves (tầng 1 at y1, tầng 2 / kệ cao at y2).
+  const railH = 0.022;
+  const slatT = 0.012;
+  const slatW = 0.026;
+  const nSlats = clamp(Math.round(innerW / 0.052), 8, 22);
+  const slatXs = spaced(nSlats, xIn0 + slatW / 2 + 0.012, xIn1 - slatW / 2 - 0.012);
+
+  for (const [si, sy] of [y1, y2].entries()) {
+    const zSpan = zInnerAt(sy);
+    const zRail = zSpan - 0.018;
+    const isPlan = si === 0;
+    // Left & right side cross-bars linking front and back legs at shelf height.
+    parts.push(
+      span('wood', [-w / 2, xIn0], [sy - railH, sy], [-zSpan, zSpan], { bevel: 0.002, plan: isPlan }),
+      span('wood', [xIn1, w / 2], [sy - railH, sy], [-zSpan, zSpan], { bevel: 0.002, plan: isPlan }),
+      // Front & back horizontal shelf stringers supporting the slats.
+      span('wood', [xIn0, xIn1], [sy - railH, sy], [zRail - 0.016, zRail], { bevel: 0.002, plan: isPlan }),
+      span('wood', [xIn0, xIn1], [sy - railH, sy], [-zRail, -zRail + 0.016], { bevel: 0.002, plan: isPlan }),
+    );
+    // Front-to-back wooden slats across the shelf.
+    for (const sx of slatXs) {
+      parts.push(span('wood', [sx - slatW / 2, sx + slatW / 2], [sy, sy + slatT], [-zRail, zRail], { bevel: 0.002, plan: false }));
+    }
+  }
+
+  // Tall vertical wood-framed mirror standing upright on the upper shelf (tầng 2) and leaning gently against the top rail.
+  const yMirBot = y2 + slatT;
+  const yMirTop = h - 0.064;
+  const mh = Math.max(0.55, yMirTop - yMirBot);
+  const mx = opts.mirrorSide === 'right' ? xIn1 - mirrorW / 2 - 0.018 : xIn0 + mirrorW / 2 + 0.018;
+  const zSpan2 = zInnerAt(y2);
+  const zMirBot = Math.min(zSpan2 - 0.032, 0.068);
+  const zMirTop = -0.014;
+  const mDepth = 0.02;
+  const mBar = 0.02;
+  const tiltA = Math.atan2(Math.max(0.02, zMirBot - zMirTop), mh);
+  const pv: V3 = [mx, yMirBot, zMirBot - mDepth];
+
+  parts.push(
+    // Four slim wooden mirror frame stiles & rails.
+    tilted('wood', pv, tiltA, [0, mh - mBar / 2, mDepth / 2], [mirrorW, mBar, mDepth]),
+    tilted('wood', pv, tiltA, [0, mBar / 2, mDepth / 2], [mirrorW, mBar, mDepth]),
+    tilted('wood', pv, tiltA, [-mirrorW / 2 + mBar / 2, mh / 2, mDepth / 2], [mBar, mh - 2 * mBar, mDepth]),
+    tilted('wood', pv, tiltA, [mirrorW / 2 - mBar / 2, mh / 2, mDepth / 2], [mBar, mh - 2 * mBar, mDepth]),
+    // Solid wooden backing panel behind the mirror glass.
+    tilted('wood', pv, tiltA, [0, mh / 2, 0.003], [mirrorW - 2 * mBar + 0.004, mh - 2 * mBar + 0.004, 0.005]),
+    // Reflective mirror glass pane inset cleanly in front of the backing (no z-fighting).
+    tilted('mirror', pv, tiltA, [0, mh / 2, 0.012], [mirrorW - 2 * mBar - 0.001, mh - 2 * mBar - 0.001, 0.004]),
+  );
+
+  // Two minimalist white lidded storage boxes side-by-side on the lower shelf (tầng 1).
+  if (opts.withBoxes) {
+    const yBox0 = y1 + slatT;
+    const clear1 = Math.max(0.14, y2 - railH - yBox0);
+    const boxH = clamp(clear1 * 0.76, 0.14, 0.24);
+    const lidH = 0.024;
+    const bodyH = boxH - lidH - 0.002;
+    const zSpan1 = zInnerAt(y1) - 0.02;
+    const boxD = clamp(zSpan1 * 1.82, 0.2, 0.34);
+    const sidePad = 0.026;
+    const midGap = 0.032;
+    const boxW = Math.max(0.2, (innerW - 2 * sidePad - midGap) / 2);
+
+    for (const side of [-1, 1] as const) {
+      const cx = side < 0 ? xIn0 + sidePad + boxW / 2 : xIn1 - sidePad - boxW / 2;
+      const bx0 = cx - boxW / 2;
+      const bx1 = cx + boxW / 2;
+      parts.push(
+        // Matte white box body.
+        span('boxes', [bx0, bx1], [yBox0, yBox0 + bodyH], [-boxD / 2, boxD / 2], { bevel: 0.005, plan: false }),
+        // Clean fitted white lid with subtle 2 mm lip & shadow gap.
+        span('boxes', [bx0 - 0.002, bx1 + 0.002], [yBox0 + bodyH + 0.002, yBox0 + boxH], [-boxD / 2 - 0.002, boxD / 2 + 0.002], {
+          bevel: 0.004,
+          plan: false,
+        }),
+        // Minimalist centered round wooden dot knob on the front face.
+        cyl('wood', [cx, yBox0 + bodyH * 0.62, boxD / 2 + 0.006], 0.011, 0.012, { rotation: [Math.PI / 2, 0, 0], segments: 14, plan: false }),
+      );
+    }
+  }
+
+  return parts;
+}
+
+const aFrameRackMirror = defineItem({
+  id: 'a-frame-rack-mirror',
+  name: 'A-frame clothes rack with mirror & storage boxes',
+  category: 'bedroom',
+  type: 'storage',
+  group: 'Wardrobes',
+  tags: [
+    'a-frame',
+    'clothes rack',
+    'garment rack',
+    'mirror',
+    'standing mirror',
+    'storage boxes',
+    'slatted shelf',
+    'kệ chữ A',
+    'giá treo quần áo',
+    'kệ treo đồ có gương',
+    'hộp đựng đồ',
+  ],
+  description:
+    'A clean natural-wood A-frame clothes rack with an empty upper hanging bar, two slatted wood shelves, a tall vertical wood-framed mirror standing from the upper shelf on the right (or left) side, and two minimalist matte-white lidded storage boxes on the lower shelf.',
+  defaultSize: { w: 1.05, d: 0.44, h: 1.65 },
+  minSize: { w: 0.75, d: 0.36, h: 1.45 },
+  maxSize: { w: 1.6, d: 0.58, h: 1.95 },
+  price: { vnd: 1_850_000, estimate: true },
+  slots: [
+    matSlot('wood', 'Wood A-frame & mirror frame', 'wood-pine'),
+    matSlot('mirror', 'Mirror glass', 'glass-mirror'),
+    matSlot('boxes', 'White storage boxes', 'paint-warm-white'),
+  ],
+  variants: [
+    { id: 'light-oak', name: 'Light oak & white boxes', materials: { wood: 'wood-oak-light', boxes: 'paint-warm-white' } },
+    { id: 'walnut', name: 'Walnut & white boxes', materials: { wood: 'wood-walnut', boxes: 'paint-warm-white' } },
+    { id: 'warm-white', name: 'White frame & white boxes', materials: { wood: 'paint-warm-white', boxes: 'paint-warm-white' } },
+    { id: 'pine-greige', name: 'Pine & greige boxes', materials: { wood: 'wood-pine', boxes: 'paint-greige' } },
+  ],
+  build: (size, p) => buildAFrameRackMirror(size, p, { mirrorSide: 'right', withBoxes: true }),
+  planDetail: ({ w, d }) => [rectPoly(-w / 2, -d / 2, w / 2, d / 2), line([-w / 2, 0], [w / 2, 0])],
+  models: [
+    {
+      id: 'mirror-right',
+      name: 'Mirror on right + 2 white boxes',
+      params: A_FRAME_RIGHT_PARAMS,
+    },
+    {
+      id: 'mirror-left',
+      name: 'Mirror on left + 2 white boxes',
+      params: A_FRAME_LEFT_PARAMS,
+      build: (size, p) => buildAFrameRackMirror(size, p, { mirrorSide: 'left', withBoxes: true }),
+    },
+    {
+      id: 'mirror-right-no-boxes',
+      name: 'Mirror on right (no boxes)',
+      hide: ['boxes'],
+      params: A_FRAME_RIGHT_PARAMS,
+      build: (size, p) => buildAFrameRackMirror(size, p, { mirrorSide: 'right', withBoxes: false }),
+    },
+  ],
+});
+
+// ---------------------------------------------------------------------------
 // Patterns
 // ---------------------------------------------------------------------------
 
@@ -3104,6 +3342,7 @@ export default definePack({
     hatShelf,
     tallOakDecorTower,
     singleFloatingShelf,
+    aFrameRackMirror,
   ],
   patterns: PATTERNS,
   materials: [
