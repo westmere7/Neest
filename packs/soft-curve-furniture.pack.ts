@@ -2462,6 +2462,37 @@ const packMaterials: PackMaterial[] = [
     roughness: 0.86,
     pattern: { id: 'sage-hills-watercolor', scale: 1, contrast: 1 },
   },
+  {
+    id: 'warm-natural-oak',
+    name: 'Warm natural oak',
+    category: 'wood',
+    color: '#bc9163',
+    roughness: 0.56,
+    pattern: { id: 'wood-grain', scale: 0.9, contrast: 0.72 },
+  },
+  {
+    id: 'aged-stone-vase',
+    name: 'Aged travertine stoneware',
+    category: 'stone',
+    color: '#aba192',
+    roughness: 0.8,
+    pattern: { id: 'plaster', scale: 0.3, contrast: 0.62 },
+  },
+  {
+    id: 'coffee-book-taupe',
+    name: 'Warm taupe linen book cover',
+    category: 'fabric',
+    color: '#6f6960',
+    roughness: 0.88,
+    pattern: { id: 'weave', scale: 0.12, contrast: 0.45 },
+  },
+  {
+    id: 'eucalyptus-sage',
+    name: 'Silver-sage eucalyptus foliage',
+    category: 'solid',
+    color: '#6e7e67',
+    roughness: 0.78,
+  },
 ];
 
 type PaintingFrameStyle = 'float' | 'matted' | 'canvas';
@@ -2809,12 +2840,312 @@ const waterfallDeskTvConsole = defineItem({
   ],
 });
 
+// ───────────── 17. Organic oak & rattan cane coffee table with styled decor ─────────────
+
+/**
+ * Smooth asymmetric organic bean/cloud tabletop outline in plan, normalized to exact
+ * [-(w/2 - inset), w/2 - inset] × [-(d/2 - inset), d/2 - inset] bounds.
+ */
+function organicBeanOutline(w: number, d: number, inset = 0, seg = 64): V2[] {
+  const raw: V2[] = range(seg).map((i) => {
+    const a = (i / seg) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const pinchFront = Math.exp(-Math.pow((a - 1.18) / 0.5, 2)) * 0.28;
+    const pinchBack = Math.exp(-Math.pow((a - 4.42) / 0.62, 2)) * 0.15;
+    const leftLobe = Math.exp(-Math.pow((a - Math.PI) / 0.95, 2)) * 0.08;
+    const r = 1 - pinchFront - pinchBack + leftLobe;
+    return [c * r, s * r] as V2;
+  });
+  const xs = raw.map((p) => p[0]);
+  const zs = raw.map((p) => p[1]);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const z0 = Math.min(...zs);
+  const z1 = Math.max(...zs);
+  const hw = Math.max(0.05, w / 2 - inset);
+  const hd = Math.max(0.05, d / 2 - inset);
+  return dedupe(
+    raw.map(([x, z]) => [(((x - x0) / (x1 - x0)) * 2 - 1) * hw, (((z - z0) / (z1 - z0)) * 2 - 1) * hd] as V2),
+  );
+}
+
+/** Vertical panel in its own [along, y] plane, extruded `t` thick, centred at (cx, cz) and rotated `yaw` around world Y. */
+function rotatedPanelY(slot: string, pts: V2[], cx: number, cz: number, t: number, yaw: number, plan = false): Part {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const part: Part = {
+    shape: 'prism',
+    outline: pts.map(([lx, ly]) => [lx - mx, -(ly - my)] as V2),
+    height: t,
+    position: [cx + c * mx - s * (t / 2), my, cz - s * mx - c * (t / 2)],
+    rotation: [Math.PI / 2, 0, -yaw],
+    slot,
+  };
+  if (!plan) part.plan = false;
+  return part;
+}
+
+/**
+ * One rounded-bottom U-shaped solid oak sled leg framing a recessed rattan cane webbing panel.
+ * Built from a single simple U-strip polygon (outer U forward + inner U reversed) plus the inner cane panel.
+ */
+function caneSledLeg(cx: number, cz: number, L: number, H: number, yaw: number): Part[] {
+  const fw = clamp(L * 0.092, 0.032, 0.046);
+  const ft = clamp(L * 0.068, 0.024, 0.036);
+  const rOut = clamp(Math.min(L * 0.22, H * 0.34), 0.05, 0.1);
+  const rIn = Math.max(0.014, rOut - fw);
+  const hl = L / 2;
+  const seg = 12;
+
+  // Outer U contour: top-left → down → bottom-left arc → floor → bottom-right arc → up → top-right.
+  const outerU: V2[] = [
+    [-hl, H],
+    [-hl, rOut],
+    ...arc(-hl + rOut, rOut, rOut, rOut, Math.PI, Math.PI * 1.5, seg),
+    ...arc(hl - rOut, rOut, rOut, rOut, Math.PI * 1.5, Math.PI * 2, seg),
+    [hl, H],
+  ];
+  // Inner U contour (top-right → down → bottom-right inner arc → bottom-left inner arc → up → top-left).
+  const innerHi = hl - fw;
+  const innerURev: V2[] = [
+    [innerHi, H],
+    [innerHi, fw + rIn],
+    ...arc(innerHi - rIn, fw + rIn, rIn, rIn, 0, -Math.PI / 2, seg),
+    ...arc(-innerHi + rIn, fw + rIn, rIn, rIn, -Math.PI / 2, -Math.PI, seg),
+    [-innerHi, H],
+  ];
+  const framePoly = dedupe([...outerU, ...innerURev]);
+  const canePoly = dedupe([
+    [-innerHi + 0.002, H - 0.002],
+    ...arc(-innerHi + rIn + 0.002, fw + rIn + 0.002, Math.max(0.01, rIn - 0.002), Math.max(0.01, rIn - 0.002), Math.PI, Math.PI * 1.5, seg),
+    ...arc(innerHi - rIn - 0.002, fw + rIn + 0.002, Math.max(0.01, rIn - 0.002), Math.max(0.01, rIn - 0.002), Math.PI * 1.5, Math.PI * 2, seg),
+    [innerHi - 0.002, H - 0.002],
+  ]);
+
+  return [
+    rotatedPanelY('wood', framePoly, cx, cz, ft, yaw, true),
+    rotatedPanelY('cane', canePoly, cx, cz, Math.max(0.008, ft * 0.34), yaw, false),
+  ];
+}
+
+function buildOrganicCaneCoffeeTableBase(size: Size3): Part[] {
+  const { w, d, h } = size;
+  const topT = clamp(h * 0.085, 0.026, 0.038);
+  const H = h - topT;
+  const legL = clamp(Math.min(d * 0.63, w * 0.44), 0.3, 0.6);
+  const lx = w * 0.255;
+
+  const parts: Part[] = [
+    // Organic bean/cloud solid-oak tabletop with eased edges.
+    ...easedSlab('wood', (ins) => organicBeanOutline(w, d, ins), H, topT, 0.006),
+    // Two angled U-shaped solid oak sled legs filled with woven rattan cane webbing.
+    ...caneSledLeg(-lx, d * 0.02, legL, H, Math.PI / 2 + 0.16),
+    ...caneSledLeg(lx, -d * 0.02, legL, H, Math.PI / 2 - 0.16),
+    // Slim recessed under-top oak rail tying the two sled frames together.
+    span('wood', [-lx, lx], [H - 0.022, H - 0.001], [-0.022, 0.022], o),
+  ];
+  return keep(parts, size);
+}
+
+/**
+ * Exact tabletop decor matching the photo:
+ * - Two stacked coffee-table books (dark taupe bottom, light stone-grey top)
+ * - Sculptural footed travertine pedestal bowl on the books
+ * - Aged stoneware ovoid vase holding 7 arching silver-sage eucalyptus stems
+ */
+function buildOrganicCaneCoffeeTableDecor(size: Size3): Part[] {
+  const { w, d, h } = size;
+  const parts: Part[] = [];
+  const xMin = -w / 2 + 0.03;
+  const xMax = w / 2 - 0.03;
+  const zMin = -d / 2 + 0.03;
+  const zMax = d / 2 - 0.03;
+
+  // 1. Two stacked hardcover coffee-table books on the left-center lobe.
+  const scale = clamp(Math.min(w / 1.25, d / 0.78), 0.72, 1.22);
+  const bx = -w * 0.11;
+  const bz = d * 0.05;
+  const b1W = 0.27 * scale;
+  const b1D = 0.21 * scale;
+  const b1H = 0.024 * scale;
+  const b2W = 0.245 * scale;
+  const b2D = 0.19 * scale;
+  const b2H = 0.021 * scale;
+  const bRot1 = -0.22;
+  const bRot2 = -0.17;
+  parts.push(
+    box('books', [bx, h + b1H / 2, bz], [b1W, b1H, b1D], { rotation: [0, bRot1, 0], bevel: 0.002, plan: false }),
+    box('stone', [bx + 0.002, h + b1H / 2, bz + 0.002], [b1W - 0.008, b1H * 0.72, b1D - 0.008], { rotation: [0, bRot1, 0], plan: false }),
+    box('stone', [bx + 0.004, h + b1H + b2H / 2, bz - 0.003], [b2W, b2H, b2D], { rotation: [0, bRot2, 0], bevel: 0.002, plan: false }),
+    box('books', [bx + 0.004, h + b1H + b2H + 0.001, bz - 0.003], [b2W * 0.52, 0.002, b2D * 0.42], { rotation: [0, bRot2, 0], plan: false }),
+  );
+
+  // 2. Footed travertine pedestal bowl / candle dish resting centered on the top book.
+  const yBowl = h + b1H + b2H;
+  const br = 0.072 * scale;
+  const bh = 0.076 * scale;
+  const bowlProfile: V2[] = [
+    [0, 0],
+    [br * 0.5, 0],
+    [br * 0.5, bh * 0.28],
+    [br * 0.74, bh * 0.36],
+    [br * 0.98, bh * 0.56],
+    [br, bh * 0.88],
+    [br * 0.95, bh],
+    [br * 0.74, bh],
+    [br * 0.68, bh * 0.62],
+    [0, bh * 0.58],
+  ];
+  parts.push(lathe('stone', [bx + 0.004, yBowl, bz - 0.003], bowlProfile, { segments: 28, plan: false }));
+
+  // 3. Aged stoneware ovoid vase on the right-back section of the tabletop.
+  const vx = w * 0.16;
+  const vz = -d * 0.06;
+  const vr = 0.092 * scale;
+  const vh = 0.215 * scale;
+  const vaseProfile: V2[] = [
+    [0, 0],
+    [vr * 0.58, 0],
+    [vr * 0.86, vh * 0.18],
+    [vr, vh * 0.46],
+    [vr * 0.94, vh * 0.72],
+    [vr * 0.66, vh * 0.88],
+    [vr * 0.36, vh * 0.94],
+    [vr * 0.38, vh],
+    [vr * 0.3, vh],
+    [vr * 0.26, vh * 0.9],
+  ];
+  parts.push(lathe('stone', [vx, h, vz], vaseProfile, { segments: 28, plan: false }));
+
+  // 4. Airy bouquet of 9 arching silver-sage eucalyptus stems with paired round leaves.
+  const mouthY = h + vh * 0.9;
+  const maxReachX = Math.min(0.25 * scale, xMax - vx - 0.025, vx - xMin - 0.025);
+  const maxReachZ = Math.min(0.23 * scale, zMax - vz - 0.025, vz - zMin - 0.025);
+  const stemSpecs: { az: number; rF: number; hF: number; leafPairs: number }[] = [
+    { az: -2.65, rF: 0.94, hF: 0.96, leafPairs: 5 },
+    { az: -1.95, rF: 0.68, hF: 1.0, leafPairs: 5 },
+    { az: -1.2, rF: 0.82, hF: 0.9, leafPairs: 5 },
+    { az: -0.45, rF: 0.92, hF: 0.82, leafPairs: 5 },
+    { az: 0.28, rF: 0.96, hF: 0.72, leafPairs: 4 },
+    { az: 1.05, rF: 0.78, hF: 0.78, leafPairs: 5 },
+    { az: 1.85, rF: 0.74, hF: 0.86, leafPairs: 5 },
+    { az: 2.55, rF: 0.86, hF: 0.88, leafPairs: 5 },
+    { az: 3.1, rF: 0.36, hF: 0.94, leafPairs: 4 },
+  ];
+  const baseRise = 0.36 * scale;
+
+  for (const [si, st] of stemSpecs.entries()) {
+    const dx = Math.cos(st.az) * maxReachX * st.rF;
+    const dz = Math.sin(st.az) * maxReachZ * st.rF;
+    const rise = baseRise * st.hF;
+    const p0: V3 = [vx, mouthY, vz];
+    const p1: V3 = [clamp(vx + dx * 0.46, xMin, xMax), mouthY + rise * 0.58, clamp(vz + dz * 0.46, zMin, zMax)];
+    const p2: V3 = [clamp(vx + dx, xMin, xMax), mouthY + rise, clamp(vz + dz, zMin, zMax)];
+    parts.push(
+      rod('foliage', p0, p1, 0.0028 * scale, o),
+      rod('foliage', p1, p2, 0.0022 * scale, o),
+    );
+
+    // Paired silver-dollar eucalyptus discs along each arching stem.
+    const perpX = -Math.sin(st.az);
+    const perpZ = Math.cos(st.az);
+    for (let li = 0; li < st.leafPairs; li++) {
+      const f = 0.2 + (li / Math.max(1, st.leafPairs - 1)) * 0.78;
+      const onUpper = f > 0.5;
+      const t = onUpper ? (f - 0.5) * 2 : f * 2;
+      const a = onUpper ? p1 : p0;
+      const b = onUpper ? p2 : p1;
+      const sx = lerp(a[0], b[0], t);
+      const sy = lerp(a[1], b[1], t);
+      const sz = lerp(a[2], b[2], t);
+      const leafR = lerp(0.027, 0.015, f) * scale;
+      for (const side of [-1, 1] as const) {
+        const off = leafR * 0.82;
+        const lx = clamp(sx + perpX * side * off, xMin + leafR, xMax - leafR);
+        const lz = clamp(sz + perpZ * side * off, zMin + leafR, zMax - leafR);
+        const ly = sy + (side > 0 ? 0.006 : -0.004) * scale;
+        parts.push(
+          sphere('foliage', [lx, ly, lz], leafR, {
+            scale: [1, 0.85, 0.18],
+            rotation: [0.35 + ((si + li) % 3) * 0.18, st.az + side * 0.65, side * 0.4],
+            plan: false,
+          }),
+        );
+      }
+    }
+  }
+
+  return parts;
+}
+
+const organicCaneCoffeeTable = defineItem({
+  id: 'organic-cane-coffee-table',
+  name: 'Organic oak & cane coffee table',
+  category: 'living',
+  type: 'surfaces',
+  group: 'Coffee tables',
+  tags: [
+    'coffee table',
+    'sofa table',
+    'organic',
+    'cloud table',
+    'bean table',
+    'cane',
+    'rattan',
+    'oak',
+    'eucalyptus',
+    'travertine',
+    'bàn sofa',
+    'bàn trà',
+    'bàn trà mây',
+  ],
+  description:
+    'An organic cloud-shaped natural oak coffee table resting on two angled U-shaped solid oak sled legs inset with woven rattan cane webbing, styled by default with two stacked hardcover books, a footed travertine pedestal bowl, and an aged stoneware vase filled with arching silver-sage eucalyptus stems.',
+  defaultSize: { w: 1.25, d: 0.78, h: 0.38 },
+  minSize: { w: 0.85, d: 0.55, h: 0.3 },
+  maxSize: { w: 1.8, d: 1.15, h: 0.5 },
+  price: { vnd: 5_800_000, estimate: true },
+  slots: [
+    matSlot('wood', 'Oak top & sled legs', 'warm-natural-oak'),
+    matSlot('cane', 'Rattan cane webbing', 'cane-natural'),
+  ],
+  variants: [
+    { id: 'light-oak-cane', name: 'Light oak & natural cane', materials: { wood: 'wood-oak-light', cane: 'cane-natural' } },
+    { id: 'teak-cane', name: 'Warm teak & natural cane', materials: { wood: 'wood-teak', cane: 'cane-natural' } },
+    { id: 'walnut-cane', name: 'Walnut & natural cane', materials: { wood: 'wood-walnut', cane: 'cane-natural' } },
+    { id: 'ash-cane', name: 'White ash & natural cane', materials: { wood: 'wood-ash-white', cane: 'cane-natural' } },
+    { id: 'walnut-black-cane', name: 'Walnut & black cane', materials: { wood: 'wood-walnut', cane: 'cane-black' } },
+  ],
+  build: (size) => buildOrganicCaneCoffeeTableBase(size),
+  models: [
+    {
+      id: 'styled',
+      name: 'Styled (with books, travertine bowl & eucalyptus vase)',
+      slots: [
+        matSlot('stone', 'Travertine vase & bowl', 'aged-stone-vase'),
+        matSlot('books', 'Coffee-table books', 'coffee-book-taupe'),
+        matSlot('foliage', 'Eucalyptus bouquet', 'eucalyptus-sage'),
+      ],
+      props: (size) => buildOrganicCaneCoffeeTableDecor(size),
+    },
+    {
+      id: 'clean',
+      name: 'Table only (no decor)',
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
   author: 'Neest',
   description:
-    'Sculptural, rounded pieces in walnut, oak, bouclé and velvet: a stacked-sphere pedestal table, a wall-backed peninsula table on a turned bead leg, an oval-back chair, a leaf pendant, a dome sconce, an arched tea table, a palm-leaf fan, a fluted oval coffee table, a floating vanity shelf, a shouldered mirror, a rounded-corner full-length wall mirror, a curved-waterfall shoe & towel cubby cabinet, a horizontal sage watercolor hills wall painting, a donut pouf and a rolled-headboard bed. All resize freely.',
+    'Sculptural, rounded pieces in walnut, oak, bouclé and velvet: a stacked-sphere pedestal table, a wall-backed peninsula table on a turned bead leg, an oval-back chair, a leaf pendant, a dome sconce, an arched tea table, a palm-leaf fan, a fluted oval coffee table, an organic oak & cane coffee table, a floating vanity shelf, a shouldered mirror, a rounded-corner full-length wall mirror, a curved-waterfall shoe & towel cubby cabinet, a horizontal sage watercolor hills wall painting, a donut pouf and a rolled-headboard bed. All resize freely.',
   license: 'CC0-1.0',
   patterns: packPatterns,
   materials: packMaterials,
@@ -2829,6 +3160,7 @@ export default definePack({
     archedTeaTable,
     palmLeafFan,
     flutedOvalTable,
+    organicCaneCoffeeTable,
     vanityShelf,
     shoulderedMirror,
     roundedRectWallMirror,

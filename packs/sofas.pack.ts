@@ -565,6 +565,118 @@ function mirrorPartX(part: Part): Part {
   return rotation ? { ...part, position, rotation } : { ...part, position };
 }
 
+type M3 = [[number, number, number], [number, number, number], [number, number, number]];
+
+function mulM3(a: M3, b: M3): M3 {
+  const r = (i: number): [number, number, number] => [
+    a[i][0] * b[0][0] + a[i][1] * b[1][0] + a[i][2] * b[2][0],
+    a[i][0] * b[0][1] + a[i][1] * b[1][1] + a[i][2] * b[2][1],
+    a[i][0] * b[0][2] + a[i][1] * b[1][2] + a[i][2] * b[2][2],
+  ];
+  return [r(0), r(1), r(2)];
+}
+
+function eulerFromM3(m: M3): [number, number, number] {
+  const m02 = clamp(m[0][2], -1, 1);
+  const y = Math.asin(m02);
+  if (Math.abs(m02) < 0.999999) return [Math.atan2(-m[1][2], m[2][2]), y, Math.atan2(-m[0][1], m[0][0])];
+  return [Math.atan2(m[2][1], m[1][1]), y, 0];
+}
+
+/** 2D front silhouette of a karate-chopped feather-down throw pillow (crisp pinched ears + top V-dip). */
+function karatePillowOutline(pw: number, ph: number): [number, number][] {
+  const chop = ph * 0.19;
+  const hw = pw / 2;
+  const hh = ph / 2;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = -1 + (2 * i) / 10;
+    const dip = chop * Math.pow(1 - Math.abs(u), 1.55);
+    pts.push([u * hw, -(hh - dip)]);
+  }
+  for (let i = 1; i <= 5; i++) {
+    const v = 1 - (2 * i) / 5;
+    const puff = 1 + 0.03 * (1 - v * v) - 0.05 * Math.max(0, -v);
+    pts.push([hw * puff, -(v * hh)]);
+  }
+  for (let i = 1; i <= 6; i++) {
+    const u = 1 - (2 * i) / 6;
+    const sag = 1 + 0.025 * (1 - u * u);
+    pts.push([u * hw * 0.95, -(-hh * sag)]);
+  }
+  for (let i = 1; i < 5; i++) {
+    const v = -1 + (2 * i) / 5;
+    const puff = 1 + 0.03 * (1 - v * v) - 0.05 * Math.max(0, -v);
+    pts.push([-hw * puff, -(v * hh)]);
+  }
+  return pts;
+}
+
+/**
+ * Smooth, plump karate-chopped square throw pillow centred at `[cx, cy, cz]`, tilted backward by
+ * `tilt` and yawed around world Y by `yaw`. Combines a crisp thin pinched seam flange with smooth
+ * diagonal & central feather-down ellipsoids (pointed corners, V-chop dip, smooth puffy belly).
+ */
+function karatePillow(
+  slot: string,
+  [cx, cy, cz]: [number, number, number],
+  pw: number,
+  ph: number,
+  thick: number,
+  tilt = 0.2,
+  yaw = 0,
+): Part[] {
+  const cyaw = Math.cos(yaw);
+  const syaw = Math.sin(yaw);
+  const ct = Math.cos(-tilt);
+  const st = Math.sin(-tilt);
+  const ry: M3 = [[cyaw, 0, syaw], [0, 1, 0], [-syaw, 0, cyaw]];
+  const rx: M3 = [[1, 0, 0], [0, ct, -st], [0, st, ct]];
+  const baseM = mulM3(ry, rx);
+
+  const place = (lx: number, ly: number, lz: number, rzLocal: number): { pos: [number, number, number]; rot: [number, number, number] } => {
+    const px = cx + baseM[0][0] * lx + baseM[0][1] * ly + baseM[0][2] * lz;
+    const py = cy + baseM[1][0] * lx + baseM[1][1] * ly + baseM[1][2] * lz;
+    const pz = cz + baseM[2][0] * lx + baseM[2][1] * ly + baseM[2][2] * lz;
+    const czr = Math.cos(rzLocal);
+    const szr = Math.sin(rzLocal);
+    const rzM: M3 = [[czr, -szr, 0], [szr, czr, 0], [0, 0, 1]];
+    return { pos: [px, py, pz], rot: eulerFromM3(mulM3(baseM, rzM)) };
+  };
+
+  // Pinched outer flange prism rotated into the pillow plane (Rx(+pi/2) maps prism +y to pillow +z).
+  const a = Math.PI / 2 - tilt;
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const flangeT = Math.min(0.018, thick * 0.16);
+  const eyP = Math.asin(clamp(syaw * ca, -0.9999, 0.9999));
+  const exP = Math.atan2(sa, cyaw * ca);
+  const ezP = Math.atan2(-syaw * sa, cyaw);
+  const nx = syaw * sa;
+  const ny = ca;
+  const nz = cyaw * sa;
+
+  // Smooth plump feather-down body: two diagonal corner-tapering lobes + central lower belly.
+  const diagL = place(-pw * 0.04, -ph * 0.02, 0, -0.66);
+  const diagR = place(pw * 0.04, -ph * 0.02, 0, 0.66);
+  const belly = place(0, -ph * 0.09, 0, 0);
+
+  return [
+    {
+      shape: 'prism',
+      outline: karatePillowOutline(pw, ph),
+      height: flangeT,
+      position: [cx - nx * (flangeT / 2), cy - ny * (flangeT / 2), cz - nz * (flangeT / 2)],
+      rotation: [exP, eyP, ezP],
+      slot,
+      plan: false,
+    },
+    sphere(slot, diagL.pos, 1, { scale: [pw * 0.56, ph * 0.27, thick * 0.46], rotation: diagL.rot, plan: false }),
+    sphere(slot, diagR.pos, 1, { scale: [pw * 0.56, ph * 0.27, thick * 0.46], rotation: diagR.rot, plan: false }),
+    sphere(slot, belly.pos, 1, { scale: [pw * 0.44, ph * 0.36, thick * 0.54], rotation: belly.rot, plan: false }),
+  ];
+}
+
 const ONE_ARM_SHARED_PARAMS: AssetParam[] = [
   {
     id: 'seatHeight',
@@ -646,16 +758,31 @@ function buildOneArmSofa(size: Size3, p: ParamValues | undefined, opts: { armSid
     }
   }
 
-  // Two throw pillows placed at both corners (left arm corner & right backrest end).
+  // Two corner pairs of karate-chopped throw pillows (1 olive-green back + 1 warm-white front in each corner, middle open).
   if (opts.withPillows) {
-    const pw = clamp(Math.min(w * 0.17, (h - seatH) * 0.9), 0.28, 0.37);
-    const py = seatH + pw * 0.46 + 0.004;
-    const pz = -d / 2 + backD + 0.14;
-    const xLeftP = xArmInner + Math.min(0.26, (xMid - xArmInner) * 0.38);
-    const xRightP = xBackEnd - Math.min(0.24, (xBackEnd - xMid) * 0.36);
+    const availBackW = Math.max(0.6, xBackEnd - xArmInner);
+    const pw = clamp(Math.min(availBackW * 0.22, (h - seatH) * 0.94), 0.26, 0.39);
+    const ph = clamp(Math.min(pw * 0.96, h - seatH - 0.015), 0.24, 0.38);
+    const pw2 = pw * 0.88;
+    const ph2 = ph * 0.88;
+    const thick = clamp(pw * 0.34, 0.1, 0.135);
+    const zBack = -d / 2 + backD;
+    const pzBack = zBack + thick * 0.72;
+    const pzFront = Math.min(d / 2 - thick * 0.75, pzBack + thick * 0.82);
+    const pairStep = Math.min(pw * 0.54, availBackW * 0.16);
+
+    // Left arm corner pair (green outer + white inner).
+    const xL1 = xArmInner + pw * 0.5;
+    const xL2 = xL1 + pairStep;
+    // Right backrest corner pair (green outer + white inner).
+    const xR1 = xBackEnd - pw * 0.5;
+    const xR2 = xR1 - pairStep;
+
     parts.push(
-      throwPillow([xLeftP, py, pz + 0.01], pw, 0.2, 0.42),
-      throwPillow([xRightP, py, pz], pw, 0.2, -0.34),
+      ...karatePillow('pillowsGreen', [xL1, seatH + ph * 0.49, pzBack], pw, ph, thick, 0.21, 0.42),
+      ...karatePillow('pillows', [xL2, seatH + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, 0.22),
+      ...karatePillow('pillowsGreen', [xR1, seatH + ph * 0.49, pzBack], pw, ph, thick, 0.21, -0.34),
+      ...karatePillow('pillows', [xR2, seatH + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, -0.18),
     );
   }
 
@@ -676,7 +803,8 @@ function oneArmPlan(size: Size3, p: ParamValues | undefined, armSide: 'left' | '
 
 const ONE_ARM_SLOTS = [
   matSlot('upholstery', 'Sofa upholstery', 'suede-camel'),
-  matSlot('pillows', 'Throw pillows', 'fabric-white-cotton'),
+  matSlot('pillows', 'White pillows', 'fabric-white-cotton'),
+  matSlot('pillowsGreen', 'Green pillows', 'fabric-velvet-sage'),
   matSlot('legs', 'Feet', 'wood-dark-stain'),
 ];
 
@@ -699,7 +827,7 @@ const oneArmOpenEndSofa: PackItem = defineItem({
     'sofa băng',
   ],
   description:
-    'A low, deep modern modular sofa in warm camel-terracotta with one wide track armrest, two monolithic pillow-top seat blocks, an open armless lounge end extending past the backrest, dark block feet and two white throw pillows (plus a reversed white sofa & terracotta pillows variant).',
+    'A low, deep modern modular sofa in warm camel-terracotta with one wide track armrest, two monolithic pillow-top seat blocks, an open armless lounge end extending past the backrest, dark block feet and paired karate-chopped olive-green & white throw pillows tucked into both corners.',
   defaultSize: S(2.25, 1.0, 0.82),
   minSize: S(1.65, 0.85, 0.72),
   maxSize: S(3.2, 1.25, 0.94),
@@ -707,22 +835,22 @@ const oneArmOpenEndSofa: PackItem = defineItem({
   slots: ONE_ARM_SLOTS,
   params: ONE_ARM_SHARED_PARAMS,
   variants: [
-    { id: 'white-terracotta', name: 'White sofa & dark terracotta pillows', materials: { upholstery: 'fabric-cream', pillows: 'fabric-velvet-rust', legs: 'wood-dark-stain' } },
-    { id: 'tan-leather-white', name: 'Tan leather & white pillows', materials: { upholstery: 'leather-tan', pillows: 'fabric-white-cotton', legs: 'wood-dark-stain' } },
-    { id: 'rust-white', name: 'Dark rust velvet & white pillows', materials: { upholstery: 'fabric-velvet-rust', pillows: 'fabric-white-cotton', legs: 'wood-dark-stain' } },
-    { id: 'white-camel', name: 'White sofa & camel pillows', materials: { upholstery: 'fabric-cream', pillows: 'suede-camel', legs: 'metal-black-matte' } },
+    { id: 'white-sage', name: 'Cream sofa & green/white pillows', materials: { upholstery: 'fabric-cream', pillows: 'fabric-boucle', pillowsGreen: 'fabric-velvet-sage', legs: 'wood-dark-stain' } },
+    { id: 'white-terracotta', name: 'White sofa & terracotta/white pillows', materials: { upholstery: 'fabric-cream', pillows: 'fabric-boucle', pillowsGreen: 'fabric-velvet-rust', legs: 'wood-dark-stain' } },
+    { id: 'tan-leather-white', name: 'Tan leather & green/white pillows', materials: { upholstery: 'leather-tan', pillows: 'fabric-white-cotton', pillowsGreen: 'fabric-velvet-sage', legs: 'wood-dark-stain' } },
+    { id: 'rust-white', name: 'Dark rust velvet & green/white pillows', materials: { upholstery: 'fabric-velvet-rust', pillows: 'fabric-white-cotton', pillowsGreen: 'fabric-velvet-sage', legs: 'wood-dark-stain' } },
   ],
   build: (size, p) => buildOneArmSofa(size, p, { armSide: 'left', withPillows: true }),
   planDetail: (size, p) => oneArmPlan(size, p, 'left'),
   models: [
     {
       id: 'arm-left',
-      name: 'Left arm, open right end (2 pillows)',
+      name: 'Left arm, open right end (4 corner pillows)',
       params: ONE_ARM_LEFT_PARAMS,
     },
     {
       id: 'arm-right',
-      name: 'Right arm, open left end (2 pillows)',
+      name: 'Right arm, open left end (4 corner pillows)',
       slots: ONE_ARM_SLOTS,
       params: ONE_ARM_RIGHT_PARAMS,
       build: (size, p) => buildOneArmSofa(size, p, { armSide: 'right', withPillows: true }),
@@ -731,7 +859,7 @@ const oneArmOpenEndSofa: PackItem = defineItem({
     {
       id: 'arm-left-no-pillows',
       name: 'Left arm, open right end (no pillows)',
-      hide: ['pillows'],
+      hide: ['pillows', 'pillowsGreen'],
       params: ONE_ARM_LEFT_PARAMS,
       build: (size, p) => buildOneArmSofa(size, p, { armSide: 'left', withPillows: false }),
       planDetail: (size, p) => oneArmPlan(size, p, 'left'),

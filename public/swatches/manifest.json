@@ -173,6 +173,10 @@
    "file": "0c8c238737fd3e5f.webp",
    "tile": true
   },
+  "0cc8b716d7a220b2": {
+   "file": "0cc8b716d7a220b2.webp",
+   "tile": true
+  },
   "0cdfb514fd57dfac": {
    "file": "0cdfb514fd57dfac.webp",
    "tile": true
@@ -1039,6 +1043,10 @@
   },
   "50df3babb7e8c604": {
    "file": "50df3babb7e8c604.webp",
+   "tile": true
+  },
+  "516f220709d3f893": {
+   "file": "516f220709d3f893.webp",
    "tile": true
   },
   "520afd95e71958bc": {
@@ -2165,6 +2173,10 @@
    "file": "96c1c80cc62c1aec.webp",
    "tile": false
   },
+  "970719d4f4ceffa1": {
+   "file": "970719d4f4ceffa1.webp",
+   "tile": true
+  },
   "97522f0e399fb708": {
    "file": "97522f0e399fb708.webp",
    "tile": true
@@ -2721,6 +2733,10 @@
    "file": "bc3c7bcaba5e5196.webp",
    "tile": true
   },
+  "bc50839a387df0d1": {
+   "file": "bc50839a387df0d1.webp",
+   "tile": true
+  },
   "bd76e4119ba116c4": {
    "file": "bd76e4119ba116c4.webp",
    "tile": true
@@ -2987,6 +3003,10 @@
   },
   "cb9686230cb5df6a": {
    "file": "cb9686230cb5df6a.webp",
+   "tile": true
+  },
+  "cbc444f1909cc7de": {
+   "file": "cbc444f1909cc7de.webp",
    "tile": true
   },
   "cbd453a557f7e808": {
@@ -3613,6 +3633,10 @@
    "file": "f5d8e4fc43343ecc.webp",
    "tile": false
   },
+  "f65ee913da818b3d": {
+   "file": "f65ee913da818b3d.webp",
+   "tile": true
+  },
   "f6f038c23a145ab5": {
    "file": "f6f038c23a145ab5.webp",
    "tile": true
@@ -3843,6 +3867,9 @@
   "branded-home-electronics:hx-perforated-nickel": "3c83342ef5402c04",
   "branded-home-electronics:hx-perforated-silver": "71502b11e5043f1f",
   "branded-home-electronics:hx-perforated-white": "2342bae7d9dc91da",
+  "branded-household:lennart-mesh-black": "970719d4f4ceffa1",
+  "branded-household:lennart-mesh-grey": "cbc444f1909cc7de",
+  "branded-household:lennart-mesh-white": "516f220709d3f893",
   "branded-laptops:wallpaper": "247df32593941836",
   "branded-music:td-mesh": "e7629aed4f260455",
   "branded-music:ym-mahogany": "947d7273d093af9b",
@@ -4453,7 +4480,10 @@
   "shelving:terry-towel": "ac56135f1db23396",
   "shelving:walnut-veneer": "892c4fe230d75851",
   "shelving:white-wicker": "7539955d442ecee4",
+  "soft-curve-furniture:aged-stone-vase": "f65ee913da818b3d",
+  "soft-curve-furniture:coffee-book-taupe": "bc50839a387df0d1",
   "soft-curve-furniture:sage-hills-art": "05beed723709cac2",
+  "soft-curve-furniture:warm-natural-oak": "0cc8b716d7a220b2",
   "soft-curve-kitchen:cream-glaze": "f77a59359153f057",
   "soft-curve-kitchen:sand-glaze": "c5140967eec5fb31",
   "soft-curve-kitchen:terracotta-glaze": "54c5a0cfd1802700",

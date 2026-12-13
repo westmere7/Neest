@@ -1517,6 +1517,112 @@ const windowSeatCurtainBookcases = defineItem({
   ],
 });
 
+type M3P = [[number, number, number], [number, number, number], [number, number, number]];
+
+function mulM3P(a: M3P, b: M3P): M3P {
+  const r = (i: number): [number, number, number] => [
+    a[i][0] * b[0][0] + a[i][1] * b[1][0] + a[i][2] * b[2][0],
+    a[i][0] * b[0][1] + a[i][1] * b[1][1] + a[i][2] * b[2][1],
+    a[i][0] * b[0][2] + a[i][1] * b[1][2] + a[i][2] * b[2][2],
+  ];
+  return [r(0), r(1), r(2)];
+}
+
+function eulerFromM3P(m: M3P): [number, number, number] {
+  const m02 = clamp(m[0][2], -1, 1);
+  const y = Math.asin(m02);
+  if (Math.abs(m02) < 0.999999) return [Math.atan2(-m[1][2], m[2][2]), y, Math.atan2(-m[0][1], m[0][0])];
+  return [Math.atan2(m[2][1], m[1][1]), y, 0];
+}
+
+/** 2D front silhouette of a karate-chopped feather-down throw pillow (crisp pinched ears + top V-dip). */
+function karatePillowOutline(pw: number, ph: number): [number, number][] {
+  const chop = ph * 0.19;
+  const hw = pw / 2;
+  const hh = ph / 2;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = -1 + (2 * i) / 10;
+    const dip = chop * Math.pow(1 - Math.abs(u), 1.55);
+    pts.push([u * hw, -(hh - dip)]);
+  }
+  for (let i = 1; i <= 5; i++) {
+    const v = 1 - (2 * i) / 5;
+    const puff = 1 + 0.03 * (1 - v * v) - 0.05 * Math.max(0, -v);
+    pts.push([hw * puff, -(v * hh)]);
+  }
+  for (let i = 1; i <= 6; i++) {
+    const u = 1 - (2 * i) / 6;
+    const sag = 1 + 0.025 * (1 - u * u);
+    pts.push([u * hw * 0.95, -(-hh * sag)]);
+  }
+  for (let i = 1; i < 5; i++) {
+    const v = -1 + (2 * i) / 5;
+    const puff = 1 + 0.03 * (1 - v * v) - 0.05 * Math.max(0, -v);
+    pts.push([-hw * puff, -(v * hh)]);
+  }
+  return pts;
+}
+
+/** Smooth, plump karate-chopped square throw pillow tilted backward by `tilt` and yawed around Y by `yaw`. */
+function karatePillow(
+  slot: string,
+  [cx, cy, cz]: [number, number, number],
+  pw: number,
+  ph: number,
+  thick: number,
+  tilt = 0.2,
+  yaw = 0,
+): Part[] {
+  const cyaw = Math.cos(yaw);
+  const syaw = Math.sin(yaw);
+  const ct = Math.cos(-tilt);
+  const st = Math.sin(-tilt);
+  const ry: M3P = [[cyaw, 0, syaw], [0, 1, 0], [-syaw, 0, cyaw]];
+  const rx: M3P = [[1, 0, 0], [0, ct, -st], [0, st, ct]];
+  const baseM = mulM3P(ry, rx);
+
+  const place = (lx: number, ly: number, lz: number, rzLocal: number): { pos: [number, number, number]; rot: [number, number, number] } => {
+    const px = cx + baseM[0][0] * lx + baseM[0][1] * ly + baseM[0][2] * lz;
+    const py = cy + baseM[1][0] * lx + baseM[1][1] * ly + baseM[1][2] * lz;
+    const pz = cz + baseM[2][0] * lx + baseM[2][1] * ly + baseM[2][2] * lz;
+    const czr = Math.cos(rzLocal);
+    const szr = Math.sin(rzLocal);
+    const rzM: M3P = [[czr, -szr, 0], [szr, czr, 0], [0, 0, 1]];
+    return { pos: [px, py, pz], rot: eulerFromM3P(mulM3P(baseM, rzM)) };
+  };
+
+  const a = Math.PI / 2 - tilt;
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const flangeT = Math.min(0.018, thick * 0.16);
+  const eyP = Math.asin(clamp(syaw * ca, -0.9999, 0.9999));
+  const exP = Math.atan2(sa, cyaw * ca);
+  const ezP = Math.atan2(-syaw * sa, cyaw);
+  const nx = syaw * sa;
+  const ny = ca;
+  const nz = cyaw * sa;
+
+  const diagL = place(-pw * 0.04, -ph * 0.02, 0, -0.66);
+  const diagR = place(pw * 0.04, -ph * 0.02, 0, 0.66);
+  const belly = place(0, -ph * 0.09, 0, 0);
+
+  return [
+    {
+      shape: 'prism',
+      outline: karatePillowOutline(pw, ph),
+      height: flangeT,
+      position: [cx - nx * (flangeT / 2), cy - ny * (flangeT / 2), cz - nz * (flangeT / 2)],
+      rotation: [exP, eyP, ezP],
+      slot,
+      plan: false,
+    },
+    sphere(slot, diagL.pos, 1, { scale: [pw * 0.56, ph * 0.27, thick * 0.46], rotation: diagL.rot, plan: false }),
+    sphere(slot, diagR.pos, 1, { scale: [pw * 0.56, ph * 0.27, thick * 0.46], rotation: diagR.rot, plan: false }),
+    sphere(slot, belly.pos, 1, { scale: [pw * 0.44, ph * 0.36, thick * 0.54], rotation: belly.rot, plan: false }),
+  ];
+}
+
 const storageWindowSeat = defineItem({
   id: 'storage-window-seat',
   name: 'Storage window seat with drawers',
@@ -1524,12 +1630,12 @@ const storageWindowSeat = defineItem({
   type: 'structure',
   group: 'Built-ins',
   tags: ['window seat', 'bench', 'storage bench', 'bay window', 'built-in', 'ghế cửa sổ'],
-  description: 'A built-in oak window seat with deep drawers, a thick bouclé cushion, sage linen pillows against the glass and a folded throw.',
+  description: 'A built-in oak window seat with deep drawers, a thick cream bouclé cushion, and paired karate-chopped olive-green & white throw pillows tucked into both corners.',
   defaultSize: { w: 1.6, d: 0.55, h: 0.88 },
   minSize: { w: 0.8, d: 0.4, h: 0.6 },
   maxSize: { w: 3.0, d: 0.8, h: 1.0 },
   wallSnap: true,
-  slots: [matSlot('base', 'Base', 'wood-oak-natural'), matSlot('cushion', 'Seat cushion', 'fabric-boucle-oat'), matSlot('pillows', 'Pillows & throw', 'fabric-linen-sage'), matSlot('pulls', 'Pulls', 'metal-black-matte')],
+  slots: [matSlot('base', 'Base', 'wood-oak-natural'), matSlot('cushion', 'Seat cushion & white pillows', 'fabric-boucle'), matSlot('pillows', 'Green corner pillows', 'fabric-velvet-sage'), matSlot('pulls', 'Pulls', 'metal-black-matte')],
   variants: [
     { id: 'white', name: 'White & blue', materials: { base: 'paint-satin-white', cushion: 'fabric-linen', pillows: 'fabric-sky' } },
     { id: 'walnut', name: 'Walnut & rust', materials: { base: 'wood-walnut', pillows: 'fabric-linen-rust', pulls: 'metal-brass' } },
@@ -1552,14 +1658,30 @@ const storageWindowSeat = defineItem({
       parts.push(span('base', [x0 + 0.003, x1 - 0.003], [plinth + 0.01, seatH - 0.04], [zf, zf + 0.018], { bevel: 0.004, plan: false }));
       parts.push(...barPull('pulls', [(x0 + x1) / 2, seatH - 0.1, zf + 0.018], Math.min(0.2, (x1 - x0) * 0.4)));
     }
+    // Two corner pairs of karate-chopped pillows (1 olive-green back + 1 warm-white front in each corner, middle open).
     const top = seatH + cu;
-    const ph = Math.min(0.4, (h - top) * 0.92);
-    const k = clamp(Math.round(w / 0.45), 2, 6);
-    for (const [i, x] of cells(k, -w / 2 + 0.05, w / 2 - (w > 1.2 ? 0.4 : 0.05)).entries()) {
-      const pw = Math.min(0.42, (w - 0.4) / k);
-      parts.push(squarePillow(i % 2 ? 'cushion' : 'pillows', [x, top + ph / 2, -d / 2 + 0.14], pw, ph, 0.13, 0.22, (i % 2 ? 1 : -1) * 0.1));
-    }
-    if (w > 1.2) parts.push(cushion('pillows', [w / 2 - 0.4, w / 2 - 0.06], [top, top + 0.045], [-d / 2 + 0.08, d / 2 - 0.06], { softness: 0.45, plan: false }));
+    const availH = Math.max(0.18, h - top);
+    const pw = clamp(Math.min(w * 0.24, availH * 1.02), 0.18, 0.38);
+    const ph = clamp(Math.min(pw * 0.96, availH - 0.015), 0.16, 0.37);
+    const pw2 = pw * 0.88;
+    const ph2 = ph * 0.88;
+    const thick = clamp(Math.min(pw * 0.34, d * 0.25), 0.085, 0.13);
+    const pzBack = -d / 2 + thick * 0.82 + 0.03;
+    const pzFront = Math.min(d / 2 - thick * 0.78 - 0.02, pzBack + thick * 0.78);
+    const pairStep = Math.min(pw * 0.54, w * 0.17);
+    const edgePad = Math.min(0.035, w * 0.03);
+
+    const xL1 = -w / 2 + edgePad + pw * 0.48;
+    const xL2 = xL1 + pairStep;
+    const xR1 = w / 2 - edgePad - pw * 0.48;
+    const xR2 = xR1 - pairStep;
+
+    parts.push(
+      ...karatePillow('pillows', [xL1, top + ph * 0.49, pzBack], pw, ph, thick, 0.21, 0.36),
+      ...karatePillow('cushion', [xL2, top + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, 0.18),
+      ...karatePillow('pillows', [xR1, top + ph * 0.49, pzBack], pw, ph, thick, 0.21, -0.36),
+      ...karatePillow('cushion', [xR2, top + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, -0.18),
+    );
     return keep(parts, size);
   },
 });

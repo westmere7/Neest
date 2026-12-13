@@ -1169,6 +1169,14 @@
    "file": "branded-home-electronics_xiaomi-vacuum-cleaner-g11.webp",
    "fp": "464645c8f4bcc853"
   },
+  "branded-household:ikea-lennart-drawer-unit": {
+   "file": "branded-household_ikea-lennart-drawer-unit.webp",
+   "fp": "0282871884169760"
+  },
+  "branded-household:ikea-lennart-drawer-unit@model:top-open": {
+   "file": "branded-household_ikea-lennart-drawer-unit_model_top-open.webp",
+   "fp": "c7b17f96ab44c297"
+  },
   "branded-household:uforu-16l-slim-rolling-trash-can": {
    "file": "branded-household_uforu-16l-slim-rolling-trash-can.webp",
    "fp": "b070ab1792830adb"
@@ -4771,11 +4779,11 @@
   },
   "sofas:one-arm-open-end-sofa": {
    "file": "sofas_one-arm-open-end-sofa.webp",
-   "fp": "9320e0da7b21bf15"
+   "fp": "caaf6db9a606a32c"
   },
   "sofas:one-arm-open-end-sofa@model:arm-left": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-left.webp",
-   "fp": "9320e0da7b21bf15"
+   "fp": "caaf6db9a606a32c"
   },
   "sofas:one-arm-open-end-sofa@model:arm-left-no-pillows": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-left-no-pillows.webp",
@@ -4783,7 +4791,7 @@
   },
   "sofas:one-arm-open-end-sofa@model:arm-right": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-right.webp",
-   "fp": "b05f1b0ff298d315"
+   "fp": "c7f991447a30021f"
   },
   "sofas:wooden-frame-sofa": {
    "file": "sofas_wooden-frame-sofa.webp",
@@ -4852,6 +4860,14 @@
   "soft-curve-furniture:leaf-pendant": {
    "file": "soft-curve-furniture_leaf-pendant.webp",
    "fp": "375d3bb9820350b2"
+  },
+  "soft-curve-furniture:organic-cane-coffee-table": {
+   "file": "soft-curve-furniture_organic-cane-coffee-table.webp",
+   "fp": "24bf706e9e942d86"
+  },
+  "soft-curve-furniture:organic-cane-coffee-table@model:styled": {
+   "file": "soft-curve-furniture_organic-cane-coffee-table_model_styled.webp",
+   "fp": "0f0ee30db4be387b"
   },
   "soft-curve-furniture:oval-back-dining-chair": {
    "file": "soft-curve-furniture_oval-back-dining-chair.webp",
@@ -5371,7 +5387,7 @@
   },
   "structures:storage-window-seat": {
    "file": "structures_storage-window-seat.webp",
-   "fp": "95e211702d59ca5c"
+   "fp": "f54892f6af2bf7d0"
   },
   "structures:straight-staircase-spindles": {
    "file": "structures_straight-staircase-spindles.webp",

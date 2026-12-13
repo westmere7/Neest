@@ -3293,3 +3293,21 @@ Known limitations (also in README):
      horizontal oak cleats carrying turned wooden mushroom peg hooks (`móc nấm`) scaling with width plus a hung cream
      brimmed hat, draped mint coat and folded black umbrella (`hangItems` toggle); and added an S-curved wooden outer
      side screen panel partially enclosing the rear of the open bench niche (done).
+303. Added `soft-curve-furniture:organic-cane-coffee-table` (**Organic oak & cane coffee table**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'living'`, `type: 'surfaces'`, `group: 'Coffee tables'`,
+     `1.25 × 0.78 × 0.38 m`): asymmetric cloud/bean-shaped warm natural oak tabletop (`warm-natural-oak`) on two angled
+     rounded-U solid oak sled legs inset with woven rattan cane webbing (`cane-natural`), styled by default (`styled`
+     model + `clean` table-only model) with two stacked hardcover coffee-table books, a footed travertine pedestal bowl
+     (`aged-stone-vase`), and an ovoid stoneware vase holding 9 arching silver-sage eucalyptus stems
+     (`eucalyptus-sage`) (done).
+304. Upgraded corner pillows on `sofas:one-arm-open-end-sofa` (`packs/sofas.pack.ts`) and
+     `structures:storage-window-seat` (`packs/structures.pack.ts`) to paired karate-chopped throw pillows (5-slice
+     lofted `prism` silhouettes with top V-dip & pointed ears) pushed cleanly into both left and right corners — 1
+     olive-sage green (`fabric-velvet-sage`) + 1 warm white (`fabric-white-cotton` / `fabric-boucle`) per corner,
+     leaving the middle open (done).
+305. Added `branded-household:ikea-lennart-drawer-unit` (**IKEA LENNART 3-tier mesh drawer unit**,
+     `packs/branded-household.pack.ts`, `category: 'office'`, `type: 'storage'`, `group: 'Office storage'`, published
+     size `0.30 × 0.34 × 0.56 m`, `559,000 VND`): slim 14 mm powder-coated steel tubular frame with front floor bar,
+     2 rear swivel castors, rear diagonal X-brace wire, perforated steel mesh top tray (`lennart-perforated-mesh`
+     pattern), and 3 slide-out perforated mesh basket drawers in White / Dark grey / Matte black, with `closed` and
+     `top-open` models (done).
