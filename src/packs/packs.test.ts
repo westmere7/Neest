@@ -1365,10 +1365,11 @@ describe('pack models', () => {
     expect(sofa.slots.find((s) => s.id === 'upholstery')?.defaultMaterial).toBe('suede-camel');
     expect(sofa.slots.find((s) => s.id === 'pillows')?.defaultMaterial).toBe('fabric-white-cotton');
     expect(sofa.variants?.some((v) => v.id === 'white-terracotta')).toBe(true);
-    expect(assetModels(sofa).map((m) => m.id)).toEqual(['arm-left', 'arm-right', 'arm-left-no-pillows']);
+    expect(assetModels(sofa).map((m) => m.id)).toEqual(['arm-left', 'arm-right', 'both-arms', 'arm-left-no-pillows']);
 
     const leftParts = sofa.build(sofa.defaultSize);
     const rightParts = withModel(sofa, 'arm-right').build(sofa.defaultSize);
+    const bothParts = withModel(sofa, 'both-arms').build(sofa.defaultSize);
     const bareParts = withModel(sofa, 'arm-left-no-pillows').build(sofa.defaultSize);
 
     // Paired karate-chopped white + green throw pillows placed in both left (x < 0) and right (x > 0) corners (2 sculpted parts per pillow).
@@ -1384,6 +1385,11 @@ describe('pack models', () => {
     expect(rightParts.filter((p) => p.slot === 'pillows')).toHaveLength(4);
     expect(rightParts.filter((p) => p.slot === 'pillowsGreen')).toHaveLength(4);
     expect(bareParts.some((p) => p.slot === 'pillows' || p.slot === 'pillowsGreen')).toBe(false);
+    // Both-arms variant has symmetric left & right armrests + 4 corner pillows.
+    const bothArms = bothParts.filter((p) => p.slot === 'upholstery' && worldBounds(p).max[1] > 0.5 && worldBounds(p).max[1] < 0.7 && worldBounds(p).max[2] > 0.45);
+    expect(bothArms).toHaveLength(2);
+    expect(bothParts.filter((p) => p.slot === 'pillows')).toHaveLength(4);
+    expect(bothParts.filter((p) => p.slot === 'pillowsGreen')).toHaveLength(4);
     // Backrest extends all the way to the open end (+w/2 on arm-left) by default.
     const backMaxX = Math.max(...leftParts.filter((p) => p.slot === 'upholstery' && worldBounds(p).max[1] > 0.7).map((p) => worldBounds(p).max[0]));
     expect(backMaxX).toBeCloseTo(sofa.defaultSize.w / 2, 2);
@@ -1437,6 +1443,37 @@ describe('pack models', () => {
     const custom = unit.build(unit.defaultSize, { deskLength: 1.8, tvLength: 1.2 });
     const bounds = custom.map(worldBounds);
     expect(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((b) => b.min[0]))).toBeCloseTo(3.0, 2);
+  });
+
+  it('builds beauty:marble-oval-vanity-set with oval marble top, stepped side chest, round LED mirror, blush petal chair and 4 models', () => {
+    const vanity = ASSETS_BY_ID['beauty:marble-oval-vanity-set'];
+    expect(vanity).toBeDefined();
+    expect(vanity.category).toBe('bedroom');
+    expect(vanity.type).toBe('surfaces');
+    expect(vanity.group).toBe('Vanity & dressing tables');
+    expect(vanity.params?.map((p) => p.id)).toEqual(['cabinetWidth', 'tableHeight']);
+    expect(assetModels(vanity).map((m) => m.id)).toEqual(['side-left', 'side-right', 'side-left-clean', 'no-chair']);
+
+    const leftParts = withModel(vanity, 'side-left').build(vanity.defaultSize);
+    expect(leftParts.some((p) => p.slot === 'marble' && p.shape === 'prism')).toBe(true);
+    expect(leftParts.some((p) => p.slot === 'light' && p.shape === 'torus')).toBe(true);
+    expect(leftParts.some((p) => p.slot === 'chair')).toBe(true);
+    expect(leftParts.some((p) => p.slot === 'props')).toBe(true);
+
+    // Side-right mirrors the side chest across X; clean omits props; no-chair omits chair.
+    const rightParts = withModel(vanity, 'side-right').build(vanity.defaultSize);
+    const leftChest = leftParts.find((p) => p.slot === 'body' && p.shape === 'box' && p.plan !== false)!;
+    const rightChest = rightParts.find((p) => p.slot === 'body' && p.shape === 'box' && p.plan !== false)!;
+    expect(leftChest.position[0]).toBeLessThan(0);
+    expect(rightChest.position[0]).toBeCloseTo(-leftChest.position[0], 3);
+
+    const cleanParts = withModel(vanity, 'side-left-clean').build(vanity.defaultSize);
+    expect(cleanParts.some((p) => p.slot === 'props')).toBe(false);
+    expect(cleanParts.some((p) => p.slot === 'chair')).toBe(true);
+
+    const noChairParts = withModel(vanity, 'no-chair').build(vanity.defaultSize);
+    expect(noChairParts.some((p) => p.slot === 'chair')).toBe(false);
+    expect(noChairParts.some((p) => p.slot === 'marble')).toBe(true);
   });
 });
 

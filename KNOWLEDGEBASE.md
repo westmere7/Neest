@@ -3348,3 +3348,15 @@ Known limitations (also in README):
      dark powder-coated steel chassis, Karofi blue accent stripe & status dots (`karofi-blue`), removable drip tray
      grate, and a gleaming chrome gooseneck drinking tap with quarter-turn lever handle (plus Slate grey & White
      finish variants) (done).
+312. Added `both-arms` (**Both arms (4 corner pillows)**) model variant to `sofas:one-arm-open-end-sofa`
+     (`packs/sofas.pack.ts`): adds matching left and right monolithic track armrests with symmetric seat & backrest
+     modules, 4 corner karate-chopped olive-green & white throw pillows, and `armWidth` / `seatHeight` Shape Editor
+     controls (done).
+313. Added `beauty:marble-oval-vanity-set` (**Oval marble vanity set with LED mirror & petal chair**,
+     `packs/beauty.pack.ts`, `category: 'bedroom'`, `type: 'surfaces'`, `group: 'Vanity & dressing tables'`,
+     `1.48 × 0.90 × 1.32 m`): stadium/oval gold-veined Calacatta marble tabletop (`calacatta-gold-marble`) over a
+     gloss-white two-drawer rounded apron, architectural brushed-gold right leg frame & rear stretcher, stepped
+     two-drawer side chest on splayed gold legs with gold support bracket, round tabletop warm-LED mirror on an oval
+     gold base, blush-pink 4-petal scalloped velvet vanity chair (`velvet-petal-pink`), styled tabletop cosmetics,
+     dried-flower vase, gold photo frame & side-chest magazines, Shape Editor controls (`cabinetWidth`, `tableHeight`),
+     3 chair/finish variants, and 4 models (`side-left`, `side-right`, `side-left-clean`, `no-chair`) (done).

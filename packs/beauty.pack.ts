@@ -11,6 +11,7 @@
  * colours with only a few material slots.
  */
 import {
+  box,
   cells,
   clamp,
   containParts,
@@ -20,17 +21,23 @@ import {
   lathe,
   matSlot,
   plantBox,
+  prism,
   range,
   rod,
   rodX,
+  roundRectPoints,
   span,
   sphere,
   torus,
   vcyl,
+  type AssetParam,
+  type MaterialSlot,
+  type ParamValues,
   type Part,
   type PackItem,
   type PackMaterial,
   type PackPattern,
+  type PlanStroke,
   type Size3,
 } from '@/packs/kit';
 
@@ -139,6 +146,58 @@ const patterns: PackPattern[] = [
         }
     },
   },
+  {
+    id: 'calacatta-gold',
+    name: 'Calacatta gold marble',
+    colored: true,
+    normalStrength: 0.08,
+    draw(ctx, size, rand) {
+      ctx.fillStyle = '#f8f5ef';
+      ctx.fillRect(0, 0, size, size);
+      // Soft creamy warm marble clouds.
+      for (let i = 0; i < 18; i++) {
+        const cx = rand() * size;
+        const cy = rand() * size;
+        const r = size * (0.16 + rand() * 0.22);
+        for (const ox of [-size, 0, size]) {
+          for (const oy of [-size, 0, size]) {
+            const g = ctx.createRadialGradient(cx + ox, cy + oy, 1, cx + ox, cy + oy, r);
+            g.addColorStop(0, i % 3 === 0 ? 'rgba(218, 194, 152, 0.34)' : 'rgba(228, 218, 200, 0.30)');
+            g.addColorStop(1, 'rgba(248, 245, 239, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      // Sweeping diagonal golden-ochre and warm grey veins, tiled seamlessly across edges.
+      const drawVein = (yStart: number, slope: number, width: number, color: string, wobAmp: number, phase: number) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        for (const oy of [-size, 0, size]) {
+          ctx.beginPath();
+          const steps = 28;
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const x = t * size;
+            const wob = Math.sin(t * Math.PI * 2 * 2 + phase) * wobAmp + Math.sin(t * Math.PI * 2 * 5 + phase * 1.7) * wobAmp * 0.35;
+            const y = yStart + oy + slope * x + wob;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      };
+      drawVein(size * 0.16, 0.38, size * 0.030, 'rgba(202, 168, 102, 0.38)', size * 0.04, 0.6);
+      drawVein(size * 0.17, 0.38, size * 0.0085, 'rgba(158, 118, 52, 0.72)', size * 0.036, 0.65);
+      drawVein(size * 0.54, 0.34, size * 0.036, 'rgba(208, 178, 118, 0.34)', size * 0.045, 2.3);
+      drawVein(size * 0.56, 0.34, size * 0.0075, 'rgba(148, 114, 58, 0.66)', size * 0.042, 2.4);
+      drawVein(size * 0.82, 0.30, size * 0.006, 'rgba(148, 140, 130, 0.48)', size * 0.032, 4.1);
+      drawVein(size * 0.36, 0.28, size * 0.005, 'rgba(176, 144, 88, 0.52)', size * 0.028, 5.2);
+    },
+  },
 ];
 
 const materials: PackMaterial[] = [
@@ -146,6 +205,9 @@ const materials: PackMaterial[] = [
   { id: 'skincare-mix', name: 'Skincare bottles (assorted)', category: 'solid', color: '#ffffff', roughness: 0.3, pattern: { id: 'skincare-swatches', scale: CELL.skincare * N, contrast: 1 } },
   { id: 'polish-mix', name: 'Nail polish (assorted)', category: 'solid', color: '#ffffff', roughness: 0.1, pattern: { id: 'polish-swatches', scale: CELL.polish * N, contrast: 1 } },
   { id: 'eyeshadow-palette', name: 'Eyeshadow palette', category: 'solid', color: '#ffffff', roughness: 0.6, pattern: { id: 'eyeshadow-pans', scale: 0.12, contrast: 1 } },
+  { id: 'calacatta-gold-marble', name: 'Calacatta gold marble', category: 'stone', color: '#ffffff', roughness: 0.1, pattern: { id: 'calacatta-gold', scale: 0.72, contrast: 1 } },
+  { id: 'velvet-petal-pink', name: 'Petal blush pink velvet', category: 'fabric', color: '#e8c1c6', roughness: 0.8, pattern: { id: 'weave', scale: 0.08, contrast: 0.28 } },
+  { id: 'bronze-mauve-ceramic', name: 'Bronze-mauve ceramic', category: 'solid', color: '#6b4f4d', roughness: 0.34 },
   { id: 'champagne-gold', name: 'Champagne gold', category: 'metal', color: '#d6b680', roughness: 0.22, metalness: 1 },
   { id: 'rose-gold', name: 'Rose gold', category: 'metal', color: '#e0a993', roughness: 0.22, metalness: 1 },
   { id: 'gloss-black', name: 'Gloss black', category: 'solid', color: '#141414', roughness: 0.15 },
@@ -996,10 +1058,523 @@ const candleSet = defineItem({
   },
 });
 
+// ───────────────────────── Oval marble vanity set ─────────────────────────
+
+function mirrorXParts(parts: Part[]): Part[] {
+  return parts.map((p) => {
+    const q: Part = { ...p, position: [-p.position[0], p.position[1], p.position[2]] };
+    if (p.rotation) q.rotation = [p.rotation[0], -p.rotation[1], -p.rotation[2]];
+    if (q.shape === 'prism') q.outline = q.outline.map(([x, z]) => [-x, z] as [number, number]).reverse();
+    return q;
+  });
+}
+
+function mirrorXStrokes(strokes: PlanStroke[]): PlanStroke[] {
+  return strokes.map((s) => {
+    if (s.kind === 'line') return { ...s, a: [-s.a[0], s.a[1]], b: [-s.b[0], s.b[1]] };
+    if (s.kind === 'circle') return { ...s, c: [-s.c[0], s.c[1]] };
+    return { ...s, points: s.points.map(([x, z]) => [-x, z] as [number, number]) };
+  });
+}
+
+/** Sleek flat-bar gold bridge handle mounted on a +Z drawer front at `zFace`. */
+function goldBridgeHandle(cx: number, cy: number, zFace: number, len = 0.095): Part[] {
+  const half = len / 2;
+  const postOff = half - 0.011;
+  return [
+    span('metal', [cx - postOff - 0.005, cx - postOff + 0.005], [cy - 0.005, cy + 0.005], [zFace - 0.002, zFace + 0.017], o),
+    span('metal', [cx + postOff - 0.005, cx + postOff + 0.005], [cy - 0.005, cy + 0.005], [zFace - 0.002, zFace + 0.017], o),
+    span('metal', [cx - half, cx + half], [cy - 0.0065, cy + 0.0065], [zFace + 0.014, zFace + 0.023], { bevel: 0.002, plan: false }),
+  ];
+}
+
+interface OvalVanityDims {
+  w: number;
+  d: number;
+  h: number;
+  zBack: number;
+  zFront: number;
+  tableD: number;
+  tableR: number;
+  tableX0: number;
+  tableX1: number;
+  tableW: number;
+  tableCx: number;
+  zTableMid: number;
+  tableH: number;
+  topT: number;
+  apronY0: number;
+  cabW: number;
+  cabX0: number;
+  cabX1: number;
+  cabD: number;
+  cabZ0: number;
+  cabZ1: number;
+  cabH: number;
+  cabLegH: number;
+  mirrorCx: number;
+  zMirror: number;
+  mR: number;
+  chairCx: number;
+  chairCz: number;
+  chairR: number;
+}
+
+function ovalVanityDims(size: Size3, params?: ParamValues, includeChair = true): OvalVanityDims {
+  const { w, d, h } = size;
+  const zBack = -d / 2;
+  const zFront = d / 2;
+  const cabW = clamp(Number(params?.cabinetWidth ?? 0.40), 0.30, Math.min(0.55, w * 0.36));
+  const tableD = includeChair ? clamp(d * 0.48, 0.36, 0.44) : clamp(d * 0.56, 0.38, 0.48);
+  const tableR = tableD / 2;
+  // Left nose of oval vanity overlaps halfway across the top of the stepped side chest.
+  const tableX0 = -w / 2 + cabW * 0.45;
+  const tableX1 = w / 2;
+  const tableW = Math.max(tableD + 0.24, tableX1 - tableX0);
+  const tableCx = (tableX0 + tableX1) / 2;
+  const zTableMid = zBack + tableD / 2;
+  const tableH = clamp(Number(params?.tableHeight ?? 0.76), 0.68, Math.min(0.84, h - 0.38));
+  const topT = 0.024;
+  const apronH = 0.145;
+  const apronY0 = tableH - topT - apronH;
+
+  const cabX0 = -w / 2;
+  const cabX1 = cabX0 + cabW;
+  const cabD = Math.min(tableD + 0.02, d - 0.06);
+  const cabZ0 = zBack + 0.025;
+  const cabZ1 = Math.min(zFront - 0.03, cabZ0 + cabD);
+  const cabH = clamp(apronY0 - 0.075, 0.42, 0.54);
+  const cabLegH = 0.105;
+
+  const mirrorCx = tableCx - 0.02;
+  const zMirror = zBack + tableD * 0.28;
+  const mR = clamp(Math.min((h - tableH - 0.055) / 2, tableW * 0.21), 0.16, 0.24);
+
+  const kneeX0 = cabX1 + 0.04;
+  const kneeX1 = tableX1 - 0.06;
+  const chairR = clamp(Math.min((kneeX1 - kneeX0) * 0.34, (zFront - (zBack + tableD)) * 0.44), 0.16, 0.195);
+  const chairCx = clamp((kneeX0 + kneeX1) / 2 + 0.08, -w / 2 + chairR + 0.06, w / 2 - chairR - 0.04);
+  const chairCz = Math.min(zFront - chairR - 0.04, zBack + tableD + chairR + 0.03);
+
+  return {
+    w, d, h, zBack, zFront,
+    tableD, tableR, tableX0, tableX1, tableW, tableCx, zTableMid, tableH, topT, apronY0,
+    cabW, cabX0, cabX1, cabD: cabZ1 - cabZ0, cabZ0, cabZ1, cabH, cabLegH,
+    mirrorCx, zMirror, mR, chairCx, chairCz, chairR,
+  };
+}
+
+function ovalVanityParams(side: 'left' | 'right'): AssetParam[] {
+  const s = side === 'left' ? 1 : -1;
+  return [
+    {
+      id: 'cabinetWidth',
+      label: 'Side chest width',
+      kind: 'length',
+      default: 0.40,
+      min: 0.30,
+      max: 0.55,
+      step: 0.02,
+      handle: (size, params) => {
+        const g = ovalVanityDims(size, params);
+        return { at: [s * g.cabX1, g.cabH * 0.55, g.cabZ1], dir: [s, 0, 0] };
+      },
+    },
+    {
+      id: 'tableHeight',
+      label: 'Vanity height',
+      kind: 'length',
+      default: 0.76,
+      min: 0.68,
+      max: 0.84,
+      step: 0.01,
+      handle: (size, params) => {
+        const g = ovalVanityDims(size, params);
+        return { at: [s * g.tableCx, g.tableH, g.zBack + g.tableD], dir: [0, 1, 0] };
+      },
+    },
+  ];
+}
+
+function buildOvalVanitySet(
+  size: Size3,
+  params: ParamValues | undefined,
+  opts: { side: 'left' | 'right'; styled: boolean; chair: boolean; fullSlots?: boolean },
+): Part[] {
+  const g = ovalVanityDims(size, params, opts.chair);
+  const sMarble = opts.fullSlots ? 'marble' : 'body';
+  const sMirror = opts.fullSlots ? 'mirror' : 'body';
+  const parts: Part[] = [];
+
+  // ── 1. Oval marble tabletop & rounded white lacquer two-drawer apron ──
+  const topOutline = roundRectPoints(g.tableCx, g.zTableMid, g.tableW, g.tableD, g.tableR - 0.002, 10);
+  parts.push(prism(sMarble, topOutline, g.tableH - g.topT, g.topT, { plan: true }));
+
+  const apronW = g.tableW - 0.012;
+  const apronD = g.tableD - 0.012;
+  const apronOutline = roundRectPoints(g.tableCx, g.zTableMid, apronW, apronD, apronD / 2 - 0.002, 10);
+  // Tucked 4 mm inside the marble underside so there is zero seam and zero coplanar face clash.
+  parts.push(prism('body', apronOutline, g.apronY0, g.tableH - g.topT + 0.004 - g.apronY0, { plan: false }));
+
+  // Two glossy white front drawers along the straight front section of the oval apron.
+  const straightX0 = g.tableX0 + g.tableR + 0.006;
+  const straightX1 = g.tableX1 - g.tableR - 0.006;
+  const straightW = Math.max(0.24, straightX1 - straightX0);
+  const drwMidX = (straightX0 + straightX1) / 2;
+  const drwFrontZ0 = g.zBack + g.tableD - 0.008;
+  const drwFrontZ1 = g.zBack + g.tableD + 0.004;
+  const drwY0 = g.apronY0 + 0.012;
+  const drwY1 = g.tableH - g.topT - 0.010;
+  const drwCy = (drwY0 + drwY1) / 2;
+  const pullLen = Math.min(0.095, straightW * 0.24);
+  for (const [x0, x1] of [
+    [straightX0, drwMidX - 0.003],
+    [drwMidX + 0.003, straightX1],
+  ] as [number, number][]) {
+    parts.push(span('body', [x0, x1], [drwY0, drwY1], [drwFrontZ0, drwFrontZ1], { bevel: 0.003, plan: false }));
+    parts.push(...goldBridgeHandle((x0 + x1) / 2, drwCy, drwFrontZ1, pullLen));
+  }
+
+  // ── 2. Right brushed-gold leg frame & left gold support bracket onto side chest ──
+  const legR = 0.009;
+  const legTopY = g.apronY0 + 0.004;
+  const rOuterX = g.tableX1 - g.tableR * 0.42;
+  const rInnerX = g.tableX1 - g.tableR * 0.92;
+  const rFrontZ = g.zBack + g.tableD - 0.065;
+  const rBackZ = g.zBack + 0.055;
+  const stretcherY = 0.21;
+  // Architectural three-post right leg frame (outer front/back + inner back post) with crossbars.
+  parts.push(
+    vcyl('metal', rOuterX, rFrontZ, 0, legTopY, legR, o),
+    vcyl('metal', rOuterX, rBackZ, 0, legTopY, legR, o),
+    vcyl('metal', rInnerX, rBackZ, 0, legTopY, legR, o),
+    rod('metal', [rOuterX, stretcherY, rFrontZ], [rOuterX, stretcherY, rBackZ], legR * 0.78, o),
+    rod('metal', [rOuterX, stretcherY, rBackZ], [rInnerX, stretcherY, rBackZ], legR * 0.78, o),
+    // Long horizontal rear stretcher rod linking right leg frame back to the side chest.
+    rod('metal', [rInnerX, stretcherY, rBackZ], [g.cabX1 - 0.006, stretcherY, rBackZ], legR * 0.78, o),
+  );
+  // Short gold support bracket resting cleanly on top of the left side chest (1 mm proud above cabH).
+  const supX = Math.min(g.cabX1 - 0.055, g.tableX0 + 0.13);
+  const supZ0 = g.zBack + 0.085;
+  const supZ1 = g.zBack + g.tableD - 0.075;
+  parts.push(
+    vcyl('metal', supX, supZ0, g.cabH + 0.004, legTopY, legR * 0.95, o),
+    vcyl('metal', supX, supZ1, g.cabH + 0.004, legTopY, legR * 0.95, o),
+    span('metal', [supX - 0.011, supX + 0.011], [g.cabH + 0.001, g.cabH + 0.013], [supZ0 - 0.012, supZ1 + 0.012], { bevel: 0.002, plan: false }),
+  );
+
+  // ── 3. Stepped left two-drawer side chest on 4 tapered splayed gold legs ──
+  const cabBodyZ1 = g.cabZ1 - 0.012;
+  parts.push(
+    span('body', [g.cabX0, g.cabX1], [g.cabLegH, g.cabH], [g.cabZ0, cabBodyZ1], { bevel: 0.016, plan: true }),
+  );
+  // 4 tapered splayed gold legs embedded 6 mm into cabinet underside.
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as [number, number][]) {
+    const cx = (g.cabX0 + g.cabX1) / 2;
+    const cz = (g.cabZ0 + cabBodyZ1) / 2;
+    const hx = g.cabW / 2 - 0.045;
+    const hz = (cabBodyZ1 - g.cabZ0) / 2 - 0.045;
+    parts.push(
+      rod(
+        'metal',
+        [cx + sx * (hx - 0.015), g.cabLegH + 0.006, cz + sz * (hz - 0.015)],
+        [cx + sx * (hx + 0.008), 0, cz + sz * (hz + 0.008)],
+        0.0075,
+        { segments: 10, plan: false },
+      ),
+    );
+  }
+  // Two equal stacked drawer fronts with matching gold bridge pulls.
+  const cabInnerH = g.cabH - g.cabLegH - 0.024;
+  const cabDrwH = (cabInnerH - 0.008) / 2;
+  const cabCx = (g.cabX0 + g.cabX1) / 2;
+  const cabPullLen = Math.min(0.095, g.cabW * 0.28);
+  for (const row of [0, 1]) {
+    const dy0 = g.cabLegH + 0.012 + row * (cabDrwH + 0.008);
+    const dy1 = dy0 + cabDrwH;
+    parts.push(
+      span('body', [g.cabX0 + 0.012, g.cabX1 - 0.012], [dy0, dy1], [cabBodyZ1 - 0.002, g.cabZ1], { bevel: 0.004, plan: false }),
+    );
+    parts.push(...goldBridgeHandle(cabCx, (dy0 + dy1) / 2, g.cabZ1, cabPullLen));
+  }
+
+  // ── 4. Round tabletop LED vanity mirror (gold oval base, fork cradle, glowing ring) ──
+  const mCy = g.tableH + 0.048 + g.mR;
+  const baseW = Math.min(0.22, g.mR * 0.92);
+  // Weighted brushed-gold oval base plinth sitting 1 mm proud of marble top.
+  parts.push(
+    cyl('metal', [g.mirrorCx, g.tableH + 0.011, g.zMirror], baseW / 2, 0.020, { segments: 28, scale: [1, 1, 0.44], plan: false }),
+    // Twin angled cradle fork arms rising from oval base to the mirror rim.
+    rod('metal', [g.mirrorCx - baseW * 0.28, g.tableH + 0.018, g.zMirror], [g.mirrorCx - g.mR * 0.55, mCy - g.mR * 0.80, g.zMirror], 0.0075, o),
+    rod('metal', [g.mirrorCx + baseW * 0.28, g.tableH + 0.018, g.zMirror], [g.mirrorCx + g.mR * 0.55, mCy - g.mR * 0.80, g.zMirror], 0.0075, o),
+    // Side pivot pins on outer bezel.
+    sphere('metal', [g.mirrorCx - g.mR - 0.011, mCy, g.zMirror], 0.008, o),
+    sphere('metal', [g.mirrorCx + g.mR + 0.011, mCy, g.zMirror], 0.008, o),
+    // Finished brushed-gold back disc + circular gold bezel rim.
+    { ...cyl('metal', [0, 0, 0], g.mR + 0.004, 0.012, { segments: 40, plan: false }), position: [g.mirrorCx, mCy, g.zMirror - 0.005], rotation: [Math.PI / 2, 0, 0] } as Part,
+    { ...torus('metal', [0, 0, 0], g.mR, 0.013, o), position: [g.mirrorCx, mCy, g.zMirror + 0.003] } as Part,
+    // Mirror glass face (offset from back disc so no coplanar clash).
+    { ...cyl(sMirror, [0, 0, 0], g.mR - 0.004, 0.005, { segments: 40, plan: false }), position: [g.mirrorCx, mCy, g.zMirror + 0.006], rotation: [Math.PI / 2, 0, 0] } as Part,
+    // Warm-white glowing perimeter LED ring + bottom touch-power indicator ring.
+    { ...torus('light', [0, 0, 0], g.mR - 0.025, 0.010, o), position: [g.mirrorCx, mCy, g.zMirror + 0.012] } as Part,
+    { ...torus('light', [0, 0, 0], 0.011, 0.0022, o), position: [g.mirrorCx, mCy - g.mR * 0.62, g.zMirror + 0.012] } as Part,
+  );
+
+  // ── 5. Blush-pink four-petal velvet vanity chair on 4 splayed gold legs ──
+  if (opts.chair) {
+    const cx = g.chairCx;
+    const cz = g.chairCz;
+    const sr = g.chairR;
+    const seatTop = 0.44;
+    const seatH = 0.095;
+    const yaw = 0.56; // Angled invitingly with scalloped petal backrest to the front-right, matching the reference photo.
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const toWorld = (lx: number, ly: number, lz: number): V3 => [
+      cx + lx * cosY + lz * sinY,
+      ly,
+      cz - lx * sinY + lz * cosY,
+    ];
+
+    // Round plush velvet seat cushion + soft rolled upper edge.
+    parts.push(
+      cyl('chair', [cx, seatTop - seatH / 2, cz], sr, seatH, { segments: 32, plan: true }),
+      { ...torus('chair', [0, 0, 0], sr - 0.024, 0.024, o), position: [cx, seatTop - 0.022, cz], rotation: [Math.PI / 2, 0, 0] } as Part,
+    );
+
+    // 4 vertical scalloped velvet flower petals curving around the back of the seat (+Z side of chair faces away from vanity).
+    const petalAngles = [-0.95, -0.34, 0.34, 0.95];
+    const petalHeights = [0.25, 0.33, 0.33, 0.25];
+    for (let i = 0; i < 4; i++) {
+      const a = petalAngles[i];
+      const ph = petalHeights[i];
+      const arcR = sr - 0.012;
+      const lx = Math.sin(a) * arcR;
+      const lz = Math.cos(a) * arcR;
+      const petalW = sr * 0.28;
+      const petalT = 0.036;
+      const pPos = toWorld(lx, seatTop + ph * 0.46 - 0.02, lz);
+      const domePos = toWorld(lx, seatTop + ph - 0.02, lz);
+      parts.push(
+        cyl('chair', pPos, petalW, ph, {
+          segments: 16,
+          scale: [1, 1, petalT / petalW],
+          rotation: [0, yaw + a, 0],
+          plan: false,
+        }),
+        sphere('chair', domePos, petalW, {
+          scale: [1, 0.85, petalT / petalW],
+          rotation: [0, yaw + a, 0],
+          plan: false,
+        }),
+      );
+    }
+
+    // 4 splayed tapered gold legs.
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const topPt = toWorld(Math.cos(a) * sr * 0.56, seatTop - seatH + 0.008, Math.sin(a) * sr * 0.56);
+      const botPt = toWorld(Math.cos(a) * sr * 0.92, 0, Math.sin(a) * sr * 0.92);
+      parts.push(rod('metal', topPt, botPt, 0.009, { segments: 10, plan: false }));
+    }
+  }
+
+  // ── 6. Styled tabletop decor, dried-flower vase, framed art, cosmetics & side-chest books ──
+  if (opts.styled) {
+    const yP = g.tableH + 0.001;
+    const zMid = g.zTableMid;
+
+    // Left of mirror: ribbed bronze-mauve vase with delicate dried floral twigs + small gold photo frame.
+    const vaseX = Math.max(g.tableX0 + 0.13, g.mirrorCx - g.mR - 0.19);
+    const vaseZ = zMid - 0.02;
+    parts.push(
+      cyl('accent', [vaseX, yP + 0.044, vaseZ], 0.025, 0.088, { rTop: 0.022, segments: 18, plan: false }),
+      cyl('metal', [vaseX, yP + 0.091, vaseZ], 0.016, 0.008, { segments: 16, plan: false }),
+    );
+    for (let k = 0; k < 6; k++) {
+      const ang = (k / 6) * Math.PI * 2 + 0.3;
+      const spread = 0.045 + (k % 2) * 0.028;
+      const topY = yP + 0.19 + (k % 3) * 0.028;
+      const tip: V3 = [vaseX + Math.cos(ang) * spread, topY, vaseZ + Math.sin(ang) * spread * 0.7];
+      parts.push(
+        rod('accent', [vaseX, yP + 0.085, vaseZ], tip, 0.0016, { segments: 6, plan: false }),
+        sphere('props', tip, 0.006, o),
+      );
+    }
+
+    // Small angled gold photo frame between vase and mirror.
+    const frX = vaseX + 0.095;
+    const frZ = zMid + 0.03;
+    const frRot: V3 = [-0.22, 0.32, 0];
+    parts.push(
+      box('metal', [frX, yP + 0.054, frZ], [0.084, 0.104, 0.010], {
+        bevel: 0.002,
+        rotation: frRot,
+        plan: false,
+      }),
+      box('props', [frX + Math.sin(0.32) * 0.006, yP + 0.055, frZ + Math.cos(0.32) * 0.006], [0.068, 0.088, 0.002], {
+        rotation: frRot,
+        plan: false,
+      }),
+    );
+
+    // Center front of mirror: powder compact + 2 slim makeup brushes/pencils.
+    const cX = g.mirrorCx + 0.02;
+    const cZ = g.zBack + g.tableD - 0.085;
+    parts.push(
+      cyl('accent', [cX, yP + 0.009, cZ - 0.03], 0.022, 0.018, { segments: 18, plan: false }),
+      rod('accent', [cX - 0.06, yP + 0.003, cZ + 0.015], [cX + 0.03, yP + 0.003, cZ + 0.005], 0.0028, { segments: 8, plan: false }),
+      rod('metal', [cX + 0.01, yP + 0.003, cZ + 0.025], [cX + 0.11, yP + 0.003, cZ + 0.016], 0.0028, { segments: 8, plan: false }),
+    );
+
+    // Right of mirror: neat skincare & cosmetics cluster (white squeeze tube, dark cream jar, 2 gold serum bottles, black mascara).
+    const rX0 = Math.min(g.tableX1 - 0.25, g.mirrorCx + g.mR + 0.06);
+    const rZ = zMid - 0.02;
+    parts.push(
+      // White skincare squeeze tube standing on cap.
+      cyl('accent', [rX0, yP + 0.009, rZ], 0.012, 0.018, { segments: 12, plan: false }),
+      cyl('props', [rX0, yP + 0.068, rZ], 0.019, 0.098, { rTop: 0.022, segments: 14, scale: [1, 1, 0.52], plan: false }),
+      // Dark bronze-black skincare cream jar.
+      cyl('accent', [rX0 + 0.055, yP + 0.024, rZ + 0.025], 0.026, 0.048, { segments: 18, plan: false }),
+      cyl('metal', [rX0 + 0.055, yP + 0.051, rZ + 0.025], 0.0265, 0.006, { segments: 18, plan: false }),
+      // Tall gold-capped serum bottle #1 & #2.
+      cyl('props', [rX0 + 0.105, yP + 0.046, rZ - 0.01], 0.016, 0.092, { segments: 16, plan: false }),
+      cyl('metal', [rX0 + 0.105, yP + 0.108, rZ - 0.01], 0.015, 0.030, { segments: 16, plan: false }),
+      cyl('props', [rX0 + 0.148, yP + 0.042, rZ + 0.01], 0.015, 0.084, { segments: 16, plan: false }),
+      cyl('metal', [rX0 + 0.148, yP + 0.096, rZ + 0.01], 0.011, 0.022, { segments: 14, plan: false }),
+      // Sleek dark mascara wand lying horizontally in front.
+      rod('accent', [rX0 + 0.035, yP + 0.007, rZ + 0.072], [rX0 + 0.145, yP + 0.007, rZ + 0.066], 0.0065, { segments: 10, plan: false }),
+    );
+
+    // Side chest top: stack of 2 glossy fashion magazines + small white ceramic orb on exposed front-left deck.
+    const yC = g.cabH + 0.001;
+    const bookX = g.cabX0 + g.cabW * 0.34;
+    const bookZ = g.cabZ0 + g.cabD * 0.62;
+    parts.push(
+      box('accent', [bookX, yC + 0.006, bookZ], [0.155, 0.012, 0.118], { rotation: [0, 0.16, 0], plan: false }),
+      box('props', [bookX + 0.005, yC + 0.0185, bookZ - 0.004], [0.144, 0.011, 0.108], { rotation: [0, -0.08, 0], plan: false }),
+      sphere('body', [bookX + 0.004, yC + 0.045, bookZ], 0.024, { scale: [1, 0.84, 1], plan: false }),
+    );
+  }
+
+  return opts.side === 'right' ? mirrorXParts(parts) : parts;
+}
+
+function ovalVanityPlan(
+  size: Size3,
+  params: ParamValues | undefined,
+  opts: { side: 'left' | 'right'; chair: boolean },
+): PlanStroke[] {
+  const g = ovalVanityDims(size, params, opts.chair);
+  const strokes: PlanStroke[] = [
+    // Oval marble tabletop perimeter.
+    { kind: 'poly', points: roundRectPoints(g.tableCx, g.zTableMid, g.tableW, g.tableD, g.tableR - 0.002, 8), closed: true },
+    // Left stepped side chest footprint.
+    { kind: 'poly', points: roundRectPoints((g.cabX0 + g.cabX1) / 2, (g.cabZ0 + g.cabZ1) / 2, g.cabW, g.cabD, 0.02, 3), closed: true },
+    // Tabletop LED mirror footprint line.
+    { kind: 'line', a: [g.mirrorCx - g.mR, g.zMirror], b: [g.mirrorCx + g.mR, g.zMirror] },
+  ];
+  if (opts.chair) {
+    strokes.push({ kind: 'circle', c: [g.chairCx, g.chairCz], r: g.chairR });
+  }
+  return opts.side === 'right' ? mirrorXStrokes(strokes) : strokes;
+}
+
+const OVAL_VANITY_BASE_SLOTS: MaterialSlot[] = [
+  matSlot('body', 'Vanity & side chest', 'laminate-white-gloss'),
+  matSlot('metal', 'Gold frame & handles', 'champagne-gold'),
+  matSlot('light', 'LED mirror ring', 'vanity-bulb'),
+  matSlot('chair', 'Petal chair velvet', 'velvet-petal-pink'),
+];
+
+const OVAL_VANITY_DETAIL_SLOTS: MaterialSlot[] = [
+  matSlot('marble', 'Marble top', 'calacatta-gold-marble'),
+  matSlot('mirror', 'Mirror', 'glass-mirror'),
+];
+
+const OVAL_VANITY_PROP_SLOTS: MaterialSlot[] = [
+  ...OVAL_VANITY_DETAIL_SLOTS,
+  matSlot('accent', 'Vase & dark jars', 'bronze-mauve-ceramic'),
+  matSlot('props', 'Cosmetics & print', 'skincare-mix'),
+];
+
+const marbleOvalVanitySet = defineItem({
+  id: 'marble-oval-vanity-set',
+  name: 'Oval marble vanity set with LED mirror & petal chair',
+  category: 'bedroom',
+  type: 'surfaces',
+  group: 'Vanity & dressing tables',
+  tags: ['vanity', 'dressing table', 'makeup desk', 'marble vanity', 'LED mirror', 'petal chair', 'side cabinet', 'bàn trang điểm', 'kệ trang điểm'],
+  description:
+    'An oval gold-veined white marble dressing table with a rounded two-drawer apron, brushed-gold leg frame, stepped two-drawer side chest, round LED tabletop mirror, blush-pink petal chair and styled skincare props.',
+  price: { vnd: 5_800_000, estimate: true },
+  defaultSize: { w: 1.48, d: 0.90, h: 1.32 },
+  minSize: { w: 1.15, d: 0.78, h: 1.15 },
+  maxSize: { w: 2.00, d: 1.15, h: 1.55 },
+  wallSnap: true,
+  slots: OVAL_VANITY_BASE_SLOTS,
+  params: ovalVanityParams('left'),
+  light: {
+    color: '#ffe8c6',
+    intensity: 0.36,
+    distance: 2.4,
+    y: 1.05,
+    heads: [{ x: 0.08, y: 1.05, z: -0.26 }],
+  },
+  variants: [
+    { id: 'cream-chair', name: 'Cream bouclé chair', materials: { chair: 'fabric-boucle' } },
+    { id: 'sage-chair', name: 'Sage velvet chair', materials: { chair: 'fabric-velvet-sage' } },
+    { id: 'warm-cream', name: 'Warm cream & champagne', materials: { body: 'laminate-cream', chair: 'fabric-velvet-oat' } },
+  ],
+  build: (size, params) => buildOvalVanitySet(size, params, { side: 'left', styled: false, chair: true, fullSlots: false }),
+  planDetail: (size, params) => ovalVanityPlan(size, params, { side: 'left', chair: true }),
+  models: [
+    {
+      id: 'side-left',
+      name: 'Side chest left, styled',
+      slots: OVAL_VANITY_PROP_SLOTS,
+      params: ovalVanityParams('left'),
+      build: (size, params) => buildOvalVanitySet(size, params, { side: 'left', styled: true, chair: true, fullSlots: true }),
+      planDetail: (size, params) => ovalVanityPlan(size, params, { side: 'left', chair: true }),
+    },
+    {
+      id: 'side-right',
+      name: 'Side chest right, styled',
+      slots: OVAL_VANITY_PROP_SLOTS,
+      params: ovalVanityParams('right'),
+      build: (size, params) => buildOvalVanitySet(size, params, { side: 'right', styled: true, chair: true, fullSlots: true }),
+      planDetail: (size, params) => ovalVanityPlan(size, params, { side: 'right', chair: true }),
+    },
+    {
+      id: 'side-left-clean',
+      name: 'Side chest left, clean',
+      slots: OVAL_VANITY_DETAIL_SLOTS,
+      params: ovalVanityParams('left'),
+      build: (size, params) => buildOvalVanitySet(size, params, { side: 'left', styled: false, chair: true, fullSlots: true }),
+      planDetail: (size, params) => ovalVanityPlan(size, params, { side: 'left', chair: true }),
+    },
+    {
+      id: 'no-chair',
+      name: 'Vanity & side chest only',
+      slots: OVAL_VANITY_PROP_SLOTS,
+      hide: ['chair'],
+      params: ovalVanityParams('left'),
+      build: (size, params) => buildOvalVanitySet(size, params, { side: 'left', styled: true, chair: false, fullSlots: true }),
+      planDetail: (size, params) => ovalVanityPlan(size, params, { side: 'left', chair: false }),
+    },
+  ],
+});
+
 const items: PackItem[] = [
   hollywoodVanity,
   roundMirrorVanity,
   glassTopDesk,
+  marbleOvalVanitySet,
   vanityStool,
   shellChair,
   makeupSet,

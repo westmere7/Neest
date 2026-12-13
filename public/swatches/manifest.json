@@ -877,6 +877,10 @@
    "file": "40a1f24df89a6cc7.webp",
    "tile": true
   },
+  "40a29bb4e96d07eb": {
+   "file": "40a29bb4e96d07eb.webp",
+   "tile": true
+  },
   "413e2dc800b3b14f": {
    "file": "413e2dc800b3b14f.webp",
    "tile": false
@@ -1295,6 +1299,10 @@
   },
   "5e55eab438ef3a8e": {
    "file": "5e55eab438ef3a8e.webp",
+   "tile": true
+  },
+  "5ee3a68ec9f9b033": {
+   "file": "5ee3a68ec9f9b033.webp",
    "tile": true
   },
   "5f25b339dfcf130b": {
@@ -3808,10 +3816,12 @@
   "asian-everyday:teak-golden": "6ba635dc52d75f54",
   "asian-everyday:terrazzo-speckled": "a68eab833af5e41f",
   "bamboo-woven": "a121338f59a48b9b",
+  "beauty:calacatta-gold-marble": "5ee3a68ec9f9b033",
   "beauty:cosmetics-mix": "daa8559e5ab16347",
   "beauty:eyeshadow-palette": "9a0c733344fcbb0f",
   "beauty:polish-mix": "6192b9b4538b7226",
   "beauty:skincare-mix": "a9f1ebe17217e8cc",
+  "beauty:velvet-petal-pink": "40a29bb4e96d07eb",
   "bedroom-collection:blackout-velvet": "08cfc4c6a0da36d1",
   "bedroom-collection:boucle-ivory": "9db9efbde07b492e",
   "bedroom-collection:boucle-oat": "4ba86ffd24b1a74c",

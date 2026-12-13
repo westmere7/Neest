@@ -723,20 +723,42 @@ function oneArmParams(armSide: 'left' | 'right'): AssetParam[] {
 
 const ONE_ARM_LEFT_PARAMS = oneArmParams('left');
 const ONE_ARM_RIGHT_PARAMS = oneArmParams('right');
+const BOTH_ARMS_PARAMS: AssetParam[] = [
+  {
+    id: 'armWidth',
+    label: 'Armrest width',
+    kind: 'length',
+    default: 0.18,
+    min: 0.12,
+    max: 0.28,
+    step: 0.01,
+    handle: (size, p) => {
+      const g = oneArmGeo(size, p);
+      return { at: [-g.w / 2 + g.armW, g.armH, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+];
 
-function buildOneArmSofa(size: Size3, p: ParamValues | undefined, opts: { armSide: 'left' | 'right'; withPillows: boolean }): Part[] {
+function buildOneArmSofa(size: Size3, p: ParamValues | undefined, opts: { armSide: 'left' | 'right' | 'both'; withPillows: boolean }): Part[] {
   const g = oneArmGeo(size, p);
-  const { w, d, h, legH, armW, seatH, armH, backD, xArmInner, xBackEnd, xMid } = g;
+  const { w, d, h, legH, armW, seatH, armH, backD, xArmInner } = g;
+  const both = opts.armSide === 'both';
+  const xRightSeat = both ? w / 2 - armW - 0.004 : w / 2;
+  const xBackEnd = both ? xRightSeat : g.xBackEnd;
+  const xMid = both ? 0 : g.xMid;
+
   const parts: Part[] = [
     // Left monolithic softly bevelled track armrest.
     span('upholstery', [-w / 2, -w / 2 + armW], [legH, armH], [-d / 2, d / 2], { bevel: 0.032 }),
-    // Module 1 (arm side): monolithic seat base + softly crowned pillow-top deck.
+    // Optional matching right track armrest when both arms are present.
+    ...(both ? [span('upholstery', [w / 2 - armW, w / 2], [legH, armH], [-d / 2, d / 2], { bevel: 0.032 })] : []),
+    // Module 1 (left side): monolithic seat base + softly crowned pillow-top deck.
     span('upholstery', [xArmInner, xMid - 0.002], [legH, seatH - 0.048], [-d / 2, d / 2], { bevel: 0.016 }),
     cushion('upholstery', [xArmInner + 0.003, xMid - 0.005], [seatH - 0.068, seatH], [-d / 2 + 0.003, d / 2 - 0.003], { softness: 0.42 }),
-    // Module 2 (open-end side): extends cleanly past the right backrest with no armrest.
-    span('upholstery', [xMid + 0.002, w / 2], [legH, seatH - 0.048], [-d / 2, d / 2], { bevel: 0.016 }),
-    cushion('upholstery', [xMid + 0.005, w / 2 - 0.003], [seatH - 0.068, seatH], [-d / 2 + 0.003, d / 2 - 0.003], { softness: 0.42 }),
-    // Two plump boxy backrest cushions aligned with the centre seam, stopping short of the open end.
+    // Module 2 (right side): runs to the right armrest (or open end).
+    span('upholstery', [xMid + 0.002, xRightSeat], [legH, seatH - 0.048], [-d / 2, d / 2], { bevel: 0.016 }),
+    cushion('upholstery', [xMid + 0.005, xRightSeat - 0.003], [seatH - 0.068, seatH], [-d / 2 + 0.003, d / 2 - 0.003], { softness: 0.42 }),
+    // Two plump boxy backrest cushions aligned with the centre seam.
     cushion('upholstery', [xArmInner + 0.003, xMid - 0.005], [seatH - 0.012, h], [-d / 2 + 0.004, -d / 2 + backD], { softness: 0.26 }),
     cushion('upholstery', [xMid + 0.005, xBackEnd], [seatH - 0.012, h], [-d / 2 + 0.004, -d / 2 + backD], { softness: 0.26 }),
   ];
@@ -770,25 +792,34 @@ function buildOneArmSofa(size: Size3, p: ParamValues | undefined, opts: { armSid
     // Left arm corner pair (green outer + white inner).
     const xL1 = xArmInner + pw * 0.5;
     const xL2 = xL1 + pairStep;
-    // Right backrest corner pair (green outer + white inner).
+    // Right corner pair (green outer + white inner).
     const xR1 = xBackEnd - pw * 0.5;
     const xR2 = xR1 - pairStep;
 
     parts.push(
       ...karatePillow('pillowsGreen', [xL1, seatH + ph * 0.49, pzBack], pw, ph, thick, 0.21, 0.42),
       ...karatePillow('pillows', [xL2, seatH + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, 0.22),
-      ...karatePillow('pillowsGreen', [xR1, seatH + ph * 0.49, pzBack], pw, ph, thick, 0.21, -0.34),
-      ...karatePillow('pillows', [xR2, seatH + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, -0.18),
+      ...karatePillow('pillowsGreen', [xR1, seatH + ph * 0.49, pzBack], pw, ph, thick, 0.21, both ? -0.42 : -0.34),
+      ...karatePillow('pillows', [xR2, seatH + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, both ? -0.22 : -0.18),
     );
   }
 
   return opts.armSide === 'right' ? parts.map(mirrorPartX) : parts;
 }
 
-function oneArmPlan(size: Size3, p: ParamValues | undefined, armSide: 'left' | 'right'): PlanStroke[] {
+function oneArmPlan(size: Size3, p: ParamValues | undefined, armSide: 'left' | 'right' | 'both'): PlanStroke[] {
   const g = oneArmGeo(size, p);
-  const s = armSide === 'left' ? 1 : -1;
   const zBack = -g.d / 2 + g.backD;
+  if (armSide === 'both') {
+    const xR = g.w / 2 - g.armW;
+    return [
+      { kind: 'line', a: [-g.w / 2 + g.armW, -g.d / 2], b: [-g.w / 2 + g.armW, g.d / 2] },
+      { kind: 'line', a: [xR, -g.d / 2], b: [xR, g.d / 2] },
+      { kind: 'line', a: [0, -g.d / 2], b: [0, g.d / 2] },
+      { kind: 'line', a: [g.xArmInner, zBack], b: [xR - 0.004, zBack] },
+    ];
+  }
+  const s = armSide === 'left' ? 1 : -1;
   return [
     { kind: 'line', a: [s * (-g.w / 2 + g.armW), -g.d / 2], b: [s * (-g.w / 2 + g.armW), g.d / 2] },
     { kind: 'line', a: [s * g.xMid, -g.d / 2], b: [s * g.xMid, g.d / 2] },
@@ -851,6 +882,14 @@ const oneArmOpenEndSofa: PackItem = defineItem({
       params: ONE_ARM_RIGHT_PARAMS,
       build: (size, p) => buildOneArmSofa(size, p, { armSide: 'right', withPillows: true }),
       planDetail: (size, p) => oneArmPlan(size, p, 'right'),
+    },
+    {
+      id: 'both-arms',
+      name: 'Both arms (4 corner pillows)',
+      slots: ONE_ARM_SLOTS,
+      params: BOTH_ARMS_PARAMS,
+      build: (size, p) => buildOneArmSofa(size, p, { armSide: 'both', withPillows: true }),
+      planDetail: (size, p) => oneArmPlan(size, p, 'both'),
     },
     {
       id: 'arm-left-no-pillows',

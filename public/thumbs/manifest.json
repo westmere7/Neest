@@ -421,6 +421,26 @@
    "file": "beauty_makeup-collection.webp",
    "fp": "3748b158949b41b8"
   },
+  "beauty:marble-oval-vanity-set": {
+   "file": "beauty_marble-oval-vanity-set.webp",
+   "fp": "136f30e78a91ec69"
+  },
+  "beauty:marble-oval-vanity-set@model:no-chair": {
+   "file": "beauty_marble-oval-vanity-set_model_no-chair.webp",
+   "fp": "a4a36a4b6d9e45b0"
+  },
+  "beauty:marble-oval-vanity-set@model:side-left": {
+   "file": "beauty_marble-oval-vanity-set_model_side-left.webp",
+   "fp": "72b719217cd684a0"
+  },
+  "beauty:marble-oval-vanity-set@model:side-left-clean": {
+   "file": "beauty_marble-oval-vanity-set_model_side-left-clean.webp",
+   "fp": "4ed420bc4cf6abcf"
+  },
+  "beauty:marble-oval-vanity-set@model:side-right": {
+   "file": "beauty_marble-oval-vanity-set_model_side-right.webp",
+   "fp": "ae4c19c7cee32c61"
+  },
   "beauty:nail-polish-wall-rack": {
    "file": "beauty_nail-polish-wall-rack.webp",
    "fp": "dbbed45fd81a7b3d"
@@ -4812,6 +4832,10 @@
   "sofas:one-arm-open-end-sofa@model:arm-right": {
    "file": "sofas_one-arm-open-end-sofa_model_arm-right.webp",
    "fp": "3e2f65c3b5c5e62a"
+  },
+  "sofas:one-arm-open-end-sofa@model:both-arms": {
+   "file": "sofas_one-arm-open-end-sofa_model_both-arms.webp",
+   "fp": "14b47d074d8102db"
   },
   "sofas:wooden-frame-sofa": {
    "file": "sofas_wooden-frame-sofa.webp",
