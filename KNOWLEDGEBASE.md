@@ -3276,3 +3276,8 @@ Known limitations (also in README):
        issue is immediately visible.
      - `src/data/assets/assetRules.test.ts` & `src/storage/migrations/index.test.ts`: added schema guard tests for
        every catalogue material and item (done).
+300. Improved handbag visibility in `wardrobes-fullheight:l-corner-wardrobe-full-height` (`glass-bag-return` /
+     `glass-bag-return-empty`, `packs/wardrobes-fullheight.pack.ts`): added ultra-clear `showcase-glass` (`opacity:
+     0.07`, `roughness: 0.02`, 3 mm pane), slimmed door frames to 2 cm, moved the sculpted designer bags forward
+     toward the glass (`0.68` depth) with fuller proportions and larger brass clasps, and positioned the warm shelf
+     LED strips forward to illuminate the fronts of every bag (done).

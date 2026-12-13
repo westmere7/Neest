@@ -628,6 +628,7 @@ const materials: PackMaterial[] = [
   { id: 'linen-box', name: 'Linen storage box', category: 'fabric', color: '#cbbda4', roughness: 0.95, pattern: { id: 'weave', scale: 0.1, contrast: 0.6 } },
   { id: 'cane-open', name: 'Open rattan cane', category: 'wood', color: '#d4b07a', roughness: 0.8, pattern: { id: 'cane-open', scale: 0.15, contrast: 1 } },
   { id: 'bronze-glass', name: 'Bronze glass', category: 'glass', color: '#8a6f55', roughness: 0.05, opacity: 0.4 },
+  { id: 'showcase-glass', name: 'Ultra-clear showcase glass', category: 'glass', color: '#f6fafc', roughness: 0.02, opacity: 0.07 },
   { id: 'washi-paper', name: 'Washi paper', category: 'fabric', color: '#f3ecdc', roughness: 0.9, opacity: 0.85, pattern: { id: 'weave', scale: 0.06, contrast: 0.25 } },
 ];
 
@@ -1020,7 +1021,7 @@ const openSystem = filled(
 );
 
 const GLASS_BAG_EMPTY_SLOTS: MaterialSlot[] = [
-  matSlot('glass', 'Display glass', 'glass-clear'),
+  matSlot('glass', 'Display glass', 'showcase-glass'),
   matSlot('glow', 'Shelf LED strips', 'light-warm'),
 ];
 
@@ -1035,34 +1036,34 @@ const GLASS_BAG_SLOTS: MaterialSlot[] = [
 function luxuryBagX(kind: 'tote-black' | 'shopper-black' | 'tote-tan' | 'flap-black', cx: number, y0: number, cz: number, maxZ: number, maxH: number): Part[] {
   const y = y0 + 0.001;
   if (kind === 'flap-black') {
-    const bw = Math.min(0.24, maxZ * 0.62);
-    const bd = 0.09;
-    const bh = Math.min(0.145, maxH * 0.42);
+    const bw = Math.min(0.28, maxZ * 0.68);
+    const bd = 0.11;
+    const bh = Math.min(0.165, maxH * 0.46);
     return [
-      span('bagDark', [cx - bd / 2, cx + bd / 2], [y, y + bh], [cz - bw / 2, cz + bw / 2], { bevel: 0.014, plan: false }),
+      span('bagDark', [cx - bd / 2, cx + bd / 2], [y, y + bh], [cz - bw / 2, cz + bw / 2], { bevel: 0.015, plan: false }),
       // Front envelope flap slightly proud on +x.
-      span('bagDark', [cx + bd / 2 - 0.01, cx + bd / 2 + 0.007], [y + bh * 0.36, y + bh - 0.005], [cz - bw * 0.47, cz + bw * 0.47], { bevel: 0.008, plan: false }),
+      span('bagDark', [cx + bd / 2 - 0.01, cx + bd / 2 + 0.008], [y + bh * 0.34, y + bh - 0.005], [cz - bw * 0.47, cz + bw * 0.47], { bevel: 0.008, plan: false }),
       // Gleaming brass square front clasp 1 mm proud of the flap.
-      span('bagHardware', [cx + bd / 2 + 0.008, cx + bd / 2 + 0.015], [y + bh * 0.38, y + bh * 0.58], [cz - 0.016, cz + 0.016], { bevel: 0.002, plan: false }),
+      span('bagHardware', [cx + bd / 2 + 0.009, cx + bd / 2 + 0.017], [y + bh * 0.36, y + bh * 0.58], [cz - 0.02, cz + 0.02], { bevel: 0.002, plan: false }),
       // Slim top brass chain/arch handle.
-      torus('bagHardware', [cx, y + bh - 0.004, cz], Math.min(0.055, bw * 0.25), 0.0045, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
+      torus('bagHardware', [cx, y + bh - 0.004, cz], Math.min(0.062, bw * 0.27), 0.0055, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
     ];
   }
   const slot = kind === 'tote-tan' ? 'bagTan' : 'bagDark';
   const isWide = kind === 'shopper-black';
-  const bw = Math.min(isWide ? 0.32 : 0.29, maxZ * 0.72);
-  const bd = isWide ? 0.12 : 0.115;
-  const bh = Math.min(isWide ? 0.21 : 0.195, maxH * 0.56);
-  const handleR = Math.min(0.072, bw * 0.27, (maxH - bh) * 0.85);
+  const bw = Math.min(isWide ? 0.36 : 0.33, maxZ * 0.78);
+  const bd = isWide ? 0.14 : 0.135;
+  const bh = Math.min(isWide ? 0.23 : 0.215, maxH * 0.62);
+  const handleR = Math.min(0.08, bw * 0.28, (maxH - bh) * 0.85);
   return [
     // Lower structured base + slightly tapered upper body for authentic designer-tote silhouette.
-    span(slot, [cx - bd / 2, cx + bd / 2], [y, y + bh * 0.58], [cz - bw / 2, cz + bw / 2], { bevel: 0.016, plan: false }),
-    span(slot, [cx - bd * 0.44, cx + bd * 0.44], [y + bh * 0.48, y + bh], [cz - bw * 0.45, cz + bw * 0.45], { bevel: 0.016, plan: false }),
+    span(slot, [cx - bd / 2, cx + bd / 2], [y, y + bh * 0.58], [cz - bw / 2, cz + bw / 2], { bevel: 0.018, plan: false }),
+    span(slot, [cx - bd * 0.44, cx + bd * 0.44], [y + bh * 0.48, y + bh], [cz - bw * 0.45, cz + bw * 0.45], { bevel: 0.018, plan: false }),
     // Brass front turn-lock clasp sitting 1 mm proud on the +x face.
-    span('bagHardware', [cx + bd * 0.45 + 0.001, cx + bd * 0.45 + 0.007], [y + bh * 0.64, y + bh * 0.74], [cz - 0.014, cz + 0.014], { bevel: 0.0015, plan: false }),
+    span('bagHardware', [cx + bd * 0.45 + 0.001, cx + bd * 0.45 + 0.008], [y + bh * 0.62, y + bh * 0.75], [cz - 0.018, cz + 0.018], { bevel: 0.002, plan: false }),
     // Double arched leather top handles (front & back).
-    torus(slot, [cx + bd * 0.24, y + bh - 0.008, cz], handleR, 0.008, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
-    torus(slot, [cx - bd * 0.24, y + bh - 0.008, cz], handleR, 0.008, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
+    torus(slot, [cx + bd * 0.25, y + bh - 0.008, cz], handleR, 0.01, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
+    torus(slot, [cx - bd * 0.25, y + bh - 0.008, cz], handleR, 0.01, { rotation: [0, Math.PI / 2, 0], arc: Math.PI, plan: false }),
   ];
 }
 
@@ -1135,23 +1136,25 @@ function buildLCornerWardrobe(size: Size3, returnMode: 'closed' | 'glass-bags' |
     span('carcass', [xl + backT, fx - k], [yDisp1, z.boxTop], [zStart, zEnd], o),
   );
 
-  // Horizontal display shelves + warm boutique LED strips under each shelf and under top ceiling.
+  // Horizontal display shelves + warm boutique LED strips placed forward to illuminate the fronts of every bag.
   const shelfTops: number[] = [yDisp0];
+  const ledX0 = fx - k - 0.15;
+  const ledX1 = fx - k - 0.125;
   for (let s = 1; s < nTiers; s++) {
     const sy = yDisp0 + s * pitch;
     shelfTops.push(sy);
     parts.push(
       span('carcass', [xl + backT, fx - k - 0.012], [sy - shelfT, sy], [zStart, zEnd], o),
-      span('glow', [xl + backT + 0.025, xl + backT + 0.045], [sy - shelfT - 0.007, sy - shelfT - 0.001], [zStart + 0.015, zEnd - 0.015], o),
+      span('glow', [ledX0, ledX1], [sy - shelfT - 0.007, sy - shelfT - 0.001], [zStart + 0.015, zEnd - 0.015], o),
     );
   }
-  parts.push(span('glow', [xl + backT + 0.025, xl + backT + 0.045], [yDisp1 - 0.007, yDisp1 - 0.001], [zStart + 0.015, zEnd - 0.015], o));
+  parts.push(span('glow', [ledX0, ledX1], [yDisp1 - 0.007, yDisp1 - 0.001], [zStart + 0.015, zEnd - 0.015], o));
 
-  // Per-column vertical dividers, lower closed cupboard doors, clear glass framed doors & luxury handbags.
+  // Per-column vertical dividers, lower closed cupboard doors, ultra-clear glass doors & luxury handbags.
   const cols = cellSpans(nr, zStart, zEnd);
   const bagOrder: Array<'flap-black' | 'tote-tan' | 'shopper-black' | 'tote-black'> = ['flap-black', 'tote-tan', 'shopper-black', 'tote-black'];
-  const bagX = xl + backT + (fx - k - (xl + backT)) * 0.5;
-  const fw = 0.026;
+  const bagX = xl + backT + (fx - k - (xl + backT)) * 0.68;
+  const fw = 0.02;
 
   for (const [i, [z0, z1]] of cols.entries()) {
     const zr: V2 = [z0 + GAP / 2, z1 - GAP / 2];
@@ -1168,7 +1171,7 @@ function buildLCornerWardrobe(size: Size3, returnMode: 'closed' | 'glass-bags' |
       ...barPullX('handles', fx, (z.plinth + yCupTop) / 2 + 0.08, hz, Math.min(0.2, (yCupTop - z.plinth) * 0.36)),
     );
 
-    // Clear transparent glass display door framed in slim rails/stiles + vertical bar pull.
+    // Ultra-clear low-iron showcase glass door (3 mm pane) framed in slim 2 cm stiles/rails + vertical bar pull.
     const gy0 = yCupTop + GAP / 2;
     const gy1 = z.boxTop - GAP / 2;
     parts.push(
@@ -1176,7 +1179,7 @@ function buildLCornerWardrobe(size: Size3, returnMode: 'closed' | 'glass-bags' |
       span('carcass', [fx - t, fx], [gy0, gy1], [zr[1] - fw, zr[1]], o),
       span('carcass', [fx - t, fx], [gy0, gy0 + fw], [zr[0] + fw, zr[1] - fw], o),
       span('carcass', [fx - t, fx], [gy1 - fw, gy1], [zr[0] + fw, zr[1] - fw], o),
-      span('glass', [fx - t + 0.005, fx - 0.005], [gy0 + fw + 0.001, gy1 - fw - 0.001], [zr[0] + fw + 0.001, zr[1] - fw - 0.001], o),
+      span('glass', [fx - 0.011, fx - 0.008], [gy0 + fw + 0.001, gy1 - fw - 0.001], [zr[0] + fw + 0.001, zr[1] - fw - 0.001], o),
       ...barPullX('handles', fx, yCupTop + 0.42, handleRight(i, nr) ? zr[1] - fw / 2 : zr[0] + fw / 2, 0.28),
     );
 
