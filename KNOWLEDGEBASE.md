@@ -3061,13 +3061,13 @@ Known limitations (also in README):
      `.model-picker span`, `.mp-item span`, `.vs-caption`, and `.aic-name` (`src/features/editor/editor.css`,
      `src/features/library/variants.css`, `src/features/library/library.css`) to single-line `text-overflow: ellipsis` with full-text
      `title` tooltips in `ModelPicker.tsx`, `ObjectVariants.tsx`, `OpeningFinishes.tsx`, and `AssetInfoCard.tsx` (done).
-273. "Soft-curve two-person L desk, return left — Sửa cái bàn này thành dạng 4 chân màu trắng, chỉ giữ lại 1 ngăn kéo bên phải. chiều
-     ngang ngăn kéo 40cm, khi chỉnh chiều dài bàn trong shape thì chiều ngang ngăn kéo vẫn giữ 40cm" → updated
-     `l-desks:soft-curve-avocado-l-desk-left` (and its mirrored `-right` pair) in `packs/l-desks.pack.ts` to replace the 3 slab/pedestal
-     legs with 4 tapered white cylindrical floor legs (`legs` slot defaulting to `paint-warm-white`), removed the left return-wing
-     drawer, kept only the single right-wing scalloped drawer at a fixed `0.40 m` (40 cm) width, and added shape-editor `params` + 3D
-     handles (`mainLength`, `returnLength`, `mainDepth`, `returnWidth`, `drawerWidth`) so resizing desk length in Edit shape keeps the
-     right drawer at 40 cm. Re-rendered thumbnails and added unit tests in `src/packs/packs.test.ts` (done).
+273. "Soft-curve two-person L desk, return left — bên trái để 2 chân, chỉ giữ 1 ngăn kéo bên trái (màu xanh) bên phải bỏ hết phần màu
+     trắng dưới mặt bàn, chiều ngang ngăn kéo 40cm" → updated `l-desks:soft-curve-avocado-l-desk-left` (and its mirrored `-right` pair)
+     in `packs/l-desks.pack.ts` with 2 white tapered legs on the left return end (5 white floor legs total reaching cleanly to the
+     underside of the top), removed the entire white apron/skirt under the right main wing, kept a single standalone `0.40 m` (40 cm)
+     under-desk drawer with scalloped pull on the left return wing that stays 40 cm wide when desk lengths change, and added shape-editor
+     `params` + 3D handles (`mainLength`, `returnLength`, `mainDepth`, `returnWidth`, `drawerWidth`). Re-rendered thumbnails and added
+     unit tests in `src/packs/packs.test.ts` (done).
 273. "Allow more robust measuring tool where we can measure more, including vertically, show the snapping points more
      precisely, also entering the measure will show past measures unless deleted later" → measurements saved per layout
      option (`project.measurements`, Vec3 points, undoable) and shown whenever the

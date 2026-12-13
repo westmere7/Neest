@@ -354,18 +354,18 @@ const arcPts = (cx: number, cz: number, r: number, a0: number, a1: number, n = 8
     return [cx + Math.cos(a) * r, cz + Math.sin(a) * r] as V2;
   });
 
-/** Vertical prism in the XY plane extruded from z0 to z0 + thick (mirrors cleanly under mirrorX). */
-function panelXY(slot: string, outline: V2[], z0: number, thick: number): Part {
-  const xs = outline.map((p) => p[0]);
+/** Vertical prism in the ZY plane extruded from x1 - thick to x1 (mirrors cleanly under mirrorX). */
+function panelZY(slot: string, outline: V2[], x1: number, thick: number): Part {
+  const zs = outline.map((p) => p[0]);
   const ys = outline.map((p) => p[1]);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   return {
     shape: 'prism',
-    outline: outline.map(([x, y]) => [x - cx, cy - y] as V2),
+    outline: outline.map(([z, y]) => [y - cy, z - cz] as V2),
     height: thick,
-    position: [cx, cy, z0],
-    rotation: [Math.PI / 2, 0, 0],
+    position: [x1, cy, cz],
+    rotation: [0, 0, Math.PI / 2],
     slot,
     plan: false,
   };
@@ -405,21 +405,21 @@ function softCurveGeo(size: Size3, params?: ParamValues) {
   const icx = xi + rIn;
   const icz = zi + rIn;
 
-  // Single 40 cm drawer on the right (main) wing — keeps its fixed 40 cm width when desk length changes.
-  const mainZone: V2 = [icx + 0.025, xR - rOut - 0.02];
-  const zoneSpan = Math.max(0.22, mainZone[1] - mainZone[0]);
+  // Single 40 cm drawer on the left (return) wing — keeps its fixed 40 cm width when desk length changes.
+  const retZone: V2 = [icz + 0.012, zF - rOut - 0.012];
+  const zoneSpan = Math.max(0.22, retZone[1] - retZone[0]);
   const rawDw = typeof params?.drawerWidth === 'number' ? params.drawerWidth : 0.4;
-  const mw = clamp(rawDw, Math.min(0.22, zoneSpan), Math.min(0.7, zoneSpan));
-  const mc = (mainZone[0] + mainZone[1]) / 2;
-  const mx: V2 = [mc - mw / 2, mc + mw / 2];
+  const dw = clamp(rawDw, Math.min(0.22, zoneSpan), Math.min(0.7, zoneSpan));
+  const rc = (retZone[0] + retZone[1]) / 2;
+  const rz: V2 = [rc - dw / 2, rc + dw / 2];
 
   const topT = 0.025;
   const yTop0 = ys - topT;
   const apronH = 0.082;
-  const yApron1 = yTop0 - 0.0025;
+  const yApron1 = yTop0 - 0.002;
   const yApron0 = yApron1 - apronH;
 
-  return { w, d, effW, effD, ys, xL, xR, zB, zF, rd, rw, xi, zi, rOut, rBack, rIn, icx, icz, mw, mx, topT, yTop0, apronH, yApron1, yApron0 };
+  return { w, d, effW, effD, ys, xL, xR, zB, zF, rd, rw, xi, zi, rOut, rBack, rIn, icx, icz, dw, rz, topT, yTop0, apronH, yApron1, yApron0 };
 }
 
 const SOFT_CURVE_PARAMS: AssetParam[] = [
@@ -431,7 +431,7 @@ const SOFT_CURVE_PARAMS: AssetParam[] = [
     min: 1.2,
     max: 3.0,
     step: 0.01,
-    hint: 'Length of the right main wing (the 40 cm drawer keeps its width)',
+    hint: 'Length of the right main wing',
     handle: (size, p) => {
       const g = softCurveGeo(size, p);
       return { at: [g.xR, g.yTop0 + g.topT / 2, g.zB + g.rd / 2], dir: [1, 0, 0] };
@@ -445,6 +445,7 @@ const SOFT_CURVE_PARAMS: AssetParam[] = [
     min: 1.0,
     max: 2.6,
     step: 0.01,
+    hint: 'Length of the left return wing (the 40 cm drawer keeps its width)',
     handle: (size, p) => {
       const g = softCurveGeo(size, p);
       return { at: [g.xL + g.rw / 2, g.yTop0 + g.topT / 2, g.zF], dir: [0, 0, 1] };
@@ -460,7 +461,7 @@ const SOFT_CURVE_PARAMS: AssetParam[] = [
     step: 0.01,
     handle: (size, p) => {
       const g = softCurveGeo(size, p);
-      return { at: [Math.min(g.xR - g.rOut - 0.06, g.mx[1] + 0.08), g.yTop0 + g.topT / 2, g.zi], dir: [0, 0, 1] };
+      return { at: [g.xR - g.rOut - 0.12, g.yTop0 + g.topT / 2, g.zi], dir: [0, 0, 1] };
     },
   },
   {
@@ -473,31 +474,30 @@ const SOFT_CURVE_PARAMS: AssetParam[] = [
     step: 0.01,
     handle: (size, p) => {
       const g = softCurveGeo(size, p);
-      return { at: [g.xi, g.yTop0 + g.topT / 2, g.zF - g.rOut - 0.12], dir: [1, 0, 0] };
+      return { at: [g.xi, g.yTop0 + g.topT / 2, g.zF - g.rOut - 0.08], dir: [1, 0, 0] };
     },
   },
   {
     id: 'drawerWidth',
-    label: 'Right drawer width',
+    label: 'Left drawer width',
     kind: 'length',
     default: 0.4,
     min: 0.28,
     max: 0.7,
     step: 0.01,
-    hint: 'Fixed width of the right-wing drawer (default 40 cm)',
+    hint: 'Fixed width of the left-wing drawer (default 40 cm)',
     handle: (size, p) => {
       const g = softCurveGeo(size, p);
-      return { at: [g.mx[1], (g.yApron0 + g.yApron1) / 2, g.zi + 0.01], dir: [1, 0, 0], per: 0.5 };
+      return { at: [g.xi + 0.01, (g.yApron0 + g.yApron1) / 2, g.rz[1]], dir: [0, 0, 1], per: 0.5 };
     },
   },
 ];
 
 function softCurveAvocado(size: Size3, params?: ParamValues): Part[] {
   const g = softCurveGeo(size, params);
-  const { ys, xL, xR, zB, zF, rw, xi, zi, rOut, rBack, rIn, icx, icz, mx, topT, yTop0, apronH, yApron1, yApron0 } = g;
+  const { ys, xL, xR, zB, zF, xi, zi, rOut, rBack, rIn, icx, icz, rz, topT, yTop0, yApron1, yApron0 } = g;
 
-  const pocketDepth = 0.042;
-  const lOutline = (inset: number, pockets = false): V2[] => {
+  const lOutline = (inset: number): V2[] => {
     const x0 = xL + inset;
     const x1 = xR - inset;
     const z0 = zB + inset;
@@ -511,7 +511,6 @@ function softCurveAvocado(size: Size3, params?: ParamValues): Part[] {
       ...arcPts(x0 + rb, z0 + rb, rb, Math.PI, Math.PI * 1.5, 4),
       ...arcPts(x1 - rb, z0 + rb, rb, -Math.PI / 2, 0, 4),
       ...arcPts(x1 - ro, ziI - ro, ro, 0, Math.PI / 2, 10),
-      ...(pockets ? ([[mx[1], ziI], [mx[1], ziI - pocketDepth], [mx[0], ziI - pocketDepth], [mx[0], ziI]] as V2[]) : []),
       ...arcPts(icx, icz, ri, -Math.PI / 2, -Math.PI, 10),
       ...arcPts(xiI - ro, z1 - ro, ro, 0, Math.PI / 2, 10),
       ...arcPts(x0 + rb, z1 - rb, rb, Math.PI / 2, Math.PI, 4),
@@ -536,40 +535,44 @@ function softCurveAvocado(size: Size3, params?: ParamValues): Part[] {
   ];
   const cPlan = rIn * 0.62;
   const parts: Part[] = [
-    // Seamless curved L-top with eased upper chamfer.
+    // Seamless curved L-top with eased upper chamfer (clean open underside on the right wing — no white apron).
     prism('top', lOutline(0.0025), ys - 0.0025, 0.0025, o),
     prism('top', lOutline(0), yTop0, topT - 0.0025, o),
     prism('top', mainPlan, ys - 0.019, 0.006),
     prism('top', retPlan, ys - 0.019, 0.006),
     prism('top', [[xi - pIn, zi - pIn], [xi - pIn + cPlan, zi - pIn], [xi - pIn, zi - pIn + cPlan]], ys - 0.019, 0.006),
-    // Recessed horizontal shadow-reveal neck & continuous curved apron with a single right-wing drawer pocket.
-    prism('body', lOutline(0.004), yApron1, 0.0055, o),
-    prism('body', lOutline(0, true), yApron0, apronH, o),
   ];
 
-  // Single flush 40 cm drawer on the right wing with scalloped wave finger-pull cutout & enclosed box.
-  const gap = 0.004;
+  // Single standalone 40 cm under-desk drawer on the left return wing (facing +x) with scalloped finger pull.
+  const gap = 0.003;
+  const boxX0 = Math.max(xL + 0.05, xi - 0.36);
+  const boxX1 = xi - 0.023;
+  const wallT = 0.014;
   parts.push(
-    panelXY('body', scallopFront(mx[0] + gap, mx[1] - gap, yApron0, yApron1 - gap), zi - 0.02, 0.019),
-    span('body', [mx[0], mx[1]], [yApron0, yApron0 + 0.014], [Math.max(zB + 0.05, zi - 0.36), zi - pocketDepth], o),
+    panelZY('body', scallopFront(rz[0] + gap, rz[1] - gap, yApron0, yApron1 - gap), xi - 0.004, 0.019),
+    span('body', [boxX0, boxX1], [yApron0, yApron0 + wallT], [rz[0], rz[1]], o),
+    span('body', [boxX0, boxX1], [yApron0 + wallT, yApron1], [rz[0], rz[0] + wallT], o),
+    span('body', [boxX0, boxX1], [yApron0 + wallT, yApron1], [rz[1] - wallT, rz[1]], o),
+    span('body', [boxX0, boxX0 + wallT], [yApron0 + wallT, yApron1], [rz[0] + wallT, rz[1] - wallT], o),
   );
 
-  // Four clean tapered white floor legs with top mounting collars & floor glide pads.
+  // Clean tapered white floor legs directly under the tabletop: 2 on the left return end, 1 back-left corner, 2 on the right end.
   const legIn = 0.068;
-  const legFrontR = Math.max(0.075, rOut + 0.008);
+  const legFront = Math.max(0.072, rOut + 0.004);
   const legPositions: V2[] = [
     [xL + legIn, zB + legIn],
-    [xL + rw / 2, zF - 0.075],
+    [xL + legIn, zF - legIn],
+    [xi - legFront, zF - legFront],
     [xR - legIn, zB + legIn],
-    [xR - legFrontR, zi - legFrontR],
+    [xR - legFront, zi - legFront],
   ];
   const footH = 0.006;
-  const shaftH = yApron0 + 0.004 - footH;
+  const shaftH = yTop0 + 0.004 - footH;
   for (const [lx, lz] of legPositions) {
     parts.push(
       cyl('legs', [lx, footH / 2, lz], 0.0185, footH, { segments: 18, ...o }),
       cyl('legs', [lx, footH + shaftH / 2, lz], 0.017, shaftH, { rTop: 0.022, segments: 20, ...o }),
-      cyl('legs', [lx, yApron0 - 0.006, lz], 0.031, 0.01, { segments: 20, ...o }),
+      cyl('legs', [lx, yTop0 - 0.006, lz], 0.031, 0.01, { segments: 20, ...o }),
     );
   }
 
@@ -762,7 +765,7 @@ const items: PackItem[] = [
   ...lPair({
     id: 'soft-curve-avocado-l-desk',
     name: 'Soft-curve two-person L desk',
-    description: 'A pastel lacquered two-station L desk with rounded outer corners, a smooth curved inner corner, a single 40 cm right-wing drawer with scalloped wave finger pull that stays 40 cm wide when the desk is resized, and four tapered white floor legs.',
+    description: 'A pastel lacquered two-station L desk with rounded outer corners, a smooth curved inner corner, a single 40 cm under-desk drawer on the left return wing that keeps its 40 cm width when the desk is resized, a clean open underside on the right wing, and five tapered white floor legs (two at the left end, one back corner, two at the right end).',
     tags: [
       'sage green',
       'pastel',

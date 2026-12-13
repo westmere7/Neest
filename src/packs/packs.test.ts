@@ -1188,29 +1188,29 @@ describe('pack models', () => {
     expect(screenBottom).toBeGreaterThan(0.14);
   });
 
-  it('builds l-desks:soft-curve-avocado-l-desk-left with 4 white legs and a single 40 cm right drawer that stays 40 cm when desk length changes in shape edits', () => {
+  it('builds l-desks:soft-curve-avocado-l-desk-left with 2 left legs + 5 white legs total, open right underside, and a single 40 cm left drawer that stays 40 cm when desk length changes', () => {
     const desk = ASSETS_BY_ID['l-desks:soft-curve-avocado-l-desk-left'];
     expect(desk).toBeDefined();
     expect(desk.slots.find((s) => s.id === 'legs')?.defaultMaterial).toBe('paint-warm-white');
     expect(desk.params?.map((p) => p.id)).toEqual(['mainLength', 'returnLength', 'mainDepth', 'returnWidth', 'drawerWidth']);
 
     const checkDesk = (parts: ReturnType<typeof desk.build>) => {
-      // Exactly 4 floor-standing white legs (each has foot, shaft, collar; 4 floor contacts).
+      // 5 floor-standing white legs (2 on left end, 1 back-left corner, 2 on right end).
       const legFeet = parts.filter((p) => p.slot === 'legs' && worldBounds(p).min[1] <= 0.001);
-      expect(legFeet).toHaveLength(4);
-      // Only 1 drawer box (on the right wing, width = 40 cm).
-      const drawerBoxes = parts.filter((p) => p.slot === 'body' && p.shape === 'box');
-      expect(drawerBoxes).toHaveLength(1);
-      const b = worldBounds(drawerBoxes[0]);
-      expect(b.max[0] - b.min[0]).toBeCloseTo(0.4, 3);
-      // Drawer sits on the right (main) wing.
-      expect((b.min[0] + b.max[0]) / 2).toBeGreaterThan(0);
+      expect(legFeet).toHaveLength(5);
+      // Only 1 under-desk drawer (on the left return wing, exact 40 cm wide along Z, zero white body under the right wing).
+      const bodyParts = parts.filter((p) => p.slot === 'body');
+      expect(bodyParts.length).toBeGreaterThan(0);
+      expect(bodyParts.every((p) => worldBounds(p).max[0] < 0)).toBe(true);
+      const drawerBottom = bodyParts.find((p) => p.shape === 'box' && worldBounds(p).max[1] - worldBounds(p).min[1] < 0.02)!;
+      const b = worldBounds(drawerBottom);
+      expect(b.max[2] - b.min[2]).toBeCloseTo(0.4, 3);
     };
 
     checkDesk(desk.build(desk.defaultSize));
     checkDesk(desk.build({ w: 1.6, d: 1.25, h: 0.75 }));
     checkDesk(desk.build(desk.defaultSize, { mainLength: 2.6, returnLength: 2.1 }));
-    checkDesk(desk.build(desk.defaultSize, { mainLength: 1.4, returnLength: 1.2 }));
+    checkDesk(desk.build(desk.defaultSize, { mainLength: 1.4, returnLength: 1.25 }));
   });
 });
 
