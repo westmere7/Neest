@@ -4645,6 +4645,26 @@
    "file": "shelving_shower-caddy.webp",
    "fp": "73c2a91353977a01"
   },
+  "shelving:single-floating-shelf": {
+   "file": "shelving_single-floating-shelf.webp",
+   "fp": "82c15bfff2341631"
+  },
+  "shelving:single-floating-shelf@model:books-stack-tray": {
+   "file": "shelving_single-floating-shelf_model_books-stack-tray.webp",
+   "fp": "2e2a1a4d6c26edc8"
+  },
+  "shelving:single-floating-shelf@model:ceramics-plant": {
+   "file": "shelving_single-floating-shelf_model_ceramics-plant.webp",
+   "fp": "5689658e08c4c505"
+  },
+  "shelving:single-floating-shelf@model:empty": {
+   "file": "shelving_single-floating-shelf_model_empty.webp",
+   "fp": "fc8276e3c0fed255"
+  },
+  "shelving:single-floating-shelf@model:gallery-frames": {
+   "file": "shelving_single-floating-shelf_model_gallery-frames.webp",
+   "fp": "6ae322078a8aaeff"
+  },
   "shelving:tall-oak-decor-shelf-tower": {
    "file": "shelving_tall-oak-decor-shelf-tower.webp",
    "fp": "abb62d57c6135fbf"

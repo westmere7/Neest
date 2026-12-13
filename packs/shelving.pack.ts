@@ -2580,6 +2580,373 @@ const tallOakDecorTower = defineItem({
   ],
 });
 
+const singleShelfParams: AssetParam[] = [
+  {
+    id: 'plankThick',
+    label: 'Shelf thickness',
+    kind: 'length',
+    min: 0.024,
+    max: 0.08,
+    step: 0.002,
+    default: 0.046,
+    handle: ({ d, h }, p) => {
+      const pt = clamp(Number(p.plankThick ?? 0.046), 0.024, Math.min(0.08, h * 0.42));
+      return { at: [0, pt, d / 2], dir: [0, 1, 0] };
+    },
+  },
+];
+
+type SingleShelfStyle = 'books-art-vase' | 'books-stack-tray' | 'ceramics-plant' | 'gallery-frames' | 'empty';
+
+/** Tilted minimalist abstract print inside a leaning frame (matching the photo's organic collage). */
+function framedAbstractArt(
+  frameSlot: string,
+  matSlotId: string,
+  darkSlot: string,
+  accentSlot: string,
+  cx: number,
+  y0: number,
+  zMin: number,
+  zMax: number,
+  fw: number,
+  fh: number,
+  fd = 0.018,
+  bar = 0.011,
+  variant: 'collage' | 'arch' | 'blocks' = 'collage',
+): Part[] {
+  const parts = leanFrame(frameSlot, matSlotId, cx, y0, zMin, zMax, fw, fh, fd, bar, 0.14);
+  const zb = Math.max(zMin, zMax - fd);
+  const a = Math.asin(clamp((zb - zMin) / fh, 0, Math.sin(0.14)));
+  const pv: V3 = [cx, y0, zb];
+  const iw = Math.max(0.02, fw - 2 * bar);
+  const ih = Math.max(0.02, fh - 2 * bar);
+  const lz = fd * 0.52;
+  if (variant === 'collage') {
+    // Organic modernist abstract shapes on warm-white mat (top shelf in photo).
+    parts.push(
+      tilted(darkSlot, pv, a, [-iw * 0.14, fh * 0.56, lz], [iw * 0.24, ih * 0.22, 0.003]),
+      tilted(accentSlot, pv, a, [iw * 0.13, fh * 0.52, lz], [iw * 0.28, ih * 0.26, 0.003]),
+      tilted(darkSlot, pv, a, [iw * 0.16, fh * 0.32, lz], [iw * 0.22, ih * 0.18, 0.003]),
+      tilted(accentSlot, pv, a, [-iw * 0.18, fh * 0.36, lz], [iw * 0.18, ih * 0.14, 0.003]),
+    );
+  } else if (variant === 'arch') {
+    // Minimalist geometric arch & dot composition.
+    parts.push(
+      tilted(accentSlot, pv, a, [0, fh * 0.44, lz], [iw * 0.48, ih * 0.52, 0.003]),
+      tilted(darkSlot, pv, a, [-iw * 0.08, fh * 0.64, lz + 0.001], [iw * 0.16, ih * 0.14, 0.003]),
+      tilted(darkSlot, pv, a, [iw * 0.14, fh * 0.34, lz + 0.001], [iw * 0.22, ih * 0.08, 0.003]),
+    );
+  } else {
+    // Clean minimalist vertical/horizontal tonal blocks.
+    parts.push(
+      tilted(darkSlot, pv, a, [-iw * 0.14, fh * 0.54, lz], [iw * 0.28, ih * 0.36, 0.003]),
+      tilted(accentSlot, pv, a, [iw * 0.14, fh * 0.4, lz], [iw * 0.26, ih * 0.24, 0.003]),
+    );
+  }
+  return parts;
+}
+
+/** Single-tier floating wall shelf with interchangeable curated decor variants. */
+function buildSingleFloatingShelf({ w, d, h }: Size3, p: ParamValues = {}, style: SingleShelfStyle = 'books-art-vase'): Part[] {
+  const pt = clamp(Number(p.plankThick ?? 0.046), 0.024, Math.min(0.08, h * 0.42));
+  const zb = -d / 2;
+  const zf = d / 2;
+  const parts: Part[] = [
+    // Solid thick floating oak plank (plan footprint comes from this plank).
+    span('shelf', [-w / 2, w / 2], [0, pt], [zb, zf], { bevel: Math.min(0.008, pt * 0.18) }),
+  ];
+  if (style === 'empty') return parts;
+
+  const y0 = pt;
+  const availH = Math.max(0.08, h - pt - 0.008);
+  const padX = Math.min(0.045, w * 0.06);
+  const usableW = Math.max(0.24, w - 2 * padX);
+  const xL = -w / 2 + padX;
+  const xR = w / 2 - padX;
+  const zWall = zb + 0.008;
+  const zFront = zf - 0.014;
+  const zMid = (zWall + zFront) / 2;
+  const maxBookD = Math.min(0.155, (zFront - zWall) * 0.82);
+
+  if (style === 'books-art-vase') {
+    // Variant 1 (Top shelf in photo): monochrome book row on left + leaning white-framed abstract art + white bulb vase with dried twigs.
+    const bookSpec: { w: number; hF: number; dF: number; slot: string }[] = [
+      { w: 0.022, hF: 0.56, dF: 0.92, slot: 'ceramic' },
+      { w: 0.024, hF: 0.62, dF: 0.96, slot: 'accent' },
+      { w: 0.026, hF: 0.68, dF: 1.0, slot: 'ceramic' },
+      { w: 0.022, hF: 0.64, dF: 0.94, slot: 'dark' },
+      { w: 0.024, hF: 0.69, dF: 0.98, slot: 'dark' },
+      { w: 0.026, hF: 0.65, dF: 0.95, slot: 'ceramic' },
+      { w: 0.021, hF: 0.58, dF: 0.9, slot: 'accent' },
+    ];
+    const rowBudget = usableW * 0.34;
+    const rawRowW = bookSpec.reduce((s, b) => s + b.w, 0) + (bookSpec.length - 1) * 0.003;
+    const scaleX = Math.min(1.12, rowBudget / rawRowW);
+    let bx = xL + usableW * 0.04;
+    const bzb = zWall + 0.012;
+    for (const bk of bookSpec) {
+      const bw = Math.max(0.012, bk.w * scaleX);
+      const bh = clamp(availH * bk.hF, 0.06, availH * 0.78);
+      const bd = Math.max(0.06, maxBookD * bk.dF);
+      parts.push(span(bk.slot, [bx, bx + bw], [y0, y0 + bh], [bzb, Math.min(zFront, bzb + bd)], { bevel: 0.002, plan: false }));
+      bx += bw + 0.003 * scaleX;
+    }
+
+    // Leaning white-framed abstract print in center-right.
+    const fw = clamp(usableW * 0.27, 0.11, Math.min(0.28, usableW * 0.32));
+    const fh = clamp(Math.min(availH * 0.86, fw * 1.28), 0.08, availH - 0.016);
+    const fCx = xL + usableW * 0.6;
+    parts.push(
+      ...framedAbstractArt('ceramic', 'ceramic', 'dark', 'accent', fCx, y0, zWall, Math.min(zFront, zWall + 0.07), fw, fh, 0.016, 0.01, 'collage'),
+    );
+
+    // Matte white bulbous ceramic vase + delicate branching dried twigs on right.
+    const vR = clamp(Math.min(usableW * 0.062, (zFront - zWall) * 0.3), 0.026, 0.056);
+    const vH = clamp(availH * 0.44, 0.055, Math.min(0.18, availH * 0.52));
+    const vX = clamp(xL + usableW * 0.87, fCx + fw / 2 + vR + 0.018, xR - vR - 0.01);
+    const vZ = clamp(zMid + 0.01, zWall + vR + 0.005, zFront - vR - 0.005);
+    parts.push(vessel('ceramic', vX, vZ, y0, vR, vH, 'bulb'));
+
+    // Dried botanical twigs rising gracefully from the vase mouth.
+    const topY = Math.min(h - 0.008, y0 + availH * 0.96);
+    const neckY = y0 + vH * 0.82;
+    const twigSpan = Math.min(vR * 1.35, xR - vX - 0.008, vX - (fCx + fw / 2) - 0.008);
+    const twigSpecs: V3[][] = [
+      [
+        [vX, neckY, vZ],
+        [vX - twigSpan * 0.28, lerp(neckY, topY, 0.52), vZ - 0.006],
+        [vX - twigSpan * 0.65, lerp(neckY, topY, 0.94), vZ - 0.01],
+      ],
+      [
+        [vX, neckY, vZ],
+        [vX + twigSpan * 0.14, lerp(neckY, topY, 0.56), vZ + 0.004],
+        [vX + twigSpan * 0.36, topY, vZ + 0.006],
+      ],
+      [
+        [vX, neckY, vZ],
+        [vX + twigSpan * 0.32, lerp(neckY, topY, 0.45), vZ - 0.004],
+        [vX + twigSpan * 0.78, lerp(neckY, topY, 0.82), vZ - 0.008],
+      ],
+    ];
+    for (const pts of twigSpecs) {
+      parts.push(...rodPath('accent', pts, 0.0022, NP));
+    }
+    // Fine side shoots off the main stems.
+    parts.push(
+      rod('accent', twigSpecs[0][1], [vX - twigSpan * 0.82, lerp(neckY, topY, 0.72), vZ], 0.0017, NP),
+      rod('accent', twigSpecs[1][1], [vX - twigSpan * 0.12, lerp(neckY, topY, 0.86), vZ + 0.008], 0.0017, NP),
+      rod('accent', twigSpecs[2][1], [vX + twigSpan * 0.52, lerp(neckY, topY, 0.68), vZ + 0.005], 0.0017, NP),
+    );
+  } else if (style === 'books-stack-tray') {
+    // Variant 2 (Bottom shelf in photo): upright monochrome books on left + neat flat book stack in middle + sleek low dark tray/notebooks on right.
+    const upright: { w: number; hF: number; dF: number; slot: string }[] = [
+      { w: 0.032, hF: 0.76, dF: 0.98, slot: 'dark' },
+      { w: 0.022, hF: 0.68, dF: 0.92, slot: 'ceramic' },
+      { w: 0.024, hF: 0.72, dF: 0.96, slot: 'dark' },
+      { w: 0.028, hF: 0.74, dF: 0.98, slot: 'ceramic' },
+      { w: 0.025, hF: 0.7, dF: 0.94, slot: 'ceramic' },
+      { w: 0.022, hF: 0.58, dF: 0.88, slot: 'dark' },
+    ];
+    const rowBudget = usableW * 0.25;
+    const rawW = upright.reduce((s, b) => s + b.w, 0) + (upright.length - 1) * 0.003;
+    const scaleX = Math.min(1.15, rowBudget / rawW);
+    let bx = xL + usableW * 0.01;
+    const bzb = zWall + 0.012;
+    for (const bk of upright) {
+      const bw = Math.max(0.012, bk.w * scaleX);
+      const bh = clamp(availH * bk.hF, 0.06, availH * 0.86);
+      const bd = Math.max(0.06, maxBookD * bk.dF);
+      parts.push(span(bk.slot, [bx, bx + bw], [y0, y0 + bh], [bzb, Math.min(zFront, bzb + bd)], { bevel: 0.002, plan: false }));
+      bx += bw + 0.003 * scaleX;
+    }
+
+    // Horizontal stack of 3 flat books right beside the upright books.
+    const stW = clamp(usableW * 0.24, 0.11, 0.24);
+    const stD = clamp(maxBookD * 0.95, 0.08, 0.16);
+    const stX = clamp(bx + stW / 2 + 0.016, xL + usableW * 0.34, xR - stW / 2 - usableW * 0.3);
+    const stackLayers = [
+      { wF: 1.0, dF: 1.0, t: Math.min(0.024, availH * 0.14), dx: 0, slot: 'dark', rot: 0.02 },
+      { wF: 0.94, dF: 0.94, t: Math.min(0.02, availH * 0.12), dx: 0.004, slot: 'accent', rot: -0.03 },
+      { wF: 0.88, dF: 0.88, t: Math.min(0.018, availH * 0.11), dx: -0.003, slot: 'ceramic', rot: 0.015 },
+    ];
+    let sy = y0;
+    for (const ly of stackLayers) {
+      parts.push(box(ly.slot, [stX + ly.dx, sy + ly.t / 2, zMid], [stW * ly.wF, ly.t, stD * ly.dF], { rotation: [0, ly.rot, 0], bevel: 0.002, plan: false }));
+      sy += ly.t;
+    }
+
+    // Sleek low dark decorative tray + slim stacked notebook on the right.
+    const trW = clamp(usableW * 0.2, 0.09, 0.2);
+    const trD = clamp(maxBookD * 0.78, 0.065, 0.12);
+    const trX = clamp(xL + usableW * 0.82, stX + stW / 2 + trW / 2 + 0.03, xR - trW / 2 - 0.008);
+    const trH = Math.min(0.014, availH * 0.08);
+    parts.push(
+      span('dark', [trX - trW / 2, trX + trW / 2], [y0, y0 + trH], [zMid - trD / 2, zMid + trD / 2], { bevel: 0.003, plan: false }),
+      box('dark', [trX + trW * 0.04, y0 + trH + trH * 0.45, zMid], [trW * 0.74, trH * 0.9, trD * 0.78], { rotation: [0, -0.05, 0], bevel: 0.002, plan: false }),
+      box('accent', [trX - trW * 0.1, y0 + trH * 1.9 + 0.005, zMid], [trW * 0.28, 0.01, trD * 0.42], { bevel: 0.002, plan: false }),
+    );
+  } else if (style === 'ceramics-plant') {
+    // Variant 3: stacked books + sculptural orb on left, ceramic vase & low bowl in center, potted leafy greenery on right.
+    const stW = clamp(usableW * 0.25, 0.1, 0.22);
+    const stD = clamp(maxBookD * 0.92, 0.075, 0.15);
+    const stX = xL + stW / 2 + 0.01;
+    const t1 = Math.min(0.024, availH * 0.12);
+    const t2 = Math.min(0.02, availH * 0.1);
+    parts.push(
+      box('accent', [stX, y0 + t1 / 2, zMid], [stW, t1, stD], { rotation: [0, 0.02, 0], bevel: 0.002, plan: false }),
+      box('ceramic', [stX - 0.004, y0 + t1 + t2 / 2, zMid], [stW * 0.9, t2, stD * 0.9], { rotation: [0, -0.03, 0], bevel: 0.002, plan: false }),
+    );
+    const orbR = clamp(Math.min(stW * 0.18, availH * 0.14), 0.018, 0.034);
+    parts.push(
+      sphere('ceramic', [stX - stW * 0.14, y0 + t1 + t2 + orbR, zMid], orbR, NP),
+      cyl('dark', [stX + stW * 0.22, y0 + t1 + t2 + orbR * 0.75, zMid + 0.008], orbR * 0.65, orbR * 1.5, NP),
+    );
+
+    // Center ceramic duo: tall stoneware amphora vase + wide matte-white bowl.
+    const v1R = clamp(Math.min(usableW * 0.055, (zFront - zWall) * 0.28), 0.022, 0.05);
+    const v1H = clamp(availH * 0.64, 0.07, Math.min(0.24, availH * 0.74));
+    const v1X = xL + usableW * 0.48;
+    parts.push(vessel('accent', v1X, zMid - 0.008, y0, v1R, v1H, 'amphora'));
+
+    const bowlR = clamp(Math.min(usableW * 0.07, (zFront - zWall) * 0.32), 0.028, 0.064);
+    const bowlH = clamp(availH * 0.22, 0.03, 0.072);
+    const bowlX = clamp(v1X + v1R + bowlR + 0.016, xL + usableW * 0.58, xL + usableW * 0.68);
+    parts.push(
+      lathe(
+        'ceramic',
+        [bowlX, y0, zMid + 0.008],
+        [
+          [0, 0],
+          [bowlR * 0.55, 0],
+          [bowlR * 0.95, bowlH * 0.55],
+          [bowlR, bowlH],
+          [bowlR * 0.86, bowlH],
+          [bowlR * 0.72, bowlH * 0.25],
+          [0, bowlH * 0.2],
+        ],
+        { segments: 20, plan: false },
+      ),
+    );
+
+    // Potted green plant on right (strictly clamped within shelf bounds).
+    const potR = clamp(Math.min(usableW * 0.07, (zFront - zWall) * 0.31), 0.028, 0.062);
+    const potH = clamp(availH * 0.34, 0.045, Math.min(0.12, availH * 0.42));
+    const potX = clamp(xL + usableW * 0.86, bowlX + bowlR + potR + 0.02, xR - potR - 0.012);
+    const potZ = clamp(zMid, zWall + potR + 0.01, zFront - potR - 0.01);
+    parts.push(pot('ceramic', [potX, y0, potZ], potR, potH, 'belly', NP));
+
+    const crownY = y0 + potH - 0.008;
+    const crownMaxR = Math.max(0.025, Math.min(potR * 1.45, xR - potX - 0.006, potX - (bowlX + bowlR) - 0.006, zf - potZ - 0.01, potZ - zb - 0.01));
+    const crownMaxH = Math.max(0.03, Math.min(availH - potH - 0.01, 0.16));
+    parts.push(...foliage('foliage', [potX, crownY, potZ], crownMaxR, crownMaxH, 9, 43, { leafWid: Math.min(0.036, crownMaxR * 0.65), spread: 0.78 }));
+  } else if (style === 'gallery-frames') {
+    // Variant 4: layered pair of oak & white art frames + ceramic reed diffuser & sculptural ring.
+    const f1W = clamp(usableW * 0.28, 0.11, 0.28);
+    const f1H = clamp(Math.min(availH * 0.9, f1W * 1.3), 0.09, availH - 0.014);
+    const f1X = xL + f1W / 2 + usableW * 0.06;
+    parts.push(...framedAbstractArt('shelf', 'ceramic', 'dark', 'accent', f1X, y0, zWall, Math.min(zFront - 0.03, zWall + 0.055), f1W, f1H, 0.016, 0.011, 'arch'));
+
+    const f2W = clamp(usableW * 0.21, 0.09, 0.21);
+    const f2H = clamp(Math.min(availH * 0.68, f2W * 1.2), 0.075, availH * 0.74);
+    const f2X = clamp(f1X + f1W * 0.64, xL + usableW * 0.34, xL + usableW * 0.56);
+    parts.push(...framedAbstractArt('ceramic', 'ceramic', 'dark', 'accent', f2X, y0, Math.min(zWall + 0.04, zMid), Math.min(zFront, zWall + 0.095), f2W, f2H, 0.014, 0.009, 'blocks'));
+
+    // Sculptural matte-black stoneware arch/ring + reed diffuser on right.
+    const ringR = clamp(Math.min(usableW * 0.06, availH * 0.2), 0.022, 0.052);
+    const ringX = clamp(xL + usableW * 0.72, f2X + f2W / 2 + ringR + 0.02, xR - ringR * 2.5);
+    parts.push(torus('dark', [ringX, y0 + ringR + 0.009, zMid], ringR, 0.01, { plan: false }));
+
+    const dR = clamp(Math.min(usableW * 0.045, (zFront - zWall) * 0.24), 0.018, 0.038);
+    const dH = clamp(availH * 0.34, 0.045, 0.11);
+    const dX = clamp(xL + usableW * 0.88, ringX + ringR + dR + 0.02, xR - dR - 0.012);
+    parts.push(vessel('ceramic', dX, zMid, y0, dR, dH, 'bottle'));
+    const reedTop = Math.min(h - 0.01, y0 + Math.min(dH * 2.1, availH * 0.78));
+    const reedSpread = Math.min(dR * 1.2, xR - dX - 0.008);
+    for (const [rx, rz] of [
+      [-0.8, -0.3],
+      [-0.3, 0.5],
+      [0.2, -0.4],
+      [0.7, 0.3],
+    ]) {
+      parts.push(rod('dark', [dX, y0 + dH * 0.88, zMid], [dX + rx * reedSpread, reedTop, zMid + rz * Math.min(0.025, dR)], 0.0018, NP));
+    }
+  }
+
+  return parts;
+}
+
+const singleFloatingShelf = defineItem({
+  id: 'single-floating-shelf',
+  name: 'Single floating wall shelf',
+  category: 'living',
+  type: 'storage',
+  group: 'Bookcases & shelves',
+  tags: [
+    'floating shelf',
+    'wall shelf',
+    'single shelf',
+    'oak shelf',
+    'styled shelf',
+    'books',
+    'art frame',
+    'kệ treo tường',
+    'kệ gỗ 1 tầng',
+    'kệ decor',
+  ],
+  description:
+    'A thick minimalist single-tier floating wall shelf with interchangeable decor styling variants — books, leaning framed art and branch vase; upright and stacked monochrome books with a dark tray; potted greenery and sculptural ceramics; layered gallery frames with a reed diffuser; or an empty shelf.',
+  mount: 'wall',
+  wallSnap: true,
+  defaultElevation: 1.45,
+  defaultSize: { w: 1.05, d: 0.22, h: 0.44 },
+  minSize: { w: 0.5, d: 0.14, h: 0.18 },
+  maxSize: { w: 2.2, d: 0.35, h: 0.65 },
+  price: { vnd: 1_250_000, estimate: true },
+  slots: [
+    matSlot('shelf', 'Shelf board', 'oak-veneer'),
+    matSlot('ceramic', 'White books, frames & ceramics', 'paint-warm-white'),
+    matSlot('dark', 'Dark books & accents', 'powder-black'),
+    matSlot('accent', 'Stoneware & twigs', 'paint-greige'),
+  ],
+  params: singleShelfParams,
+  variants: [
+    { id: 'light-oak', name: 'Light oak', materials: { shelf: 'wood-oak-light' } },
+    { id: 'walnut', name: 'Walnut', materials: { shelf: 'walnut-veneer' } },
+    { id: 'warm-white', name: 'Warm white', materials: { shelf: 'paint-warm-white' } },
+    { id: 'matte-black', name: 'Matte black', materials: { shelf: 'powder-black' } },
+  ],
+  build: (size, p) => buildSingleFloatingShelf(size, p, 'books-art-vase'),
+  planDetail: ({ w, d }) => [rectPoly(-w / 2, -d / 2, w / 2, d / 2)],
+  models: [
+    {
+      id: 'books-art-vase',
+      name: 'Books, framed art & branch vase',
+    },
+    {
+      id: 'books-stack-tray',
+      name: 'Upright books, book stack & tray',
+      build: (size, p) => buildSingleFloatingShelf(size, p, 'books-stack-tray'),
+    },
+    {
+      id: 'ceramics-plant',
+      name: 'Potted greenery, ceramics & books',
+      slots: [matSlot('foliage', 'Plant', 'plant-leaf')],
+      build: (size, p) => buildSingleFloatingShelf(size, p, 'ceramics-plant'),
+    },
+    {
+      id: 'gallery-frames',
+      name: 'Layered art frames & reed diffuser',
+      build: (size, p) => buildSingleFloatingShelf(size, p, 'gallery-frames'),
+    },
+    {
+      id: 'empty',
+      name: 'Empty shelf',
+      hide: ['ceramic', 'dark', 'accent'],
+      build: (size, p) => buildSingleFloatingShelf(size, p, 'empty'),
+    },
+  ],
+});
+
 // ---------------------------------------------------------------------------
 // Patterns
 // ---------------------------------------------------------------------------
@@ -2736,6 +3103,7 @@ export default definePack({
     bookLadderLibrary,
     hatShelf,
     tallOakDecorTower,
+    singleFloatingShelf,
   ],
   patterns: PATTERNS,
   materials: [

@@ -3281,3 +3281,8 @@ Known limitations (also in README):
      0.07`, `roughness: 0.02`, 3 mm pane), slimmed door frames to 2 cm, moved the sculpted designer bags forward
      toward the glass (`0.68` depth) with fuller proportions and larger brass clasps, and positioned the warm shelf
      LED strips forward to illuminate the fronts of every bag (done).
+301. Added `shelving:single-floating-shelf` (**Single floating wall shelf**, `packs/shelving.pack.ts`,
+     `category: 'living'`, `type: 'storage'`, `group: 'Bookcases & shelves'`, wall-mounted `1.05 × 0.22 × 0.44 m` at
+     `1.45 m` elevation): a thick single-tier floating oak plank (`plankThick` Shape Editor param, finish variants for
+     oak/light oak/walnut/warm white/matte black) with 5 interchangeable decor styling models (`books-art-vase`,
+     `books-stack-tray`, `ceramics-plant` with a model-specific `foliage` slot, `gallery-frames`, and `empty`) (done).
