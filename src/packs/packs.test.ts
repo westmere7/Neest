@@ -1250,29 +1250,47 @@ describe('pack models', () => {
     expect(shadeOnlyParts.length).toBeGreaterThan(cleanParts.length);
   });
 
-  it('builds structures:window-seat-curtain-bookcases with independent window and left/right shelf widths, shelf decor, brass sconces and always-on sheer curtain', () => {
+  it('builds structures:window-seat-curtain-bookcases with independent window and left/right shelf widths, right-shelf-only variants, shelf decor, brass sconces and always-on sheer curtain', () => {
     const unit = ASSETS_BY_ID['structures:window-seat-curtain-bookcases'];
     expect(unit).toBeDefined();
     expect(unit.category).toBe('bedroom');
     expect(unit.type).toBe('structure');
     expect(unit.group).toBe('Built-ins');
-    expect(unit.params?.map((p) => p.id)).toEqual([
+    expect(assetModels(unit).map((m) => m.id)).toEqual(['styled', 'empty-shelves', 'right-shelf-only', 'right-shelf-empty']);
+    expect(withModel(unit, 'styled').params?.map((p) => p.id)).toEqual([
+      'drawers',
       'windowWidth',
       'leftShelfWidth',
       'rightShelfWidth',
       'seatHeight',
       'topCabinetHeight',
-      'drawers',
     ]);
-    expect(assetModels(unit).map((m) => m.id)).toEqual(['styled', 'empty-shelves']);
+    expect(withModel(unit, 'right-shelf-only').params?.map((p) => p.id)).toEqual([
+      'drawers',
+      'windowWidth',
+      'rightShelfWidth',
+      'seatHeight',
+      'topCabinetHeight',
+    ]);
 
     const styledParts = unit.build(unit.defaultSize);
     const emptyParts = withModel(unit, 'empty-shelves').build(unit.defaultSize);
-    // Styled model includes shelf decor while both models always keep the full-height pleated sheer curtain prism.
+    const rightOnly = withModel(unit, 'right-shelf-only');
+    const rightOnlyParts = rightOnly.build(unit.defaultSize);
+    const rightEmptyParts = withModel(unit, 'right-shelf-empty').build(unit.defaultSize);
+    // Styled models include shelf decor while every model always keeps the full-height pleated sheer curtain prism.
     expect(styledParts.length).toBeGreaterThan(emptyParts.length);
+    expect(rightOnlyParts.length).toBeGreaterThan(rightEmptyParts.length);
     const curtainPrism = (ps: typeof styledParts) => ps.find((p) => p.slot === 'fabric' && p.shape === 'prism');
     expect(curtainPrism(styledParts)).toBeDefined();
     expect(curtainPrism(emptyParts)).toBeDefined();
+    expect(curtainPrism(rightOnlyParts)).toBeDefined();
+    expect(curtainPrism(rightEmptyParts)).toBeDefined();
+
+    // Right-shelf-only has LED shelf strips ONLY on the right side (x > 0), none on the left.
+    const rightOnlyShelfLeds = rightOnlyParts.filter((p) => p.slot === 'glow' && p.shape === 'box');
+    expect(rightOnlyShelfLeds.length).toBeGreaterThanOrEqual(3);
+    expect(rightOnlyShelfLeds.every((p) => worldBounds(p).min[0] > 0)).toBe(true);
 
     // Independent editing of leftShelfWidth, windowWidth, and rightShelfWidth updates total width and each bay independently.
     const wideLeft = unit.build(unit.defaultSize, { leftShelfWidth: 1.0, windowWidth: 1.8, rightShelfWidth: 0.45 });
@@ -1284,6 +1302,11 @@ describe('pack models', () => {
     const curtBox = worldBounds(curtainPrism(wideLeft)!);
     expect(curtBox.max[0] - curtBox.min[0]).toBeCloseTo(1.8 - 0.044, 2);
     expect((curtBox.min[0] + curtBox.max[0]) / 2).toBeCloseTo((1.0 - 0.45) / 2, 2);
+
+    // Independent editing on right-shelf-only updates windowWidth and rightShelfWidth independently.
+    const customRight = rightOnly.build(unit.defaultSize, { windowWidth: 2.0, rightShelfWidth: 0.8 });
+    const rb = customRight.map(worldBounds);
+    expect(Math.max(...rb.map((b) => b.max[0])) - Math.min(...rb.map((b) => b.min[0]))).toBeCloseTo(0.04 + 2.0 + 0.8, 2);
   });
 });
 

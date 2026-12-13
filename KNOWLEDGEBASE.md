@@ -3227,3 +3227,9 @@ Known limitations (also in README):
      back throw pillows, and an always-present full-height pleated sheer curtain. Shape Editor supports independent
      `windowWidth`, `leftShelfWidth`, and `rightShelfWidth` (plus `seatHeight`, `topCabinetHeight`, `drawers`) with
      3D handles, 2 models (`styled`, `empty-shelves` — both keeping the curtain), and 4 finish variants (done).
+294. Added right-shelf-only model variants (`right-shelf-only`, `right-shelf-empty`) to
+     `structures:window-seat-curtain-bookcases` (`packs/structures.pack.ts`): removes the left bookcase tower and
+     finishes the left end with a slim 4 cm painted jamb, keeping the full-height pleated sheer curtain, daybed
+     cushion, bolsters, back pillows, brass sconces, under-seat drawers and right illuminated bookcase, with per-model
+     Shape Editor params & 3D handles (`windowWidth`, `rightShelfWidth`, `seatHeight`, `topCabinetHeight`, `drawers`)
+     (done).

@@ -953,20 +953,29 @@ const windowSeatBookcases = defineItem({
   },
 });
 
-// Window seat with flanking illuminated bookcases, upper bridge cabinets, brass wall sconces,
-// styled shelf decor and full-height sheer pleated curtain.
-function windowBayCurtainGeo(size: Size3, p?: ParamValues) {
+// Window seat with flanking illuminated bookcases (or right shelf only), upper bridge cabinets,
+// brass wall sconces, styled shelf decor and full-height sheer pleated curtain.
+const LEFT_END_JAMB = 0.04;
+
+function windowBayCurtainGeo(size: Size3, p?: ParamValues, hasLeftShelf = true) {
   const { w, d, h } = size;
   const hasWidthParam =
-    typeof p?.leftShelfWidth === 'number' ||
+    (hasLeftShelf && typeof p?.leftShelfWidth === 'number') ||
     typeof p?.windowWidth === 'number' ||
     typeof p?.rightShelfWidth === 'number';
   const baseSide = Math.abs(w - 3.1) < 1e-9 ? 0.6 : clamp(w * (0.6 / 3.1), 0.34, 0.85);
-  const baseWin = Math.abs(w - 3.1) < 1e-9 ? 1.9 : Math.max(0.7, w - baseSide * 2);
+  const defWin = hasLeftShelf ? 1.9 : 3.1 - LEFT_END_JAMB - 0.6;
+  const baseWin = Math.abs(w - 3.1) < 1e-9 ? defWin : Math.max(0.7, w - (hasLeftShelf ? baseSide * 2 : LEFT_END_JAMB + baseSide));
 
-  const leftW = typeof p?.leftShelfWidth === 'number' ? clamp(p.leftShelfWidth, 0.28, 1.5) : hasWidthParam ? 0.6 : baseSide;
+  const leftW = hasLeftShelf
+    ? typeof p?.leftShelfWidth === 'number'
+      ? clamp(p.leftShelfWidth, 0.28, 1.5)
+      : hasWidthParam
+        ? 0.6
+        : baseSide
+    : LEFT_END_JAMB;
   const rightW = typeof p?.rightShelfWidth === 'number' ? clamp(p.rightShelfWidth, 0.28, 1.5) : hasWidthParam ? 0.6 : baseSide;
-  const winW = typeof p?.windowWidth === 'number' ? clamp(p.windowWidth, 0.8, 3.4) : hasWidthParam ? 1.9 : baseWin;
+  const winW = typeof p?.windowWidth === 'number' ? clamp(p.windowWidth, 0.8, 3.6) : hasWidthParam ? defWin : baseWin;
   const totalW = leftW + winW + rightW;
 
   const xL = -totalW / 2;
@@ -993,6 +1002,7 @@ function windowBayCurtainGeo(size: Size3, p?: ParamValues) {
     w,
     d,
     h,
+    hasLeftShelf,
     leftW,
     rightW,
     winW,
@@ -1016,75 +1026,7 @@ function windowBayCurtainGeo(size: Size3, p?: ParamValues) {
   };
 }
 
-const windowBayCurtainParams: AssetParam[] = [
-  {
-    id: 'windowWidth',
-    label: 'Window width',
-    kind: 'length',
-    default: 1.9,
-    min: 0.8,
-    max: 3.4,
-    step: 0.02,
-    hint: 'Width of the centre window-seat opening (independent of both side shelves)',
-    handle: (size, p) => {
-      const g = windowBayCurtainGeo(size, p);
-      return { at: [g.xW1, g.seatH + 0.55, g.d / 2], dir: [1, 0, 0] };
-    },
-  },
-  {
-    id: 'leftShelfWidth',
-    label: 'Left shelf width',
-    kind: 'length',
-    default: 0.6,
-    min: 0.28,
-    max: 1.5,
-    step: 0.02,
-    hint: 'Width of the left bookcase bay (independent of window and right shelf)',
-    handle: (size, p) => {
-      const g = windowBayCurtainGeo(size, p);
-      return { at: [g.xL, g.h * 0.52, g.d / 2], dir: [-1, 0, 0] };
-    },
-  },
-  {
-    id: 'rightShelfWidth',
-    label: 'Right shelf width',
-    kind: 'length',
-    default: 0.6,
-    min: 0.28,
-    max: 1.5,
-    step: 0.02,
-    hint: 'Width of the right bookcase bay (independent of window and left shelf)',
-    handle: (size, p) => {
-      const g = windowBayCurtainGeo(size, p);
-      return { at: [g.xR, g.h * 0.52, g.d / 2], dir: [1, 0, 0] };
-    },
-  },
-  {
-    id: 'seatHeight',
-    label: 'Seat height',
-    kind: 'length',
-    default: 0.48,
-    min: 0.38,
-    max: 0.6,
-    step: 0.02,
-    handle: (size, p) => {
-      const g = windowBayCurtainGeo(size, p);
-      return { at: [(g.xW0 + g.xW1) / 2, g.seatH, g.d / 2], dir: [0, 1, 0] };
-    },
-  },
-  {
-    id: 'topCabinetHeight',
-    label: 'Upper cabinet height',
-    kind: 'length',
-    default: 0.42,
-    min: 0.26,
-    max: 0.65,
-    step: 0.02,
-    handle: (size, p) => {
-      const g = windowBayCurtainGeo(size, p);
-      return { at: [(g.xW0 + g.xW1) / 2, g.yBridgeBot, g.d / 2], dir: [0, -1, 0] };
-    },
-  },
+const WINDOW_BAY_SHARED_PARAMS: AssetParam[] = [
   {
     id: 'drawers',
     label: 'Under-seat drawers',
@@ -1095,6 +1037,92 @@ const windowBayCurtainParams: AssetParam[] = [
     step: 1,
   },
 ];
+
+function windowBayModelParams(hasLeftShelf: boolean): AssetParam[] {
+  const defWin = hasLeftShelf ? 1.9 : 3.1 - LEFT_END_JAMB - 0.6;
+  const list: AssetParam[] = [
+    {
+      id: 'windowWidth',
+      label: 'Window width',
+      kind: 'length',
+      default: defWin,
+      min: 0.8,
+      max: 3.6,
+      step: 0.02,
+      hint: hasLeftShelf
+        ? 'Width of the centre window-seat opening (independent of both side shelves)'
+        : 'Width of the window-seat opening (independent of the right shelf)',
+      handle: (size, p) => {
+        const g = windowBayCurtainGeo(size, p, hasLeftShelf);
+        return { at: [g.xW1, g.seatH + 0.55, g.d / 2], dir: [1, 0, 0] };
+      },
+    },
+  ];
+  if (hasLeftShelf) {
+    list.push({
+      id: 'leftShelfWidth',
+      label: 'Left shelf width',
+      kind: 'length',
+      default: 0.6,
+      min: 0.28,
+      max: 1.5,
+      step: 0.02,
+      hint: 'Width of the left bookcase bay (independent of window and right shelf)',
+      handle: (size, p) => {
+        const g = windowBayCurtainGeo(size, p, true);
+        return { at: [g.xL, g.h * 0.52, g.d / 2], dir: [-1, 0, 0] };
+      },
+    });
+  }
+  list.push(
+    {
+      id: 'rightShelfWidth',
+      label: 'Right shelf width',
+      kind: 'length',
+      default: 0.6,
+      min: 0.28,
+      max: 1.5,
+      step: 0.02,
+      hint: hasLeftShelf
+        ? 'Width of the right bookcase bay (independent of window and left shelf)'
+        : 'Width of the right bookcase bay (independent of window width)',
+      handle: (size, p) => {
+        const g = windowBayCurtainGeo(size, p, hasLeftShelf);
+        return { at: [g.xR, g.h * 0.52, g.d / 2], dir: [1, 0, 0] };
+      },
+    },
+    {
+      id: 'seatHeight',
+      label: 'Seat height',
+      kind: 'length',
+      default: 0.48,
+      min: 0.38,
+      max: 0.6,
+      step: 0.02,
+      handle: (size, p) => {
+        const g = windowBayCurtainGeo(size, p, hasLeftShelf);
+        return { at: [(g.xW0 + g.xW1) / 2, g.seatH, g.d / 2], dir: [0, 1, 0] };
+      },
+    },
+    {
+      id: 'topCabinetHeight',
+      label: 'Upper cabinet height',
+      kind: 'length',
+      default: 0.42,
+      min: 0.26,
+      max: 0.65,
+      step: 0.02,
+      handle: (size, p) => {
+        const g = windowBayCurtainGeo(size, p, hasLeftShelf);
+        return { at: [(g.xW0 + g.xW1) / 2, g.yBridgeBot, g.d / 2], dir: [0, -1, 0] };
+      },
+    },
+  );
+  return list;
+}
+
+const WINDOW_BAY_BOTH_PARAMS = windowBayModelParams(true);
+const WINDOW_BAY_RIGHT_PARAMS = windowBayModelParams(false);
 
 function framedArt(cx: number, y0: number, z: number, fw: number, fh: number): Part[] {
   const ft = 0.012;
@@ -1123,9 +1151,10 @@ function curtainWaveOutline(x0: number, x1: number, zMid: number, amp: number, n
 function buildWindowSeatCurtainBookcases(
   size: Size3,
   p: ParamValues | undefined,
-  opts: { withDecor: boolean },
+  opts: { withDecor: boolean; hasLeftShelf?: boolean },
 ): Part[] {
-  const g = windowBayCurtainGeo(size, p);
+  const hasLeftShelf = opts.hasLeftShelf ?? true;
+  const g = windowBayCurtainGeo(size, p, hasLeftShelf);
   const {
     d,
     h,
@@ -1159,15 +1188,14 @@ function buildWindowSeatCurtainBookcases(
     span('joinery', [xL, xR], [yBridgeBot, yBridgeBot + t], [zb, zFront], o),
   ];
 
-  // Upper bridge panelled cupboard doors: 1 over left bay, 2–4 over centre window bay, 1 over right bay.
+  // Upper bridge panelled cupboard doors: optional left bay, 2–4 over centre window bay, 1 over right bay.
   const topY0 = yBridgeBot + t + 0.004;
   const topY1 = h - crownH - 0.004;
   const nWinTop = clamp(Math.round(winW / 0.5), 2, 4);
-  for (const [x0, x1] of [
-    [xL + 0.01, xW0 - 0.006] as V2,
-    ...cellSpans(nWinTop, xW0 + 0.006, xW1 - 0.006),
-    [xW1 + 0.006, xR - 0.01] as V2,
-  ]) {
+  const topSpans: V2[] = hasLeftShelf
+    ? [[xL + 0.01, xW0 - 0.006], ...cellSpans(nWinTop, xW0 + 0.006, xW1 - 0.006), [xW1 + 0.006, xR - 0.01]]
+    : [...cellSpans(nWinTop, xL + 0.01, xW1 - 0.006), [xW1 + 0.006, xR - 0.01]];
+  for (const [x0, x1] of topSpans) {
     const dx0 = x0 + 0.003;
     const dx1 = x1 - 0.003;
     const rail = Math.min(0.042, (dx1 - dx0) * 0.22, (topY1 - topY0) * 0.22);
@@ -1177,16 +1205,23 @@ function buildWindowSeatCurtainBookcases(
     );
   }
 
-  // Left & right flanking illuminated bookcases with lower double shaker cupboards.
+  // When there is no left bookcase, finish the left end cleanly with a slim painted end jamb.
+  if (!hasLeftShelf) {
+    parts.push(span('joinery', [xL, xW0], [plinthH, yBridgeBot], [zb, zFront]));
+  }
+
+  // Flanking illuminated bookcases (both sides, or right side only) with lower double shaker cupboards.
   const nTiers = clamp(Math.round((yBridgeBot - cupTop) / 0.45), 3, 4);
   const tierPitch = (yBridgeBot - cupTop) / nTiers;
   const shelfT = 0.024;
   const backT = 0.016;
 
-  const towers: Array<{ side: -1 | 1; a: number; b: number }> = [
-    { side: -1, a: xL, b: xW0 },
-    { side: 1, a: xW1, b: xR },
-  ];
+  const towers: Array<{ side: -1 | 1; a: number; b: number }> = hasLeftShelf
+    ? [
+        { side: -1, a: xL, b: xW0 },
+        { side: 1, a: xW1, b: xR },
+      ]
+    : [{ side: 1, a: xW1, b: xR }];
 
   for (const { side, a, b } of towers) {
     const tw = b - a;
@@ -1396,14 +1431,15 @@ function buildWindowSeatCurtainBookcases(
   return parts;
 }
 
-function windowBayCurtainPlan(size: Size3, p?: ParamValues): PlanStroke[] {
-  const g = windowBayCurtainGeo(size, p);
-  return [
-    rectPoly(g.xL, g.zb, g.xW0, g.zFront),
+function windowBayCurtainPlan(size: Size3, p?: ParamValues, hasLeftShelf = true): PlanStroke[] {
+  const g = windowBayCurtainGeo(size, p, hasLeftShelf);
+  const strokes: PlanStroke[] = [
     rectPoly(g.xW1, g.zb, g.xR, g.zFront),
     rectPoly(g.xW0 + 0.01, g.zb + 0.08, g.xW1 - 0.01, g.d / 2 - 0.014),
     line([g.xW0, g.zb + 0.046], [g.xW1, g.zb + 0.046]),
   ];
+  if (hasLeftShelf) strokes.unshift(rectPoly(g.xL, g.zb, g.xW0, g.zFront));
+  return strokes;
 }
 
 const WINDOW_BAY_CURTAIN_SLOTS = [
@@ -1432,34 +1468,51 @@ const windowSeatCurtainBookcases = defineItem({
     'rèm cửa',
   ],
   description:
-    'Floor-to-ceiling shaker joinery framing a daybed window seat: crown moulding, upper bridge cupboards, flanking illuminated bookcases with lower cupboards and styled shelf decor, brass reading sconces, under-seat drawers, bolsters, throw pillows and a full-height pleated sheer curtain.',
+    'Floor-to-ceiling shaker joinery framing a daybed window seat: crown moulding, upper bridge cupboards, flanking illuminated bookcases (or right shelf only) with lower cupboards and styled shelf decor, brass reading sconces, under-seat drawers, bolsters, throw pillows and a full-height pleated sheer curtain.',
   defaultSize: { w: 3.1, d: 0.58, h: 2.72 },
   minSize: { w: 1.9, d: 0.42, h: 2.2 },
   maxSize: { w: 5.0, d: 0.85, h: 3.4 },
   wallSnap: true,
   price: { vnd: 28_500_000, estimate: true },
   slots: WINDOW_BAY_CURTAIN_SLOTS,
-  params: windowBayCurtainParams,
+  params: WINDOW_BAY_SHARED_PARAMS,
   variants: [
     { id: 'white-brass', name: 'Warm white & brass', materials: { joinery: 'paint-warm-white', fabric: 'fabric-linen', accent: 'metal-brass' } },
     { id: 'sage-brass', name: 'Sage & brass', materials: { joinery: 'paint-sage', fabric: 'fabric-cream', accent: 'metal-brass' } },
     { id: 'oak-black', name: 'Light oak & black', materials: { joinery: 'wood-oak-light', fabric: 'fabric-boucle-oat', accent: 'metal-black-matte' } },
     { id: 'cool-led', name: 'Cool white LED', materials: { glow: 'light-cool' } },
   ],
-  build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: true }),
-  planDetail: windowBayCurtainPlan,
+  build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: true, hasLeftShelf: true }),
+  planDetail: (size, p) => windowBayCurtainPlan(size, p, true),
   models: [
     {
       id: 'styled',
       name: 'Styled (with shelf decor & curtain)',
+      params: WINDOW_BAY_BOTH_PARAMS,
     },
     {
       id: 'empty-shelves',
       name: 'Empty shelves (with curtain)',
       slots: WINDOW_BAY_CURTAIN_SLOTS,
-      params: windowBayCurtainParams,
-      build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: false }),
-      planDetail: windowBayCurtainPlan,
+      params: WINDOW_BAY_BOTH_PARAMS,
+      build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: false, hasLeftShelf: true }),
+      planDetail: (size, p) => windowBayCurtainPlan(size, p, true),
+    },
+    {
+      id: 'right-shelf-only',
+      name: 'Right shelf only (with decor & curtain)',
+      slots: WINDOW_BAY_CURTAIN_SLOTS,
+      params: WINDOW_BAY_RIGHT_PARAMS,
+      build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: true, hasLeftShelf: false }),
+      planDetail: (size, p) => windowBayCurtainPlan(size, p, false),
+    },
+    {
+      id: 'right-shelf-empty',
+      name: 'Right shelf only (empty, with curtain)',
+      slots: WINDOW_BAY_CURTAIN_SLOTS,
+      params: WINDOW_BAY_RIGHT_PARAMS,
+      build: (size, p) => buildWindowSeatCurtainBookcases(size, p, { withDecor: false, hasLeftShelf: false }),
+      planDetail: (size, p) => windowBayCurtainPlan(size, p, false),
     },
   ],
 });

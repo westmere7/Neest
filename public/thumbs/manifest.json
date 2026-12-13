@@ -5349,6 +5349,18 @@
    "file": "structures_window-seat-curtain-bookcases_model_empty-shelves.webp",
    "fp": "64261ccea0a7892c"
   },
+  "structures:window-seat-curtain-bookcases@model:right-shelf-empty": {
+   "file": "structures_window-seat-curtain-bookcases_model_right-shelf-empty.webp",
+   "fp": "892c2841997436ad"
+  },
+  "structures:window-seat-curtain-bookcases@model:right-shelf-only": {
+   "file": "structures_window-seat-curtain-bookcases_model_right-shelf-only.webp",
+   "fp": "04dacc72cade1840"
+  },
+  "structures:window-seat-curtain-bookcases@model:styled": {
+   "file": "structures_window-seat-curtain-bookcases_model_styled.webp",
+   "fp": "a794693e27f9277d"
+  },
   "structures:window-seat-with-bookcases": {
    "file": "structures_window-seat-with-bookcases.webp",
    "fp": "f3bcf81aa2b68a76"
