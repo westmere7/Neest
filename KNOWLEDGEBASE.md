@@ -3255,3 +3255,10 @@ Known limitations (also in README):
      with doors (`y <= ~0.78 m`) under a 4-tier warm-LED-lit transparent clear-glass display showcase (`glass-clear`)
      stocked with sculpted designer handbags (`leather-smooth-black` & `leather-tan` totes and flap bags with brass
      clasps) (done).
+298. Added `soft-curve-furniture:waterfall-desk-tv-console` (**Stepped waterfall desk & TV console**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'bedroom'`, `type: 'surfaces'`, `group: 'Desks'`, default
+     `2.9 × 0.48 × 0.75 m`): continuous S-curve light-oak waterfall desk stepping smoothly down into a lower TV
+     console (`0.45 m`) with a right floor-return waterfall leg, fluted oak drawer banks (`wood-slats-oak`) on both
+     levels, twin minimalist tapered oak support legs in the centre junction between desk and TV console, and a
+     sculpted matte-black turned left leg (plus an `All minimalist oak legs` model). Shape Editor supports
+     independent `deskLength`, `tvLength`, and `tvHeight` with 3D handles (done).

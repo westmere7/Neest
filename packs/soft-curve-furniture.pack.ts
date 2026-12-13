@@ -2590,6 +2590,225 @@ const sageWatercolorHillsPainting = defineItem({
   build: (s) => buildSageHillsPainting(s, 'float'),
 });
 
+// ---------------------------------------------------------------------------
+// Stepped S-curve waterfall desk & TV console with fluted drawers & middle wood legs
+// ---------------------------------------------------------------------------
+
+function waterfallDeskTvGeo(size: Size3, p?: ParamValues) {
+  const { w, d, h } = size;
+  const hasLen = typeof p?.deskLength === 'number' || typeof p?.tvLength === 'number';
+  const baseDesk = Math.abs(w - 2.9) < 1e-9 ? 1.4 : clamp(w * (1.4 / 2.9), 0.75, 2.4);
+  const baseTv = Math.abs(w - 2.9) < 1e-9 ? 1.5 : Math.max(0.75, w - baseDesk);
+  const deskW = typeof p?.deskLength === 'number' ? clamp(p.deskLength, 0.75, 2.5) : hasLen ? 1.4 : baseDesk;
+  const tvW = typeof p?.tvLength === 'number' ? clamp(p.tvLength, 0.75, 2.6) : hasLen ? 1.5 : baseTv;
+  const totalW = deskW + tvW;
+
+  const xL = -totalW / 2;
+  const xStep = xL + deskW;
+  const xR = totalW / 2;
+
+  const yDesk = h;
+  const yTv = clamp(Number(p?.tvHeight ?? 0.45), 0.32, Math.min(0.58, h - 0.22));
+  const T = 0.036;
+  const R = Math.min(0.082, (yDesk - yTv) * 0.44);
+  const rIn = Math.max(0.016, R - T);
+  const drawerH = clamp((yTv - T) * 0.32, 0.1, 0.14);
+
+  return { w, d, h, deskW, tvW, totalW, xL, xStep, xR, yDesk, yTv, T, R, rIn, drawerH };
+}
+
+const waterfallDeskTvParams: AssetParam[] = [
+  {
+    id: 'deskLength',
+    label: 'Desk length',
+    kind: 'length',
+    default: 1.4,
+    min: 0.75,
+    max: 2.5,
+    step: 0.02,
+    hint: 'Length of the higher desk side (independent of the TV console)',
+    handle: (size, p) => {
+      const g = waterfallDeskTvGeo(size, p);
+      return { at: [g.xL, g.yDesk, g.d / 2], dir: [-1, 0, 0] };
+    },
+  },
+  {
+    id: 'tvLength',
+    label: 'TV console length',
+    kind: 'length',
+    default: 1.5,
+    min: 0.75,
+    max: 2.6,
+    step: 0.02,
+    hint: 'Length of the lower TV console side (independent of the desk)',
+    handle: (size, p) => {
+      const g = waterfallDeskTvGeo(size, p);
+      return { at: [g.xR, g.yTv, g.d / 2], dir: [1, 0, 0] };
+    },
+  },
+  {
+    id: 'tvHeight',
+    label: 'TV console height',
+    kind: 'length',
+    default: 0.45,
+    min: 0.32,
+    max: 0.58,
+    step: 0.02,
+    handle: (size, p) => {
+      const g = waterfallDeskTvGeo(size, p);
+      return { at: [(g.xStep + g.xR) / 2, g.yTv, g.d / 2], dir: [0, 1, 0] };
+    },
+  },
+];
+
+function buildWaterfallDeskTv(size: Size3, p: ParamValues | undefined, legStyle: 'sculpted-black' | 'minimal-wood'): Part[] {
+  const g = waterfallDeskTvGeo(size, p);
+  const { d, xL, xStep, xR, yDesk, yTv, T, R, rIn, drawerH } = g;
+
+  // Single continuous S-curve waterfall ribbon from desk top -> vertical step -> TV top -> right floor leg.
+  const ribbonPts = dedupe([
+    [xL, yDesk],
+    ...arc(xStep - R, yDesk - R, R, R, Math.PI / 2, 0, 10),
+    ...arc(xStep + rIn, yTv + rIn, rIn, rIn, Math.PI, 1.5 * Math.PI, 10),
+    ...arc(xR - R, yTv - R, R, R, Math.PI / 2, 0, 10),
+    [xR, 0],
+    [xR - T, 0],
+    ...arc(xR - R, yTv - R, rIn, rIn, 0, Math.PI / 2, 10),
+    ...arc(xStep + rIn, yTv + rIn, R, R, 1.5 * Math.PI, Math.PI, 10),
+    ...arc(xStep - R, yDesk - R, rIn, rIn, 0, Math.PI / 2, 10),
+    [xL, yDesk - T],
+  ]);
+
+  const parts: Part[] = [panelXY('wood', ribbonPts, -d / 2, d, true)];
+
+  // Desk fluted drawer bank (under higher left desk section).
+  const deskX0 = xL + 0.014;
+  const deskX1 = xStep - R - 0.008;
+  const deskY0 = yDesk - T - drawerH;
+  const deskY1 = yDesk - T - 0.002;
+  const zCarc0 = -d / 2 + 0.02;
+  const zCarc1 = d / 2 - 0.032;
+  const zFlute0 = d / 2 - 0.03;
+  const zFlute1 = d / 2 - 0.012;
+  parts.push(span('wood', [deskX0, deskX1], [deskY0, yDesk - T], [zCarc0, zCarc1], o));
+  const nDesk = clamp(Math.round((deskX1 - deskX0) / 0.44), 2, 5);
+  for (const [a, b] of cellSpans(nDesk, deskX0, deskX1)) {
+    parts.push(span('flutes', [a + 0.003, b - 0.003], [deskY0 + 0.002, deskY1], [zFlute0, zFlute1], { bevel: 0.003, plan: false }));
+  }
+
+  // TV console fluted drawer bank (under lower right TV section).
+  const tvX0 = xStep + rIn + 0.008;
+  const tvX1 = xR - R - 0.008;
+  const tvY0 = yTv - T - drawerH;
+  const tvY1 = yTv - T - 0.002;
+  parts.push(span('wood', [tvX0, tvX1], [tvY0, yTv - T], [zCarc0, zCarc1], o));
+  const nTv = clamp(Math.round((tvX1 - tvX0) / 0.36), 2, 6);
+  for (const [a, b] of cellSpans(nTv, tvX0, tvX1)) {
+    parts.push(span('flutes', [a + 0.003, b - 0.003], [tvY0 + 0.002, tvY1], [zFlute0, zFlute1], { bevel: 0.003, plan: false }));
+  }
+
+  // Minimalist solid wood support legs right in the middle between the desk and TV console (front & back).
+  const zLegOff = Math.max(0.06, d / 2 - 0.08);
+  const xMidLeg = xStep - T * 0.5;
+  const midLegH = yTv - T + 0.012;
+  for (const sz of [-1, 1] as const) {
+    parts.push(cyl('wood', [xMidLeg, midLegH / 2, sz * zLegOff], 0.02, midLegH, o));
+  }
+
+  // Left end support under the desk: sculpted matte-black turned spindle leg (matching photo) or minimalist oak legs.
+  const xLeftLeg = xL + Math.min(0.18, (deskX1 - deskX0) * 0.16);
+  const leftLegH = deskY0 - 0.001;
+  if (legStyle === 'sculpted-black') {
+    const H = leftLegH;
+    const profile: V2[] = [
+      [0.015, 0],
+      [0.026, H * 0.05],
+      [0.014, H * 0.16],
+      [0.022, H * 0.25],
+      [0.044, H * 0.36],
+      [0.016, H * 0.44],
+      [0.016, H * 0.53],
+      [0.046, H * 0.64],
+      [0.046, H * 0.7],
+      [0.018, H * 0.78],
+      [0.026, H * 0.88],
+      [0.022, H],
+    ];
+    parts.push(
+      lathe('accent', [xLeftLeg, 0, zLegOff], profile, { segments: 24, plan: false }),
+      cyl('accent', [xLeftLeg, leftLegH / 2, -zLegOff], 0.018, leftLegH, o),
+    );
+  } else {
+    for (const sz of [-1, 1] as const) {
+      parts.push(cyl('wood', [xLeftLeg, leftLegH / 2, sz * zLegOff], 0.02, leftLegH, o));
+    }
+  }
+
+  return parts;
+}
+
+function waterfallDeskTvPlan(size: Size3, p?: ParamValues): PlanStroke[] {
+  const g = waterfallDeskTvGeo(size, p);
+  return [
+    line([g.xStep, -g.d / 2], [g.xStep, g.d / 2]),
+    line([g.xL, g.d / 2 - 0.014], [g.xStep - g.R, g.d / 2 - 0.014]),
+    line([g.xStep + g.rIn, g.d / 2 - 0.014], [g.xR - g.R, g.d / 2 - 0.014]),
+  ];
+}
+
+const waterfallDeskTvConsole = defineItem({
+  id: 'waterfall-desk-tv-console',
+  name: 'Stepped waterfall desk & TV console',
+  category: 'bedroom',
+  type: 'surfaces',
+  group: 'Desks',
+  wallSnap: true,
+  tags: [
+    'desk',
+    'tv console',
+    'media unit',
+    'waterfall desk',
+    'fluted drawers',
+    'oak desk',
+    'stepped console',
+    'bàn làm việc',
+    'kệ tivi',
+    'bàn liền kệ tivi',
+  ],
+  description:
+    'A continuous S-curve waterfall light-oak desk stepping smoothly down into a matching lower TV console: fluted oak drawer banks on both levels, minimalist solid-wood support legs in the centre junction, and a sculpted black turned leg (or matching oak legs) on the desk end.',
+  defaultSize: { w: 2.9, d: 0.48, h: 0.75 },
+  minSize: { w: 1.7, d: 0.38, h: 0.68 },
+  maxSize: { w: 4.8, d: 0.7, h: 0.85 },
+  price: { vnd: 14_500_000, estimate: true },
+  slots: [
+    matSlot('wood', 'Oak body & middle legs', 'wood-oak-light'),
+    matSlot('flutes', 'Fluted drawer fronts', 'wood-slats-oak'),
+    matSlot('accent', 'Sculpted left leg', 'metal-black-matte'),
+  ],
+  params: waterfallDeskTvParams,
+  variants: [
+    { id: 'natural-oak', name: 'Natural oak & black leg', materials: { wood: 'wood-oak-natural', flutes: 'wood-slats-oak', accent: 'metal-black-matte' } },
+    { id: 'walnut-black', name: 'Walnut & black leg', materials: { wood: 'wood-walnut', flutes: 'wood-slats-walnut', accent: 'metal-black-matte' } },
+    { id: 'oak-brass', name: 'Light oak & brass leg', materials: { wood: 'wood-oak-light', flutes: 'wood-slats-oak', accent: 'metal-brass' } },
+    { id: 'white-oak', name: 'Warm white & oak flutes', materials: { wood: 'paint-warm-white', flutes: 'wood-slats-oak', accent: 'metal-black-matte' } },
+  ],
+  build: (size, p) => buildWaterfallDeskTv(size, p, 'sculpted-black'),
+  planDetail: waterfallDeskTvPlan,
+  models: [
+    {
+      id: 'sculpted-left-leg',
+      name: 'Sculpted black left leg + minimalist oak middle legs',
+    },
+    {
+      id: 'minimal-wood-legs',
+      name: 'All minimalist oak legs',
+      hide: ['accent'],
+      build: (size, p) => buildWaterfallDeskTv(size, p, 'minimal-wood'),
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
@@ -2615,6 +2834,7 @@ export default definePack({
     roundedRectWallMirror,
     shoeTowelCabinet,
     sageWatercolorHillsPainting,
+    waterfallDeskTvConsole,
     donutPouf,
     rolledBed,
   ],

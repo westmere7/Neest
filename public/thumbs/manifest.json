@@ -4885,6 +4885,14 @@
    "file": "soft-curve-furniture_wall-peninsula-bead-table.webp",
    "fp": "50fc4470fafae4ed"
   },
+  "soft-curve-furniture:waterfall-desk-tv-console": {
+   "file": "soft-curve-furniture_waterfall-desk-tv-console.webp",
+   "fp": "2dbe31237f1a2630"
+  },
+  "soft-curve-furniture:waterfall-desk-tv-console@model:minimal-wood-legs": {
+   "file": "soft-curve-furniture_waterfall-desk-tv-console_model_minimal-wood-legs.webp",
+   "fp": "44671001d9c416ed"
+  },
   "soft-curve-kitchen:arch-groove-sideboard": {
    "file": "soft-curve-kitchen_arch-groove-sideboard.webp",
    "fp": "b6150004d1c889b5"

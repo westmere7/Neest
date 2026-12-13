@@ -1382,6 +1382,28 @@ describe('pack models', () => {
     expect(emptyParts.some((p) => p.slot === 'glass')).toBe(true);
     expect(emptyParts.some((p) => p.slot === 'bagDark')).toBe(false);
   });
+
+  it('builds soft-curve-furniture:waterfall-desk-tv-console with continuous S-curve waterfall, fluted drawers, minimalist middle wood legs and independent desk/TV lengths', () => {
+    const unit = ASSETS_BY_ID['soft-curve-furniture:waterfall-desk-tv-console'];
+    expect(unit).toBeDefined();
+    expect(unit.category).toBe('bedroom');
+    expect(unit.type).toBe('surfaces');
+    expect(unit.group).toBe('Desks');
+    expect(unit.params?.map((p) => p.id)).toEqual(['deskLength', 'tvLength', 'tvHeight']);
+    expect(assetModels(unit).map((m) => m.id)).toEqual(['sculpted-left-leg', 'minimal-wood-legs']);
+
+    const defParts = unit.build(unit.defaultSize);
+    const woodLegsParts = withModel(unit, 'minimal-wood-legs').build(unit.defaultSize);
+    // Middle minimalist wood legs stand on floor (y = 0) right under the step-down junction.
+    const midWoodLegs = defParts.filter((p) => p.slot === 'wood' && p.shape === 'cylinder' && worldBounds(p).min[1] <= 0.001);
+    expect(midWoodLegs).toHaveLength(2);
+    expect(woodLegsParts.filter((p) => p.slot === 'wood' && p.shape === 'cylinder' && worldBounds(p).min[1] <= 0.001)).toHaveLength(4);
+
+    // Independent editing of deskLength and tvLength updates total width cleanly (desk + TV).
+    const custom = unit.build(unit.defaultSize, { deskLength: 1.8, tvLength: 1.2 });
+    const bounds = custom.map(worldBounds);
+    expect(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((b) => b.min[0]))).toBeCloseTo(3.0, 2);
+  });
 });
 
 describeAssetChecks(packItems);
