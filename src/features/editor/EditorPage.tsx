@@ -55,7 +55,13 @@ export default function EditorPage({ projectId, viewOnly = false }: { projectId:
         setStatus('ready');
       } catch (e) {
         if (cancelled) return;
-        setError(e instanceof ProjectImportError ? e.message : 'The project could not be opened.');
+        const msg =
+          e instanceof ProjectImportError
+            ? e.details?.length
+              ? `${e.message} (${e.details.join('; ')})`
+              : e.message
+            : 'The project could not be opened.';
+        setError(msg);
         setStatus('error');
       }
     })();

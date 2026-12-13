@@ -5,13 +5,13 @@
    "file": "000c704e013199cc.webp",
    "tile": false
   },
+  "003bec0c06bdbf37": {
+   "file": "003bec0c06bdbf37.webp",
+   "tile": true
+  },
   "015cd11dca1be0b4": {
    "file": "015cd11dca1be0b4.webp",
    "tile": false
-  },
-  "017f461a2ae93d7a": {
-   "file": "017f461a2ae93d7a.webp",
-   "tile": true
   },
   "018bd77291f39d2f": {
    "file": "018bd77291f39d2f.webp",
@@ -75,10 +75,6 @@
   },
   "05a6382da97ebf84": {
    "file": "05a6382da97ebf84.webp",
-   "tile": true
-  },
-  "05b1a7d663c31e82": {
-   "file": "05b1a7d663c31e82.webp",
    "tile": true
   },
   "05beed723709cac2": {
@@ -317,10 +313,6 @@
    "file": "1736354c1f70c087.webp",
    "tile": true
   },
-  "17670025f63662e3": {
-   "file": "17670025f63662e3.webp",
-   "tile": true
-  },
   "178643dbc309f1d6": {
    "file": "178643dbc309f1d6.webp",
    "tile": false
@@ -479,6 +471,10 @@
   },
   "236129832c21aac1": {
    "file": "236129832c21aac1.webp",
+   "tile": true
+  },
+  "246a1a11bd63e2e4": {
+   "file": "246a1a11bd63e2e4.webp",
    "tile": true
   },
   "247df32593941836": {
@@ -661,10 +657,6 @@
    "file": "3026fa35867c47e8.webp",
    "tile": false
   },
-  "303a3f6c2c33169b": {
-   "file": "303a3f6c2c33169b.webp",
-   "tile": true
-  },
   "30605c739cad1b1c": {
    "file": "30605c739cad1b1c.webp",
    "tile": true
@@ -679,6 +671,10 @@
   },
   "308af43dac401cac": {
    "file": "308af43dac401cac.webp",
+   "tile": true
+  },
+  "3208639e04fde066": {
+   "file": "3208639e04fde066.webp",
    "tile": true
   },
   "322a4c4ce6522bed": {
@@ -1259,6 +1255,10 @@
   },
   "5d7c07f132750b16": {
    "file": "5d7c07f132750b16.webp",
+   "tile": true
+  },
+  "5d7c4c0d359a88ed": {
+   "file": "5d7c4c0d359a88ed.webp",
    "tile": true
   },
   "5d7c6b8bbf124efa": {
@@ -1941,9 +1941,17 @@
    "file": "886e0d545d18782a.webp",
    "tile": true
   },
+  "88f3a3a7cf5e3a85": {
+   "file": "88f3a3a7cf5e3a85.webp",
+   "tile": true
+  },
   "891da2f24bed10ab": {
    "file": "891da2f24bed10ab.webp",
    "tile": false
+  },
+  "892c4fe230d75851": {
+   "file": "892c4fe230d75851.webp",
+   "tile": true
   },
   "8938ca5ed4c49b04": {
    "file": "8938ca5ed4c49b04.webp",
@@ -2093,6 +2101,10 @@
    "file": "93269d48de26ec24.webp",
    "tile": true
   },
+  "936541a9d3b28c10": {
+   "file": "936541a9d3b28c10.webp",
+   "tile": true
+  },
   "93a4eeb9475e8550": {
    "file": "93a4eeb9475e8550.webp",
    "tile": true
@@ -2132,6 +2144,10 @@
   "94bd7d2d83fa0173": {
    "file": "94bd7d2d83fa0173.webp",
    "tile": false
+  },
+  "94e666a4839a9958": {
+   "file": "94e666a4839a9958.webp",
+   "tile": true
   },
   "94ec363b94cfe448": {
    "file": "94ec363b94cfe448.webp",
@@ -2219,6 +2235,10 @@
   },
   "9cb07bbe4b9d7012": {
    "file": "9cb07bbe4b9d7012.webp",
+   "tile": true
+  },
+  "9cfba728a8ec9607": {
+   "file": "9cfba728a8ec9607.webp",
    "tile": true
   },
   "9cfcf458fb9f741c": {
@@ -2357,10 +2377,6 @@
    "file": "a751e15a9ebb4f0c.webp",
    "tile": true
   },
-  "a77345180df38d76": {
-   "file": "a77345180df38d76.webp",
-   "tile": true
-  },
   "a7f7cb9ac5a7e9af": {
    "file": "a7f7cb9ac5a7e9af.webp",
    "tile": true
@@ -2404,10 +2420,6 @@
   "ab4c4b8f051bf80f": {
    "file": "ab4c4b8f051bf80f.webp",
    "tile": false
-  },
-  "ab80e5228cb53169": {
-   "file": "ab80e5228cb53169.webp",
-   "tile": true
   },
   "ab99a0af28c3a4c2": {
    "file": "ab99a0af28c3a4c2.webp",
@@ -2669,10 +2681,6 @@
    "file": "b95d3436b6ed72e3.webp",
    "tile": true
   },
-  "b993de3b973b83ae": {
-   "file": "b993de3b973b83ae.webp",
-   "tile": true
-  },
   "b99522f6b30e3383": {
    "file": "b99522f6b30e3383.webp",
    "tile": true
@@ -2759,10 +2767,6 @@
   },
   "c07a2b3205bcc17e": {
    "file": "c07a2b3205bcc17e.webp",
-   "tile": true
-  },
-  "c08e6b0e0c750d03": {
-   "file": "c08e6b0e0c750d03.webp",
    "tile": true
   },
   "c0acd2557d106c1f": {
@@ -2888,10 +2892,6 @@
   "c658e47f6fca0217": {
    "file": "c658e47f6fca0217.webp",
    "tile": false
-  },
-  "c6b6a49125903e76": {
-   "file": "c6b6a49125903e76.webp",
-   "tile": true
   },
   "c6c5bb9ae4beacd8": {
    "file": "c6c5bb9ae4beacd8.webp",
@@ -3197,6 +3197,10 @@
    "file": "dc0a2246515b0eb8.webp",
    "tile": true
   },
+  "dc2672e7d2590653": {
+   "file": "dc2672e7d2590653.webp",
+   "tile": true
+  },
   "dc4788b7c11b2750": {
    "file": "dc4788b7c11b2750.webp",
    "tile": false
@@ -3243,10 +3247,6 @@
   },
   "df269fa41bfd6969": {
    "file": "df269fa41bfd6969.webp",
-   "tile": true
-  },
-  "df3b42c58320cfb0": {
-   "file": "df3b42c58320cfb0.webp",
    "tile": true
   },
   "df3e8a6e4e52f656": {
@@ -4144,7 +4144,7 @@
   "japanese-home:hinoki": "1f5c70da4938f88c",
   "japanese-home:igusa-tatami": "e758464798afcc0c",
   "japanese-home:kakejiku-silk": "da078d0975ece1da",
-  "japanese-home:keyaki": "ab80e5228cb53169",
+  "japanese-home:keyaki": "88f3a3a7cf5e3a85",
   "japanese-home:kotatsu-quilt": "6c1c9b091eea193a",
   "japanese-home:mikan-peel": "8938ca5ed4c49b04",
   "japanese-home:pine-foliage": "708d8d88307d4ae1",
@@ -4152,7 +4152,7 @@
   "japanese-home:shimenawa-straw": "754c1d93f111ef15",
   "japanese-home:shoji-washi": "4937e2216c2f7ca9",
   "japanese-home:sobagara": "7f0ed9172267b3a8",
-  "japanese-home:sugi-cedar": "017f461a2ae93d7a",
+  "japanese-home:sugi-cedar": "3208639e04fde066",
   "japanese-home:tatami-heri": "13c6722bbe920b38",
   "japanese-home:urushi-red": "8023ea4abba44353",
   "kitchen-collection:antique-brass": "0f8a6ed9b76abe00",
@@ -4439,19 +4439,19 @@
   "sage-study:pegboard-white": "b2b440ebd311a3c5",
   "shelving:binder-navy": "f12e974fea347e4e",
   "shelving:birch-pegboard": "22cf7fe002ad67a9",
-  "shelving:black-iron-pipe": "05b1a7d663c31e82",
+  "shelving:black-iron-pipe": "246a1a11bd63e2e4",
   "shelving:canvas-bin-sage": "201a5520ff2a8689",
   "shelving:felt-camel": "92404a594b0f1492",
   "shelving:kraft-carton": "43d2e0767a1fddc7",
   "shelving:oak-veneer": "6c5f33ee085010f8",
   "shelving:particleboard": "787e3320276e9d27",
   "shelving:powder-black": "f7120f63e4f355a3",
-  "shelving:powder-grey": "c6b6a49125903e76",
-  "shelving:reclaimed-pine": "df3b42c58320cfb0",
+  "shelving:powder-grey": "dc2672e7d2590653",
+  "shelving:reclaimed-pine": "003bec0c06bdbf37",
   "shelving:seagrass-weave": "d5e14b7896504682",
   "shelving:speckled-stoneware": "e48a8d6fb9284e0b",
   "shelving:terry-towel": "ac56135f1db23396",
-  "shelving:walnut-veneer": "c08e6b0e0c750d03",
+  "shelving:walnut-veneer": "892c4fe230d75851",
   "shelving:white-wicker": "7539955d442ecee4",
   "soft-curve-furniture:sage-hills-art": "05beed723709cac2",
   "soft-curve-kitchen:cream-glaze": "f77a59359153f057",
@@ -4485,7 +4485,7 @@
   "stone-travertine-noce": "bb5de3fdd2a65bdf",
   "stone-travertine-silver": "0bef455bc847a0d2",
   "stools:stump-bark": "573720ae3dcf11ec",
-  "studio-beds:pallet-pine": "17670025f63662e3",
+  "studio-beds:pallet-pine": "9cfba728a8ec9607",
   "studio-beds:sheer-voile": "93e4545e5d26e99f",
   "studio-beds:tatami-igusa": "156408a95b7b5fdb",
   "studio-living:duvet-charcoal": "14016506f4daa297",
@@ -4665,14 +4665,14 @@
   "wooden-storage:tansu-keyaki": "fcb8773efa8b11cc",
   "wooden-tables:aged-oak": "3dbd89c06feba9a6",
   "wooden-tables:barrel-head": "98157f5c3e5e6dee",
-  "wooden-tables:barrel-oak": "a77345180df38d76",
+  "wooden-tables:barrel-oak": "936541a9d3b28c10",
   "wooden-tables:beech-block": "1c62332727cb8b41",
   "wooden-tables:mahogany": "0edfcb0de292b946",
   "wooden-tables:maple-key": "09279097cfb56368",
-  "wooden-tables:monkey-pod": "b993de3b973b83ae",
+  "wooden-tables:monkey-pod": "5d7c4c0d359a88ed",
   "wooden-tables:mother-of-pearl": "5319e37085449a83",
   "wooden-tables:rosewood": "1736354c1f70c087",
-  "wooden-tables:rosewood-burl": "303a3f6c2c33169b",
+  "wooden-tables:rosewood-burl": "94e666a4839a9958",
   "wooden-tables:satinwood": "bada7eacaef6a640",
   "wooden-tables:walnut-slab": "8aede04020c0d906",
   "wooden-tables:white-oak": "bb25b0f871399c29",

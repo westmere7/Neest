@@ -302,7 +302,7 @@ export const PlacedObjectSchema = z.object({
   rotation: num.default(0),
   width: num.min(0.01).max(30),
   depth: num.min(0.01).max(30),
-  height: num.min(0.005).max(12),
+  height: num.min(0.001).max(12),
   mirrored: z.boolean().default(false),
   /** Material slot → material id. Slots missing here fall back to the asset default. */
   materials: z.record(z.string(), Id).default({}),

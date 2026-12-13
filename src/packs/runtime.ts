@@ -173,12 +173,25 @@ export function applyPacks(modules: Record<string, unknown>): LoadedPack[] {
             meanRoughness: null,
             bytes: 0,
           });
-          photo = { setId, scale: m.image.scale, rotation: m.image.rotation ?? 0, contrast: m.image.contrast ?? 1, enabled: true };
+          photo = {
+            setId,
+            scale: Math.min(20, Math.max(0.01, m.image.scale)),
+            rotation: m.image.rotation ?? 0,
+            contrast: Math.min(1, Math.max(0, m.image.contrast ?? 1)),
+            enabled: true,
+          };
         }
       } else if (m.photo) {
         const set = PHOTO_SETS_BY_ID[m.photo.set];
         if (!set) report(`Material "${m.id}": unknown photo set "${m.photo.set}".`);
-        else photo = { setId: set.id, scale: m.photo.scale ?? set.size, rotation: m.photo.rotation ?? 0, contrast: m.photo.contrast ?? 1, enabled: true };
+        else
+          photo = {
+            setId: set.id,
+            scale: Math.min(20, Math.max(0.01, m.photo.scale ?? set.size)),
+            rotation: m.photo.rotation ?? 0,
+            contrast: Math.min(1, Math.max(0, m.photo.contrast ?? 1)),
+            enabled: true,
+          };
       }
       if (m.pattern && !localPatterns.has(m.pattern.id) && m.pattern.id.includes(':')) report(`Material "${m.id}": unknown pattern "${m.pattern.id}".`);
       materials.push({
@@ -186,17 +199,17 @@ export function applyPacks(modules: Record<string, unknown>): LoadedPack[] {
         name: m.name,
         category: category.success ? category.data : 'solid',
         color: m.color,
-        roughness: m.roughness ?? 0.6,
-        metalness: m.metalness ?? 0,
-        opacity: m.opacity ?? 1,
+        roughness: Math.min(1, Math.max(0, m.roughness ?? 0.6)),
+        metalness: Math.min(1, Math.max(0, m.metalness ?? 0)),
+        opacity: Math.min(1, Math.max(0.05, m.opacity ?? 1)),
         emissive: m.emissive ?? null,
-        emissiveIntensity: m.emissiveIntensity ?? (m.emissive ? 1.5 : 0),
+        emissiveIntensity: Math.min(20, Math.max(0, m.emissiveIntensity ?? (m.emissive ? 1.5 : 0))),
         texture: m.pattern
           ? {
               patternId: localPatterns.has(m.pattern.id) ? ns(m.pattern.id) : m.pattern.id,
-              scale: m.pattern.scale,
+              scale: Math.min(20, Math.max(0.01, m.pattern.scale)),
               rotation: m.pattern.rotation ?? 0,
-              contrast: m.pattern.contrast ?? 1,
+              contrast: Math.min(1, Math.max(0, m.pattern.contrast ?? 1)),
             }
           : null,
         photo,

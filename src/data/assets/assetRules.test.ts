@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '@/packs/loader';
 import { ASSET_CATALOG, ASSET_GROUPS } from './catalog';
 import { MATERIAL_CATALOG } from '@/data/materials/catalog';
+import { MaterialSchema, PlacedObjectSchema } from '@/domain/model/schema';
 import LEGACY_COPLANAR from './legacyCoplanar.json';
 import ITEM_DESCRIPTIONS from './itemDescriptions.json';
 import ITEM_PRICES from './itemPrices.json';
@@ -160,5 +161,39 @@ describe('asset rules', () => {
       missing.map((x) => x.id),
       'materials without a pre-rendered swatch: run npm run thumbs',
     ).toEqual([]);
+  });
+
+  it('every catalogue material passes MaterialSchema and every item passes PlacedObjectSchema', () => {
+    const badMats = MATERIAL_CATALOG.flatMap((m) => {
+      const r = MaterialSchema.safeParse(m);
+      return r.success ? [] : [`${m.id}: ${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`];
+    });
+    expect(badMats, 'catalogue materials that fail MaterialSchema').toEqual([]);
+
+    const badItems = items.flatMap((a) => {
+      const models = [undefined, ...assetModels(a).map((m) => m.id)];
+      return models.flatMap((model) => {
+        const obj = {
+          id: 'obj_test',
+          assetId: a.id,
+          name: a.name,
+          x: 0,
+          y: 0,
+          elevation: a.defaultElevation ?? 0,
+          rotation: 0,
+          width: a.defaultSize.w,
+          depth: a.defaultSize.d,
+          height: a.defaultSize.h,
+          mirrored: false,
+          materials: Object.fromEntries(a.slots.map((s) => [s.id, s.defaultMaterial])),
+          locked: false,
+          hidden: false,
+          ...(model ? { model } : {}),
+        };
+        const r = PlacedObjectSchema.safeParse(obj);
+        return r.success ? [] : [`${a.id}${model ? `@${model}` : ''}: ${r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`];
+      });
+    });
+    expect(badItems, 'items that fail PlacedObjectSchema').toEqual([]);
   });
 });

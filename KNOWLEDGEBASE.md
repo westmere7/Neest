@@ -3262,3 +3262,17 @@ Known limitations (also in README):
      levels, twin minimalist tapered oak support legs in the centre junction between desk and TV console, and a
      sculpted matte-black turned left leg (plus an `All minimalist oak legs` model). Shape Editor supports
      independent `deskLength`, `tvLength`, and `tvHeight` with 3D handles (done).
+299. Fixed `"Project could not be opened: The project data is invalid or corrupted."` caused when projects saved
+     pack materials whose `texture.contrast` exceeded `1` (10 pack materials including `shelving:walnut-veneer`,
+     `reclaimed-pine`, `powder-grey`, `black-iron-pipe`, `japanese-home:sugi-cedar`, etc., which were copied into
+     `project.materials` and then rejected by `TextureRefSchema.contrast.max(1)` on reload) or placed ultra-thin
+     objects (`height < 0.005`, e.g. `mats:clear-pvc-chair-mat` at `0.003 m`):
+     - `src/packs/runtime.ts`: clamps pack material numeric fields (`contrast`, `scale`, `roughness`, `metalness`,
+       `opacity`, `emissiveIntensity`) to `MaterialSchema` bounds.
+     - `src/storage/migrations/index.ts`: `sanitizeMaterials` automatically clamps out-of-range material numbers on
+       load so already-affected projects reopen without data loss.
+     - `src/domain/model/schema.ts`: lowered `PlacedObjectSchema.height` min from `0.005` to `0.001` (1 mm).
+     - `src/features/editor/EditorPage.tsx`: surfaces `ProjectImportError.details` on open errors so any schema
+       issue is immediately visible.
+     - `src/data/assets/assetRules.test.ts` & `src/storage/migrations/index.test.ts`: added schema guard tests for
+       every catalogue material and item (done).

@@ -51,12 +51,50 @@ export function migrateProject(input: unknown): MigrationResult {
     raw.schemaVersion = version;
   }
   attachCatalogPhotos(raw);
+  sanitizeMaterials(raw);
   const parsed = ProjectSchema.safeParse(raw);
   if (!parsed.success) {
     const details = parsed.error.issues.slice(0, 8).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`);
     throw new ProjectImportError('The project data is invalid or corrupted.', details);
   }
   return repairProject(parsed.data);
+}
+
+/**
+ * Clamp out-of-range numeric material fields saved by older pack definitions (e.g. `texture.contrast > 1`
+ * from packs before `packs/runtime.ts` clamped pack materials to MaterialSchema bounds) so affected
+ * projects always reopen cleanly.
+ */
+function sanitizeMaterials(raw: RawProject): void {
+  const mats = raw.materials;
+  if (!mats || typeof mats !== 'object' || Array.isArray(mats)) return;
+  const clampNum = (v: unknown, lo: number, hi: number): unknown => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : v);
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(mats as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      out[key] = value;
+      continue;
+    }
+    const m: Record<string, unknown> = { ...(value as Record<string, unknown>) };
+    m.roughness = clampNum(m.roughness, 0, 1);
+    m.metalness = clampNum(m.metalness, 0, 1);
+    m.opacity = clampNum(m.opacity, 0.05, 1);
+    m.emissiveIntensity = clampNum(m.emissiveIntensity, 0, 20);
+    if (m.texture && typeof m.texture === 'object' && !Array.isArray(m.texture)) {
+      const t: Record<string, unknown> = { ...(m.texture as Record<string, unknown>) };
+      t.scale = clampNum(t.scale, 0.01, 20);
+      t.contrast = clampNum(t.contrast, 0, 1);
+      m.texture = t;
+    }
+    if (m.photo && typeof m.photo === 'object' && !Array.isArray(m.photo)) {
+      const p: Record<string, unknown> = { ...(m.photo as Record<string, unknown>) };
+      p.scale = clampNum(p.scale, 0.01, 20);
+      p.contrast = clampNum(p.contrast, 0, 1);
+      m.photo = p;
+    }
+    out[key] = m;
+  }
+  raw.materials = out;
 }
 
 /**
