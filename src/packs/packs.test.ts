@@ -1143,13 +1143,38 @@ describe('pack models', () => {
     const openCoatParts = openCoatModel.build(sz);
     const emptyCoatParts = emptyCoatModel.build(sz);
 
-    // Three distinct black/white/mint outfits on hangers in both right-coat-niche and right-open-coat-niche, omitted when empty.
+    // Three distinct black/white/mint outfits on hangers in right-coat-niche, omitted when empty.
+    expect(coatParts.some((p) => p.slot === 'clothesBlack')).toBe(true);
+    expect(coatParts.some((p) => p.slot === 'clothesWhite')).toBe(true);
+    expect(coatParts.some((p) => p.slot === 'clothesMint')).toBe(true);
+    expect(coatParts.filter((p) => p.shape === 'torus')).toHaveLength(3);
+
+    // Open bench variant: lowered chair-height bench (~0.45 m with cushion), separate stretching seatPad,
+    // wooden mushroom hooks, curved oak side screen, and hanging hat/coat/umbrella.
+    expect(openCoatParts.some((p) => p.slot === 'seatPad')).toBe(true);
+    expect(openCoatParts.some((p) => p.slot === 'clothesBlack')).toBe(true);
+    expect(openCoatParts.some((p) => p.slot === 'clothesWhite')).toBe(true);
+    expect(openCoatParts.some((p) => p.slot === 'clothesMint')).toBe(true);
+    const padBounds = openCoatParts.filter((p) => p.slot === 'seatPad').map(worldBounds);
+    const padTop = Math.max(...padBounds.map((b) => b.max[1]));
+    const padWDefault = Math.max(...padBounds.map((b) => b.max[0])) - Math.min(...padBounds.map((b) => b.min[0]));
+    expect(padTop).toBeCloseTo(0.45, 2);
+
+    // Stretching the bench bay width stretches the separate cushion proportionally.
+    const wideOpenParts = openCoatModel.build({ w: 1.6, d: 0.38, h: 2.4 }, { coatBayWidth: 0.78 });
+    const widePadBounds = wideOpenParts.filter((p) => p.slot === 'seatPad').map(worldBounds);
+    const padWWide = Math.max(...widePadBounds.map((b) => b.max[0])) - Math.min(...widePadBounds.map((b) => b.min[0]));
+    expect(padWWide - padWDefault).toBeGreaterThan(0.38);
+
+    // Wooden mushroom hooks (wood spheres in the coat niche) & curved wooden side screen on outer +x face.
+    expect(openCoatParts.filter((p) => p.slot === 'wood' && p.shape === 'sphere').length).toBeGreaterThanOrEqual(5);
+    const curvedSideScreens = openCoatParts.filter((p) => {
+      const b = worldBounds(p);
+      return p.slot === 'wood' && p.shape === 'prism' && b.min[0] > sz.w / 2 - 0.025 && b.max[1] - b.min[1] > 1.0;
+    });
+    expect(curvedSideScreens).toHaveLength(1);
+
     for (const parts of [coatParts, openCoatParts]) {
-      expect(parts.some((p) => p.slot === 'clothesBlack')).toBe(true);
-      expect(parts.some((p) => p.slot === 'clothesWhite')).toBe(true);
-      expect(parts.some((p) => p.slot === 'clothesMint')).toBe(true);
-      // Three curved hanger hooks (`torus`) over the rail.
-      expect(parts.filter((p) => p.shape === 'torus')).toHaveLength(3);
       // Two LED strips (left middle oak niche + right tall coat niche).
       expect(parts.filter((p) => p.slot === 'light')).toHaveLength(2);
       // Shoes sit in both the left and right bottom shoe bays.

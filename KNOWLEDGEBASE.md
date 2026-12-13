@@ -3286,3 +3286,10 @@ Known limitations (also in README):
      `1.45 m` elevation): a thick single-tier floating oak plank (`plankThick` Shape Editor param, finish variants for
      oak/light oak/walnut/warm white/matte black) with 5 interchangeable decor styling models (`books-art-vase`,
      `books-stack-tray`, `ceramics-plant` with a model-specific `foliage` slot, `gallery-frames`, and `empty`) (done).
+302. Updated `arch-shoe-cabinet:arch-groove-shoe-cabinet` (`right-open-coat-niche` model in
+     `packs/arch-shoe-cabinet.pack.ts`): lowered the right bench section to chair height (`0.40 m` oak base + `0.05 m`
+     separate rounded-edge `fabric-linen` seat pad `seatPad` = `0.45 m` seated height) with a low white drawer front
+     underneath and automatic cushion stretching with `coatBayWidth` (up to `1.8 m`); replaced the hanging rod with two
+     horizontal oak cleats carrying turned wooden mushroom peg hooks (`móc nấm`) scaling with width plus a hung cream
+     brimmed hat, draped mint coat and folded black umbrella (`hangItems` toggle); and added an S-curved wooden outer
+     side screen panel partially enclosing the rear of the open bench niche (done).
