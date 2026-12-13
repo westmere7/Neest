@@ -2443,6 +2443,214 @@ function drawSageHillsWatercolor(ctx: CanvasRenderingContext2D, size: number): v
 
 const y5Ref = (_u: number, y5: number): number => y5;
 
+/**
+ * Procedural warm mid-century earth-tone geometric abstract art print (olive-umber hill, caramel
+ * stripes, sweeping parchment arch, terracotta-sand triangle, dark walnut & espresso crescents).
+ * Rolled by half the tile with a 4% clamped edge margin so an unscaled `ART_SPAN × ART_SPAN` box
+ * stretched to `cw × ch` renders edge-to-edge with zero seams.
+ */
+function drawEarthToneGeometricArt(ctx: CanvasRenderingContext2D, size: number): void {
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const half = size >> 1;
+  const aa = 1.4 / (size * ART_SPAN);
+
+  const blend = (dst: [number, number, number], src: [number, number, number], a: number) => {
+    dst[0] = lerp(dst[0], src[0], a);
+    dst[1] = lerp(dst[1], src[1], a);
+    dst[2] = lerp(dst[2], src[2], a);
+  };
+
+  for (let y = 0; y < size; y++) {
+    const v = clamp((y / size - ART_PAD) / ART_SPAN, 0, 1);
+    const ty = (y + half) % size;
+    for (let x = 0; x < size; x++) {
+      const u = clamp((x / size - ART_PAD) / ART_SPAN, 0, 1);
+      const tx = (x + half) % size;
+
+      // Subtle matte gouache mottling and warm cotton rag paper tooth.
+      const tooth = vnoise2(u * 145, v * 110, 811) - 0.5;
+      const mottle = fbm2(u * 6.5, v * 5.2, 823) - 0.5;
+      const grain = fbm2(u * 18, v * 14, 839) - 0.5;
+
+      // 1. Base grid fields divided along u1 = 0.31, u2 = 0.56, u3 = 0.945 and equator vH = 0.62.
+      const c: [number, number, number] = [225, 212, 199]; // pale warm ivory-cream
+      const belowEq = sstep(0.62 - aa, 0.62 + aa, v);
+      const rightOfU1 = sstep(0.31 - aa, 0.31 + aa, u);
+      const rightOfU2 = sstep(0.56 - aa, 0.56 + aa, u);
+      const rightOfU3 = sstep(0.945 - aa, 0.945 + aa, u);
+
+      // Upper-left block (u < 0.31, v < 0.62): muted warm taupe-beige + curved vertical caramel band.
+      const inUpperLeft = (1 - rightOfU1) * (1 - belowEq);
+      if (inUpperLeft > 0) {
+        blend(c, [205, 183, 160], inUpperLeft);
+        const uRibbon = 0.172 + 0.18 * Math.max(0, (v - 0.14) / 0.48) ** 2.1;
+        const inRibbon = sstep(uRibbon - aa, uRibbon + aa, u) * inUpperLeft;
+        blend(c, [189, 149, 111], inRibbon);
+      }
+
+      // Upper-right background (0.56 <= u < 0.945, v < 0.62): slightly warmer parchment.
+      blend(c, [223, 209, 194], rightOfU2 * (1 - rightOfU3) * (1 - belowEq));
+
+      // Lower-left caramel block (0.31 <= u < 0.56, v >= 0.62).
+      blend(c, [192, 148, 109], rightOfU1 * (1 - rightOfU2) * belowEq);
+
+      // Lower-right soft warm taupe-greige sweep (0.56 <= u < 0.945, v >= 0.62).
+      const inLowerRight = rightOfU2 * (1 - rightOfU3) * belowEq;
+      if (inLowerRight > 0) {
+        blend(c, [207, 190, 173], inLowerRight);
+        // Soft pale cream highlight corner below the horizon on the far right.
+        const hiCurve = 0.62 + 0.34 * clamp((u - 0.68) / 0.27, 0, 1) ** 1.35;
+        const inHi = (1 - sstep(hiCurve - aa * 2, hiCurve + aa * 2, v)) * sstep(0.68 - aa, 0.68 + aa, u) * inLowerRight;
+        blend(c, [224, 211, 198], inHi);
+      }
+
+      // Far-right narrow vertical strip (u >= 0.945): pale sand top, lighter ivory bottom.
+      if (rightOfU3 > 0) {
+        blend(c, [214, 197, 179], rightOfU3 * (1 - belowEq));
+        blend(c, [229, 217, 204], rightOfU3 * belowEq);
+      }
+
+      // 2. Central large sweeping dome/arch (v <= 0.62): warm sand left of u2, pale cream right of u2.
+      if (v < 0.62 + aa) {
+        const du = (u - 0.66) / 0.255;
+        const dv = (v - 0.415) / 0.375;
+        const dDome = Math.hypot(du, dv);
+        const inDome = (1 - sstep(1 - aa * 3.2, 1 + aa * 3.2, dDome)) * (1 - belowEq);
+        if (inDome > 0) {
+          blend(c, [202, 175, 147], inDome * (1 - rightOfU2));
+          blend(c, [218, 200, 181], inDome * rightOfU2 * (1 - rightOfU3));
+        }
+      }
+
+      // 3. Crisp right-center warm terracotta-sand triangle (flat base on v = 0.62, diagonal rising right).
+      if (v < 0.62 + aa && u > 0.48 && u < 0.95) {
+        const yDiag = 0.62 - 1.46 * (u - 0.505);
+        const inTri = sstep(yDiag - aa * 1.4, yDiag + aa * 1.4, v) * (1 - belowEq) * (1 - rightOfU3);
+        blend(c, [204, 165, 128], inTri);
+      }
+
+      // 4. Upper-right deep walnut-umber crescent (sweeping from (0.745, 0) down to (0.945, 0.62)).
+      if (v < 0.62 + aa && u > 0.72) {
+        const uCresc = 0.745 + 0.200 * clamp(v / 0.62, 0, 1) ** 1.42;
+        const inCresc = sstep(uCresc - aa, uCresc + aa, u) * (1 - rightOfU3) * (1 - belowEq);
+        if (inCresc > 0) {
+          blend(c, [104 + mottle * 14, 77 + mottle * 11, 52 + mottle * 8], inCresc);
+        }
+      }
+
+      // 5. Bottom-left deep olive-umber rounded hill (u <= 0.31, curving from (0, 0.20) to (0.31, 0.57)).
+      if (u < 0.31 + aa) {
+        const yHill = 0.20 + 0.37 * clamp(u / 0.31, 0, 1) ** 1.72;
+        const inHill = sstep(yHill - aa, yHill + aa, v) * (1 - rightOfU1);
+        if (inHill > 0) {
+          blend(c, [94 + mottle * 16, 75 + mottle * 13, 45 + mottle * 9], inHill);
+        }
+      }
+
+      // Subtle translucent continuation fold curving from (0.31, 0.57) toward (0.42, 0.62).
+      if (u >= 0.29 && u <= 0.44 && v >= 0.45 && v <= 0.63) {
+        const yFold = 0.57 + 0.05 * clamp((u - 0.31) / 0.11, 0, 1) ** 0.85;
+        const foldGlow = Math.exp(-(((v - yFold) / 0.004) ** 2)) * rightOfU1 * (1 - belowEq);
+        blend(c, [238, 229, 219], foldGlow * 0.45);
+      }
+
+      // 6. Lower-center deep espresso leaf/crescent (starting sharply at (0.42, 0.62) down to bottom edge).
+      if (v > 0.62 - aa && u > 0.41 && u < 0.79) {
+        const t = clamp((v - 0.62) / 0.38, 0, 1);
+        const uL = 0.42 + 0.115 * t ** 0.84;
+        const uR = 0.42 + 0.35 * t ** 0.58;
+        const inLeaf = sstep(uL - aa, uL + aa, u) * (1 - sstep(uR - aa, uR + aa, u)) * belowEq;
+        if (inLeaf > 0) {
+          blend(c, [64 + mottle * 12, 46 + mottle * 9, 30 + mottle * 7], inLeaf);
+        }
+      }
+
+      // Paper tooth & subtle tactile painterly finish across the whole print.
+      const delta = tooth * 4.5 + mottle * 5.0 + grain * 2.5;
+      const idx = (ty * size + tx) * 4;
+      data[idx] = clamp(Math.round(c[0] + delta), 0, 255);
+      data[idx + 1] = clamp(Math.round(c[1] + delta * 0.95), 0, 255);
+      data[idx + 2] = clamp(Math.round(c[2] + delta * 0.88), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/**
+ * Seamless warm toasted oat-beige woven linen / fine grasscloth plaster wallcovering pattern.
+ * Uses periodic noise & periodic warp/weft slub threads so large walls tile with zero seams.
+ */
+function drawWovenOatLinenWall(ctx: CanvasRenderingContext2D, size: number): void {
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+
+  const pnoise = (x: number, y: number, period: number, seed: number): number => {
+    const gx = x * period;
+    const gy = y * period;
+    const ix = Math.floor(gx);
+    const iy = Math.floor(gy);
+    const fx = gx - ix;
+    const fy = gy - iy;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const x0 = ((ix % period) + period) % period;
+    const x1 = (x0 + 1) % period;
+    const y0 = ((iy % period) + period) % period;
+    const y1 = (y0 + 1) % period;
+    const n00 = ih2(x0, y0, seed);
+    const n10 = ih2(x1, y0, seed);
+    const n01 = ih2(x0, y1, seed);
+    const n11 = ih2(x1, y1, seed);
+    return lerp(lerp(n00, n10, sx), lerp(n01, n11, sx), sy);
+  };
+
+  // Precompute per-column & per-row linen thread shade variation (periodic across the tile).
+  const warpThread = new Float32Array(size);
+  const weftThread = new Float32Array(size);
+  const threads = 64;
+  for (let i = 0; i < size; i++) {
+    const t = (i / size) * threads;
+    const idx = Math.floor(t) % threads;
+    const frac = t - Math.floor(t);
+    const rib = Math.sin(frac * Math.PI); // raised thread crown
+    warpThread[i] = (ih2(idx, 13, 911) - 0.5) * 0.7 + (rib - 0.5) * 0.42;
+    weftThread[i] = (ih2(29, idx, 919) - 0.5) * 0.8 + (rib - 0.5) * 0.48;
+  }
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    const wt = weftThread[y];
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const wp = warpThread[x];
+
+      // Broad soft organic tonal clouding (warm sand plaster / woven fabric variation).
+      const cloud =
+        (pnoise(u, v, 4, 929) - 0.5) * 0.55 +
+        (pnoise(u, v, 8, 937) - 0.5) * 0.30 +
+        (pnoise(u, v, 16, 941) - 0.5) * 0.15;
+
+      // Subtle elongated linen slubs (slightly stronger vertical & horizontal micro-fibers).
+      const slubH = (pnoise(u, v * 3, 24, 953) - 0.5) * 0.65;
+      const slubV = (pnoise(u * 3, v, 24, 967) - 0.5) * 0.55;
+      const fine = (pnoise(u, v, 48, 977) - 0.5) * 0.5;
+
+      // Natural warm oat-beige sand base matching the reference wall (#bda78e).
+      const weave = wt * 5.2 + wp * 4.4 + slubH * 4.8 + slubV * 4.2 + fine * 3.8;
+      const warmShift = cloud * 13.5;
+
+      const idx = (y * size + x) * 4;
+      data[idx] = clamp(Math.round(189 + warmShift + weave), 0, 255);
+      data[idx + 1] = clamp(Math.round(167 + warmShift * 0.94 + weave * 0.93), 0, 255);
+      data[idx + 2] = clamp(Math.round(142 + warmShift * 0.86 + weave * 0.85), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 const packPatterns: PackPattern[] = [
   {
     id: 'sage-hills-watercolor',
@@ -2450,6 +2658,20 @@ const packPatterns: PackPattern[] = [
     colored: true,
     normalStrength: 0.16,
     draw: drawSageHillsWatercolor,
+  },
+  {
+    id: 'earth-tone-geometric',
+    name: 'Warm earth-tone abstract geometric',
+    colored: true,
+    normalStrength: 0.12,
+    draw: drawEarthToneGeometricArt,
+  },
+  {
+    id: 'woven-oat-linen',
+    name: 'Warm oat woven linen',
+    colored: true,
+    normalStrength: 0.32,
+    draw: drawWovenOatLinenWall,
   },
 ];
 
@@ -2461,6 +2683,30 @@ const packMaterials: PackMaterial[] = [
     color: '#ffffff',
     roughness: 0.86,
     pattern: { id: 'sage-hills-watercolor', scale: 1, contrast: 1 },
+  },
+  {
+    id: 'earth-tone-geometric-art',
+    name: 'Warm earth-tone abstract geometric print',
+    category: 'solid',
+    color: '#ffffff',
+    roughness: 0.84,
+    pattern: { id: 'earth-tone-geometric', scale: 1, contrast: 1 },
+  },
+  {
+    id: 'woven-oat-linen-wall',
+    name: 'Warm oat woven linen wallpaper',
+    category: 'paint',
+    color: '#ffffff',
+    roughness: 0.92,
+    pattern: { id: 'woven-oat-linen', scale: 0.45, contrast: 1 },
+  },
+  {
+    id: 'warm-oat-plaster',
+    name: 'Warm oat sand plaster',
+    category: 'plaster',
+    color: '#bda78e',
+    roughness: 0.94,
+    pattern: { id: 'plaster', scale: 1.8, contrast: 0.75 },
   },
   {
     id: 'warm-natural-oak',
@@ -2619,6 +2865,62 @@ const sageWatercolorHillsPainting = defineItem({
     return [line([-w / 2 + t, d / 2 - 0.003], [w / 2 - t, d / 2 - 0.003])];
   },
   build: (s) => buildSageHillsPainting(s, 'float'),
+});
+
+const earthToneGeometricPainting = defineItem({
+  id: 'earth-tone-geometric-painting',
+  name: 'Warm earth-tone abstract geometric painting',
+  category: 'decor',
+  type: 'decor',
+  group: 'Abstract paintings',
+  mount: 'wall',
+  wallSnap: true,
+  defaultElevation: 1.35,
+  resizable: { w: true, d: true, h: true },
+  tags: [
+    'painting',
+    'wall art',
+    'abstract painting',
+    'geometric art',
+    'mid-century modern',
+    'earth tone',
+    'beige brown',
+    'framed print',
+    'headboard art',
+    'bedroom',
+    'living room',
+    'tranh',
+    'tranh treo tường',
+    'tranh trừu tượng',
+    'tranh đầu giường',
+  ],
+  description:
+    'A warm mid-century abstract geometric framed wall print in olive-umber, caramel, terracotta-sand, espresso and soft parchment curves behind a crisp off-white museum mat and slim walnut wood frame; resize freely or switch to a slim gallery float frame or frameless canvas.',
+  defaultSize: { w: 1.05, d: 0.032, h: 0.78 },
+  minSize: { w: 0.45, d: 0.02, h: 0.34 },
+  maxSize: { w: 2.2, d: 0.06, h: 1.65 },
+  price: { vnd: 1_250_000, estimate: true },
+  slots: [
+    matSlot('frame', 'Frame', 'wood-walnut'),
+    matSlot('mat', 'Mat & canvas edge', 'paint-warm-white'),
+    matSlot('art', 'Artwork', 'earth-tone-geometric-art'),
+  ],
+  models: [
+    { id: 'matted-frame', name: 'Framed with white museum mat' },
+    { id: 'gallery-float', name: 'Slim gallery float frame', build: (s) => buildSageHillsPainting(s, 'float') },
+    { id: 'frameless-canvas', name: 'Frameless gallery canvas', hide: ['frame'], build: (s) => buildSageHillsPainting(s, 'canvas') },
+  ],
+  variants: [
+    { id: 'natural-oak', name: 'Natural oak frame', materials: { frame: 'wood-oak-natural' } },
+    { id: 'matte-black', name: 'Matte black frame', materials: { frame: 'metal-black-matte' } },
+    { id: 'brushed-brass', name: 'Brushed brass frame', materials: { frame: 'metal-brass' } },
+    { id: 'satin-white', name: 'Satin white frame', materials: { frame: 'paint-satin-white' } },
+  ],
+  planDetail: ({ w, d, h }) => {
+    const t = clamp(Math.min(w, h) * 0.028, 0.014, 0.026);
+    return [line([-w / 2 + t, d / 2 - 0.003], [w / 2 - t, d / 2 - 0.003])];
+  },
+  build: (s) => buildSageHillsPainting(s, 'matted'),
 });
 
 // ---------------------------------------------------------------------------
@@ -3296,6 +3598,7 @@ const curvedHeadboardWallPanel = defineItem({
   ],
   params: curvedWallPanelParams,
   variants: [
+    { id: 'oat-linen-white', name: 'Warm oat woven linen & white trim', materials: { panel: 'woven-oat-linen-wall', trim: 'paint-warm-white' } },
     { id: 'linen-white', name: 'Natural linen & white trim', materials: { panel: 'fabric-linen', trim: 'paint-warm-white' } },
     { id: 'greige-white', name: 'Warm greige & white trim', materials: { panel: 'paint-greige', trim: 'paint-warm-white' } },
     { id: 'sage-white', name: 'Sage grasscloth & white trim', materials: { panel: 'grasscloth-sage', trim: 'paint-warm-white' } },
@@ -3345,6 +3648,7 @@ export default definePack({
     roundedRectWallMirror,
     shoeTowelCabinet,
     sageWatercolorHillsPainting,
+    earthToneGeometricPainting,
     waterfallDeskTvConsole,
     donutPouf,
     rolledBed,

@@ -4877,6 +4877,18 @@
    "file": "soft-curve-furniture_dome-wall-sconce.webp",
    "fp": "0e5089c8e70d8e47"
   },
+  "soft-curve-furniture:earth-tone-geometric-painting": {
+   "file": "soft-curve-furniture_earth-tone-geometric-painting.webp",
+   "fp": "86743fe91578995d"
+  },
+  "soft-curve-furniture:earth-tone-geometric-painting@model:frameless-canvas": {
+   "file": "soft-curve-furniture_earth-tone-geometric-painting_model_frameless-canvas.webp",
+   "fp": "a5f6cf8973830851"
+  },
+  "soft-curve-furniture:earth-tone-geometric-painting@model:gallery-float": {
+   "file": "soft-curve-furniture_earth-tone-geometric-painting_model_gallery-float.webp",
+   "fp": "1f1868133a0fbdfa"
+  },
   "soft-curve-furniture:floating-vanity-shelf": {
    "file": "soft-curve-furniture_floating-vanity-shelf.webp",
    "fp": "ca1f455b7007659b"

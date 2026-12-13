@@ -1475,6 +1475,23 @@ describe('pack models', () => {
     expect(noChairParts.some((p) => p.slot === 'chair')).toBe(false);
     expect(noChairParts.some((p) => p.slot === 'marble')).toBe(true);
   });
+
+  it('builds soft-curve-furniture:earth-tone-geometric-painting with procedural earth-tone art and 3 frame models', () => {
+    const art = ASSETS_BY_ID['soft-curve-furniture:earth-tone-geometric-painting'];
+    expect(art).toBeDefined();
+    expect(art.category).toBe('decor');
+    expect(art.type).toBe('decor');
+    expect(art.group).toBe('Abstract paintings');
+    expect(art.mount).toBe('wall');
+    expect(assetModels(art).map((m) => m.id)).toEqual(['matted-frame', 'gallery-float', 'frameless-canvas']);
+    const matted = art.build(art.defaultSize);
+    expect(matted.some((p) => p.slot === 'frame')).toBe(true);
+    expect(matted.some((p) => p.slot === 'mat')).toBe(true);
+    expect(matted.some((p) => p.slot === 'art')).toBe(true);
+    const frameless = withModel(art, 'frameless-canvas').build(art.defaultSize);
+    expect(frameless.some((p) => p.slot === 'frame')).toBe(false);
+    expect(frameless.some((p) => p.slot === 'art')).toBe(true);
+  });
 });
 
 describeAssetChecks(packItems);

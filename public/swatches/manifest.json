@@ -889,6 +889,10 @@
    "file": "41c7171ae3cab4dd.webp",
    "tile": true
   },
+  "41d98a19a9d32b81": {
+   "file": "41d98a19a9d32b81.webp",
+   "tile": true
+  },
   "4257de6d7f063c49": {
    "file": "4257de6d7f063c49.webp",
    "tile": true
@@ -4492,6 +4496,7 @@
   "shelving:white-wicker": "7539955d442ecee4",
   "soft-curve-furniture:aged-stone-vase": "f65ee913da818b3d",
   "soft-curve-furniture:coffee-book-taupe": "bc50839a387df0d1",
+  "soft-curve-furniture:earth-tone-geometric-art": "41d98a19a9d32b81",
   "soft-curve-furniture:sage-hills-art": "05beed723709cac2",
   "soft-curve-furniture:warm-natural-oak": "0cc8b716d7a220b2",
   "soft-curve-kitchen:cream-glaze": "f77a59359153f057",

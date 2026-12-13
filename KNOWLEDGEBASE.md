@@ -3360,3 +3360,15 @@ Known limitations (also in README):
      gold base, blush-pink 4-petal scalloped velvet vanity chair (`velvet-petal-pink`), styled tabletop cosmetics,
      dried-flower vase, gold photo frame & side-chest magazines, Shape Editor controls (`cabinetWidth`, `tableHeight`),
      3 chair/finish variants, and 4 models (`side-left`, `side-right`, `side-left-clean`, `no-chair`) (done).
+314. Added `soft-curve-furniture:earth-tone-geometric-painting` (**Warm earth-tone abstract geometric painting**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'decor'`, `type: 'decor'`, `group: 'Abstract paintings'`,
+     wall-mounted `1.05 × 0.032 × 0.78 m`, resizable): procedural warm mid-century earth-tone geometric abstract print
+     (`earth-tone-geometric` pattern & `earth-tone-geometric-art` material — olive-umber hill, curved caramel band,
+     sweeping parchment arch, terracotta-sand triangle, dark walnut & espresso crescents) behind a crisp off-white
+     museum mat and slim walnut wood frame (`matted-frame` default, plus `gallery-float` and `frameless-canvas` models
+     and oak/black/brass/white frame variants) (done).
+315. Added two matching warm toasted oat-sand wall materials in `packs/soft-curve-furniture.pack.ts`:
+     `woven-oat-linen-wall` (**Warm oat woven linen wallpaper**, `category: 'paint'`, seamless periodic
+     `woven-oat-linen` woven linen/grasscloth plaster pattern) and `warm-oat-plaster` (**Warm oat sand plaster**,
+     `category: 'plaster'`, `#bda78e` matte plaster), plus added `oat-linen-white` finish variant on
+     `soft-curve-furniture:curved-headboard-wall-panel` (done).
