@@ -1545,6 +1545,22 @@ describe('pack models', () => {
     expect(clean.some((p) => p.slot === 'cream')).toBe(false);
     expect(clean.some((p) => p.slot === 'light')).toBe(true);
   });
+
+  it('gives structures:storage-window-seat a left-two-drawers model with 2 left drawers and a flat wood right panel', () => {
+    const seat = ASSETS_BY_ID['structures:storage-window-seat'];
+    expect(seat).toBeDefined();
+    expect(assetModels(seat).map((m) => m.id)).toEqual(['full-drawers', 'left-two-drawers']);
+
+    const wide = { w: 2.0, d: 0.55, h: 0.88 };
+    const full = withModel(seat, 'full-drawers').build(wide);
+    const leftTwo = withModel(seat, 'left-two-drawers').build(wide);
+    // barPull emits 3 parts per drawer handle (2 standoffs + 1 bar): 4 drawers = 12 parts, 2 left drawers = 6 parts.
+    expect(full.filter((p) => p.slot === 'pulls')).toHaveLength(12);
+    const leftTwoPulls = leftTwo.filter((p) => p.slot === 'pulls');
+    expect(leftTwoPulls).toHaveLength(6);
+    // Both drawer pulls sit strictly on the left half (x < 0), while the right half is a flat wood panel with no pulls.
+    expect(leftTwoPulls.every((p) => worldBounds(p).max[0] < 0)).toBe(true);
+  });
 });
 
 describeAssetChecks(packItems);

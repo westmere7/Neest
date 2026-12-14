@@ -1619,6 +1619,62 @@ function karatePillow(
   ];
 }
 
+function buildStorageWindowSeat(size: Size3, mode: 'full' | 'left-two'): Part[] {
+  const { w, d, h } = size;
+  const seatH = Math.min(0.42, h - 0.3);
+  const cu = 0.08;
+  const plinth = 0.07;
+  const zf = d / 2 - 0.055;
+  const parts: Part[] = [
+    span('base', [-w / 2 + 0.03, w / 2 - 0.03], [0, plinth], [-d / 2, zf - 0.04], o),
+    span('base', [-w / 2, w / 2], [plinth, seatH - 0.03], [-d / 2, zf]),
+    span('base', [-w / 2, w / 2], [seatH - 0.03, seatH], [-d / 2, d / 2]),
+    cushion('cushion', [-w / 2 + 0.01, w / 2 - 0.01], [seatH, seatH + cu], [-d / 2 + 0.01, d / 2 - 0.01], { softness: 0.4 }),
+  ];
+  if (mode === 'left-two') {
+    const n = clamp(Math.round(w / 0.5), 3, 5);
+    const spans = cellSpans(n, -w / 2, w / 2);
+    for (const [x0, x1] of spans.slice(0, 2)) {
+      parts.push(span('base', [x0 + 0.003, x1 - 0.003], [plinth + 0.01, seatH - 0.04], [zf, zf + 0.018], { bevel: 0.004, plan: false }));
+      parts.push(...barPull('pulls', [(x0 + x1) / 2, seatH - 0.1, zf + 0.018], Math.min(0.2, (x1 - x0) * 0.4)));
+    }
+    // Remaining right side is a single continuous flat wood panel (no drawer seams or pulls).
+    const panelX0 = spans[1][1] + 0.003;
+    parts.push(span('base', [panelX0, w / 2 - 0.003], [plinth + 0.01, seatH - 0.04], [zf, zf + 0.018], { bevel: 0.004, plan: false }));
+  } else {
+    const n = clamp(Math.round(w / 0.5), 1, 5);
+    for (const [x0, x1] of cellSpans(n, -w / 2, w / 2)) {
+      parts.push(span('base', [x0 + 0.003, x1 - 0.003], [plinth + 0.01, seatH - 0.04], [zf, zf + 0.018], { bevel: 0.004, plan: false }));
+      parts.push(...barPull('pulls', [(x0 + x1) / 2, seatH - 0.1, zf + 0.018], Math.min(0.2, (x1 - x0) * 0.4)));
+    }
+  }
+  // Two corner pairs of karate-chopped pillows (1 olive-green back + 1 warm-white front in each corner, middle open).
+  const top = seatH + cu;
+  const availH = Math.max(0.18, h - top);
+  const pw = clamp(Math.min(w * 0.24, availH * 1.02), 0.18, 0.38);
+  const ph = clamp(Math.min(pw * 0.96, availH - 0.015), 0.16, 0.37);
+  const pw2 = pw * 0.88;
+  const ph2 = ph * 0.88;
+  const thick = clamp(Math.min(pw * 0.34, d * 0.25), 0.085, 0.13);
+  const pzBack = -d / 2 + thick * 0.82 + 0.03;
+  const pzFront = Math.min(d / 2 - thick * 0.78 - 0.02, pzBack + thick * 0.78);
+  const pairStep = Math.min(pw * 0.54, w * 0.17);
+  const edgePad = Math.min(0.035, w * 0.03);
+
+  const xL1 = -w / 2 + edgePad + pw * 0.48;
+  const xL2 = xL1 + pairStep;
+  const xR1 = w / 2 - edgePad - pw * 0.48;
+  const xR2 = xR1 - pairStep;
+
+  parts.push(
+    ...karatePillow('pillows', [xL1, top + ph * 0.49, pzBack], pw, ph, thick, 0.21, 0.36),
+    ...karatePillow('cushion', [xL2, top + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, 0.18),
+    ...karatePillow('pillows', [xR1, top + ph * 0.49, pzBack], pw, ph, thick, 0.21, -0.36),
+    ...karatePillow('cushion', [xR2, top + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, -0.18),
+  );
+  return keep(parts, size);
+}
+
 const storageWindowSeat = defineItem({
   id: 'storage-window-seat',
   name: 'Storage window seat with drawers',
@@ -1626,7 +1682,7 @@ const storageWindowSeat = defineItem({
   type: 'structure',
   group: 'Built-ins',
   tags: ['window seat', 'bench', 'storage bench', 'bay window', 'built-in', 'ghế cửa sổ'],
-  description: 'A built-in oak window seat with deep drawers, a thick cream bouclé cushion, and paired karate-chopped olive-green & white throw pillows tucked into both corners.',
+  description: 'A built-in oak window seat with deep drawers (or two left drawers with a flat solid wood right panel), a thick cream bouclé cushion, and paired karate-chopped olive-green & white throw pillows tucked into both corners.',
   defaultSize: { w: 1.6, d: 0.55, h: 0.88 },
   minSize: { w: 0.8, d: 0.4, h: 0.6 },
   maxSize: { w: 3.0, d: 0.8, h: 1.0 },
@@ -1637,49 +1693,11 @@ const storageWindowSeat = defineItem({
     { id: 'walnut', name: 'Walnut & rust', materials: { base: 'wood-walnut', pillows: 'fabric-linen-rust', pulls: 'metal-brass' } },
     { id: 'green', name: 'Green velvet', materials: { cushion: 'fabric-velvet-green', pillows: 'fabric-mustard' } },
   ],
-  build: (size) => {
-    const { w, d, h } = size;
-    const seatH = Math.min(0.42, h - 0.3);
-    const cu = 0.08;
-    const plinth = 0.07;
-    const zf = d / 2 - 0.055;
-    const parts: Part[] = [
-      span('base', [-w / 2 + 0.03, w / 2 - 0.03], [0, plinth], [-d / 2, zf - 0.04], o),
-      span('base', [-w / 2, w / 2], [plinth, seatH - 0.03], [-d / 2, zf]),
-      span('base', [-w / 2, w / 2], [seatH - 0.03, seatH], [-d / 2, d / 2]),
-      cushion('cushion', [-w / 2 + 0.01, w / 2 - 0.01], [seatH, seatH + cu], [-d / 2 + 0.01, d / 2 - 0.01], { softness: 0.4 }),
-    ];
-    const n = clamp(Math.round(w / 0.5), 1, 5);
-    for (const [x0, x1] of cellSpans(n, -w / 2, w / 2)) {
-      parts.push(span('base', [x0 + 0.003, x1 - 0.003], [plinth + 0.01, seatH - 0.04], [zf, zf + 0.018], { bevel: 0.004, plan: false }));
-      parts.push(...barPull('pulls', [(x0 + x1) / 2, seatH - 0.1, zf + 0.018], Math.min(0.2, (x1 - x0) * 0.4)));
-    }
-    // Two corner pairs of karate-chopped pillows (1 olive-green back + 1 warm-white front in each corner, middle open).
-    const top = seatH + cu;
-    const availH = Math.max(0.18, h - top);
-    const pw = clamp(Math.min(w * 0.24, availH * 1.02), 0.18, 0.38);
-    const ph = clamp(Math.min(pw * 0.96, availH - 0.015), 0.16, 0.37);
-    const pw2 = pw * 0.88;
-    const ph2 = ph * 0.88;
-    const thick = clamp(Math.min(pw * 0.34, d * 0.25), 0.085, 0.13);
-    const pzBack = -d / 2 + thick * 0.82 + 0.03;
-    const pzFront = Math.min(d / 2 - thick * 0.78 - 0.02, pzBack + thick * 0.78);
-    const pairStep = Math.min(pw * 0.54, w * 0.17);
-    const edgePad = Math.min(0.035, w * 0.03);
-
-    const xL1 = -w / 2 + edgePad + pw * 0.48;
-    const xL2 = xL1 + pairStep;
-    const xR1 = w / 2 - edgePad - pw * 0.48;
-    const xR2 = xR1 - pairStep;
-
-    parts.push(
-      ...karatePillow('pillows', [xL1, top + ph * 0.49, pzBack], pw, ph, thick, 0.21, 0.36),
-      ...karatePillow('cushion', [xL2, top + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, 0.18),
-      ...karatePillow('pillows', [xR1, top + ph * 0.49, pzBack], pw, ph, thick, 0.21, -0.36),
-      ...karatePillow('cushion', [xR2, top + ph2 * 0.49, pzFront], pw2, ph2, thick * 0.92, 0.18, -0.18),
-    );
-    return keep(parts, size);
-  },
+  build: (size) => buildStorageWindowSeat(size, 'full'),
+  models: [
+    { id: 'full-drawers', name: 'Full-width drawers' },
+    { id: 'left-two-drawers', name: '2 drawers left, wood panel right', build: (size) => buildStorageWindowSeat(size, 'left-two') },
+  ],
 });
 
 const banquette = defineItem({

@@ -5477,6 +5477,10 @@
    "file": "structures_storage-window-seat.webp",
    "fp": "c2fdf29a4f52f3b5"
   },
+  "structures:storage-window-seat@model:left-two-drawers": {
+   "file": "structures_storage-window-seat_model_left-two-drawers.webp",
+   "fp": "577ad40fbb21f788"
+  },
   "structures:straight-staircase-spindles": {
    "file": "structures_straight-staircase-spindles.webp",
    "fp": "4ac1507669984767"

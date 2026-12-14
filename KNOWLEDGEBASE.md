@@ -3401,6 +3401,10 @@ Known limitations (also in README):
      `packs/l-desks.pack.ts`): replaced the tapered round legs with straight square-section white legs (`4.2 × 4.2 cm`)
      and anchored the 40 cm left-wing under-desk drawer flush right up against the aligned pair of end square legs
      (`4 mm` clearance) so it stays glued beside the legs across every resize and Shape Editor length change (done).
+321. Added `left-two-drawers` (**2 drawers left, wood panel right**) model variant to `structures:storage-window-seat`
+     (`packs/structures.pack.ts`, alongside `full-drawers` default): keeps only the 2 left-hand drawers with pulls and
+     replaces the remaining right front span with a single continuous flush solid wood panel so a sofa or cabinet can
+     sit against the right end cleanly (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit
