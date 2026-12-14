@@ -3428,6 +3428,19 @@ Known limitations (also in README):
      (`packs/shelving.pack.ts`), keeping the A-frame rack, two slatted wood shelves and two minimalist white boxes
      without the vertical mirror; also cleared all bowls, colander and jars from the top-most tier of
      `studio-living:black-wire-kitchen-rack` (`packs/studio-living.pack.ts`, top shelf now clear at `1.28 m`) (done).
+326. Added `soft-curve-furniture:power-tool-kit-box` (**Red modular toolbox with cordless drill & rotary hammer**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'hobbies'`, `type: 'activities'`, `group: 'Creative'`,
+     `0.56 × 0.41 × 0.52 m`): rugged red-and-black PACKOUT-style modular tool case (`tool-case-red`) with 4 brushed
+     aluminium corner rails, chrome wire latches, front folding grip handle and stepped black interlocking lid, topped
+     with a cordless hammer drill/driver (left) and an L-motor SDS-Plus rotary hammer with gunmetal gearbox, vertical
+     auxiliary handle and 5.0 Ah batteries (right) in `with-tools` (default), plus a `box-only` model and yellow/teal
+     variants (done).
+327. Added `entryway-essentials` model (**Entryway gear (keys, ID badge, cap, glasses & tote)**) to
+     `soft-curve-furniture:tennis-pegboard-wall` (`packs/soft-curve-furniture.pack.ts`): keeps the exact same 50 × 100 cm
+     white slotted pegboard outline while swapping in 5 hooks, a top-right catch-all tray shelf with black sunglasses,
+     mail & cognac card wallet, a forest-green baseball cap, house keys bunch (brass + silver + cognac leather fob),
+     matte-black car smart key fob, employee ID badge on a navy lanyard, a natural canvas tote bag and a bottom-right
+     wire basket with mail, sanitizer & coin pouch (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

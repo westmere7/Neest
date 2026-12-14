@@ -3039,6 +3039,13 @@ const packMaterials: PackMaterial[] = [
     pattern: { id: 'weave', scale: 0.08, contrast: 0.3 },
   },
   {
+    id: 'tool-case-red',
+    name: 'Power tool case red',
+    category: 'solid',
+    color: '#b3121a',
+    roughness: 0.36,
+  },
+  {
     id: 'warm-natural-oak',
     name: 'Warm natural oak',
     category: 'wood',
@@ -4575,37 +4582,29 @@ function tennisPegboardGeo({ w, d, h }: Size3) {
   return { w, d, h, zBack, zFront, zBoard, sx, sy, basketCx, basketY0, basketW, basketH, basketD };
 }
 
-/** Core white slotted pegboard (50 × 100 cm), black hooks, and bottom-left wire tennis-ball basket. */
-function buildTennisPegboardCore(size: Size3): Part[] {
+/** Shared rounded-corner white slotted pegboard backing & front face (identical plan outline across all models). */
+function buildTennisPegboardBoard(size: Size3): Part[] {
   const g = tennisPegboardGeo(size);
-  const parts: Part[] = [
+  return [
     // Hidden rear mounting standoff + rounded-corner white board + front slotted pegboard face (zero coplanar clash).
     span('boardEdge', [-g.w * 0.42, g.w * 0.42], [g.h * 0.06, g.h * 0.94], [g.zBack, g.zBack + 0.012], o),
     zPrism('boardEdge', roundRectPoints(0, g.h / 2, g.w, g.h, 0.012, 5), g.zBack + 0.013, 0.012, { plan: true }),
     zPrism('board', roundRectPoints(0, g.h / 2, g.w - 0.004, g.h - 0.004, 0.010, 5), g.zBack + 0.026, 0.002, o),
   ];
+}
 
-  // 3 matte-black pegboard hooks (backpack top-left, Blade V9 top-right, green cap bottom-right).
-  for (const [hx, hy] of [
-    [-0.088 * g.sx, 0.875 * g.sy],
-    [0.125 * g.sx, 0.910 * g.sy],
-    [0.130 * g.sx, 0.255 * g.sy],
-  ] as V2[]) {
-    parts.push(
-      { ...cyl('hooks', [0, 0, 0], 0.014, 0.008, { segments: 14, plan: false }), position: [hx, hy, g.zBoard + 0.006], rotation: [Math.PI / 2, 0, 0] } as Part,
-      rod('hooks', [hx, hy, g.zBoard + 0.008], [hx, hy + 0.016, g.zBoard + 0.036], 0.0045, o),
-    );
-  }
+/** Helper to add a matte-black pegboard hook at `[hx, hy]`. */
+function pegHookParts(hx: number, hy: number, zBoard: number): Part[] {
+  return [
+    { ...cyl('hooks', [0, 0, 0], 0.013, 0.008, { segments: 14, plan: false }), position: [hx, hy, zBoard + 0.006], rotation: [Math.PI / 2, 0, 0] } as Part,
+    rod('hooks', [hx, hy, zBoard + 0.008], [hx, hy + 0.015, zBoard + 0.034], 0.0042, o),
+  ];
+}
 
-  // Bottom-left matte-black wire mesh basket for 3 tennis balls.
-  const x0 = g.basketCx - g.basketW / 2;
-  const x1 = g.basketCx + g.basketW / 2;
-  const y0 = g.basketY0;
-  const y1 = g.basketY0 + g.basketH;
-  const z0 = g.zBoard + 0.005;
-  const z1 = z0 + g.basketD;
+/** Helper to add a matte-black wire mesh basket on the pegboard. */
+function pegWireBasketParts(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Part[] {
+  const parts: Part[] = [];
   const wr = 0.0024;
-  // Top & bottom rectangular wire rims.
   for (const y of [y0, y1]) {
     parts.push(
       rod('hooks', [x0, y, z0], [x1, y, z0], wr, o),
@@ -4614,19 +4613,39 @@ function buildTennisPegboardCore(size: Size3): Part[] {
       rod('hooks', [x1, y, z0], [x1, y, z1], wr, o),
     );
   }
-  // Vertical front/corner wire ribs + bottom wire support bars.
   for (let i = 0; i <= 5; i++) {
     const rx = lerp(x0, x1, i / 5);
     parts.push(rod('hooks', [rx, y0, z1], [rx, y1, z1], wr * 0.82, o));
     if (i === 0 || i === 5) parts.push(rod('hooks', [rx, y0, z0], [rx, y1, z0], wr * 0.85, o));
     if (i > 0 && i < 5) parts.push(rod('hooks', [rx, y0, z0], [rx, y0, z1], wr * 0.8, o));
   }
-  // Side middle vertical wire ribs.
   const zMid = (z0 + z1) / 2;
   parts.push(
     rod('hooks', [x0, y0, zMid], [x0, y1, zMid], wr * 0.8, o),
     rod('hooks', [x1, y0, zMid], [x1, y1, zMid], wr * 0.8, o),
   );
+  return parts;
+}
+
+/** Core white slotted pegboard (50 × 100 cm), black hooks, and bottom-left wire tennis-ball basket. */
+function buildTennisPegboardCore(size: Size3): Part[] {
+  const g = tennisPegboardGeo(size);
+  const parts: Part[] = buildTennisPegboardBoard(size);
+
+  // 3 matte-black pegboard hooks (backpack top-left, Blade V9 top-right, green cap bottom-right).
+  for (const [hx, hy] of [
+    [-0.088 * g.sx, 0.875 * g.sy],
+    [0.125 * g.sx, 0.910 * g.sy],
+    [0.130 * g.sx, 0.255 * g.sy],
+  ] as V2[]) {
+    parts.push(...pegHookParts(hx, hy, g.zBoard));
+  }
+
+  // Bottom-left matte-black wire mesh basket for 3 tennis balls.
+  const x0 = g.basketCx - g.basketW / 2;
+  const x1 = g.basketCx + g.basketW / 2;
+  const z0 = g.zBoard + 0.005;
+  parts.push(...pegWireBasketParts(x0, x1, g.basketY0, g.basketY0 + g.basketH, z0, z0 + g.basketD));
 
   return parts;
 }
@@ -4754,6 +4773,216 @@ const TENNIS_PEGBOARD_GEAR_SLOTS = [
   matSlot('cap', 'Green baseball cap', 'cap-forest-green'),
 ];
 
+/** Entryway pegboard core: identical white slotted board + 5 black hooks, top-right white tray shelf & bottom-right wire basket. */
+function buildEntrywayPegboardCore(size: Size3): Part[] {
+  const g = tennisPegboardGeo(size);
+  const availD = g.zFront - g.zBoard - 0.008;
+  const parts: Part[] = buildTennisPegboardBoard(size);
+
+  // 5 matte-black pegboard hooks (cap top-left, house keys, car key, ID lanyard, canvas tote bottom-left).
+  for (const [hx, hy] of [
+    [-0.125 * g.sx, 0.870 * g.sy],
+    [-0.165 * g.sx, 0.615 * g.sy],
+    [-0.045 * g.sx, 0.615 * g.sy],
+    [0.115 * g.sx, 0.635 * g.sy],
+    [-0.120 * g.sx, 0.425 * g.sy],
+  ] as V2[]) {
+    parts.push(...pegHookParts(hx, hy, g.zBoard));
+  }
+
+  // Top-right white SKÅDIS-style entryway catch-all tray shelf with slim front lip & black underside brackets.
+  const shelfX0 = 0.005 * g.sx;
+  const shelfX1 = 0.215 * g.sx;
+  const shelfY = 0.775 * g.sy;
+  const shelfD = clamp(availD * 0.54, 0.068, 0.095);
+  const shelfZ0 = g.zBoard + 0.005;
+  const shelfZ1 = shelfZ0 + shelfD;
+  parts.push(
+    span('hooks', [shelfX0, shelfX1], [shelfY, shelfY + 0.008], [shelfZ0, shelfZ1], { bevel: 0.002, plan: false }),
+    span('hooks', [shelfX0, shelfX1], [shelfY + 0.006, shelfY + 0.022], [shelfZ1 - 0.006, shelfZ1], { bevel: 0.0015, plan: false }),
+    // Two underside black steel mounting brackets.
+    span('hooks', [shelfX0 + 0.022, shelfX0 + 0.032], [shelfY - 0.022, shelfY - 0.001], [shelfZ0 + 0.002, shelfZ0 + shelfD * 0.65], o),
+    span('hooks', [shelfX1 - 0.032, shelfX1 - 0.022], [shelfY - 0.022, shelfY - 0.001], [shelfZ0 + 0.002, shelfZ0 + shelfD * 0.65], o),
+  );
+
+  // Bottom-right matte-black wire catch-all basket for mail envelopes, pocket sanitizer & coin pouch.
+  const bx0 = 0.005 * g.sx;
+  const bx1 = 0.215 * g.sx;
+  const by0 = 0.115 * g.sy;
+  const by1 = 0.195 * g.sy;
+  const bz0 = g.zBoard + 0.005;
+  const bz1 = bz0 + clamp(availD * 0.50, 0.065, 0.088);
+  parts.push(...pegWireBasketParts(bx0, bx1, by0, by1, bz0, bz1));
+
+  return parts;
+}
+
+/** Entryway daily essentials hanging on the white pegboard: cap, sunglasses & wallet tray, house keys, car key fob, employee ID badge lanyard, canvas tote & mail basket. */
+function buildEntrywayPegboardProps(size: Size3): Part[] {
+  const g = tennisPegboardGeo(size);
+  const availD = g.zFront - g.zBoard - 0.008;
+  const zH = g.zBoard + 0.026;
+  const parts: Part[] = [];
+
+  // ── 1. Forest-green baseball cap (top-left) ──
+  const capX = -0.125 * g.sx;
+  const capY = 0.802 * g.sy;
+  const capR = Math.min(0.065 * g.sx, g.w * 0.14);
+  const capZ = Math.min(g.zFront - capR * 0.78, g.zBoard + 0.052);
+  const brimPts: V2[] = [
+    [-capR * 0.92, 0],
+    [-capR * 0.78, 0.048],
+    [-capR * 0.35, 0.072],
+    [0, 0.078],
+    [capR * 0.35, 0.072],
+    [capR * 0.78, 0.048],
+    [capR * 0.92, 0],
+  ];
+  parts.push(
+    sphere('cap', [capX, capY, capZ], capR, { scale: [1.05, 0.96, 0.72], plan: false }),
+    sphere('cap', [capX, capY + capR * 0.08, capZ + capR * 0.73], 0.007, o),
+    {
+      ...prism('cap', brimPts, 0, 0.007, o),
+      position: [capX, capY - capR * 0.88, capZ + 0.022],
+      rotation: [0.58, 0, 0],
+    } as Part,
+  );
+
+  // ── 2. Top-right tray shelf items: black sunglasses, upright white mail envelopes & cognac leather card wallet ──
+  const shelfD = clamp(availD * 0.54, 0.068, 0.095);
+  const shelfZ0 = g.zBoard + 0.005;
+  const shelfTopY = 0.775 * g.sy + 0.010;
+  // Matte-black sunglasses with tinted lenses resting on the left half of the tray.
+  const sgX = 0.068 * g.sx;
+  const sgY = shelfTopY + 0.018;
+  const sgZ = shelfZ0 + shelfD * 0.62;
+  parts.push(
+    torus('hooks', [sgX - 0.020 * g.sx, sgY, sgZ], 0.015, 0.0028, o),
+    torus('hooks', [sgX + 0.020 * g.sx, sgY, sgZ], 0.015, 0.0028, o),
+    rod('hooks', [sgX - 0.006 * g.sx, sgY + 0.004, sgZ], [sgX + 0.006 * g.sx, sgY + 0.004, sgZ], 0.0025, o),
+    // Dark-tinted sunglass lenses tucked slightly behind rims.
+    { ...cyl('lanyard', [0, 0, 0], 0.0135, 0.0022, { segments: 16, plan: false }), position: [sgX - 0.020 * g.sx, sgY, sgZ - 0.001], rotation: [Math.PI / 2, 0, 0] } as Part,
+    { ...cyl('lanyard', [0, 0, 0], 0.0135, 0.0022, { segments: 16, plan: false }), position: [sgX + 0.020 * g.sx, sgY, sgZ - 0.001], rotation: [Math.PI / 2, 0, 0] } as Part,
+    // Folded side arms extending back toward the pegboard.
+    rod('hooks', [sgX - 0.035 * g.sx, sgY + 0.005, sgZ], [sgX - 0.032 * g.sx, sgY + 0.003, shelfZ0 + 0.014], 0.0024, o),
+    rod('hooks', [sgX + 0.035 * g.sx, sgY + 0.005, sgZ], [sgX + 0.032 * g.sx, sgY + 0.003, shelfZ0 + 0.014], 0.0024, o),
+  );
+  // Crisp white mail letter & cognac leather card wallet on the right half of the tray.
+  const envX0 = 0.118 * g.sx;
+  const envX1 = 0.204 * g.sx;
+  parts.push(
+    span('badge', [envX0, envX1], [shelfTopY, shelfTopY + 0.088 * g.sy], [shelfZ0 + 0.008, shelfZ0 + 0.014], { bevel: 0.001, plan: false }),
+    span('accent', [envX1 - 0.022 * g.sx, envX1 - 0.008 * g.sx], [shelfTopY + 0.062 * g.sy, shelfTopY + 0.078 * g.sy], [shelfZ0 + 0.0155, shelfZ0 + 0.017], o),
+    // Cognac leather slim wallet propped cleanly in front of the mail.
+    span('leather', [0.130 * g.sx, 0.202 * g.sx], [shelfTopY, shelfTopY + 0.056 * g.sy], [shelfZ0 + 0.026, shelfZ0 + 0.042], { bevel: 0.004, plan: false }),
+  );
+
+  // ── 3. House keys bunch (middle-left hook): steel ring, cognac leather fob, brass key & silver key ──
+  const kx1 = -0.165 * g.sx;
+  const ky1 = 0.615 * g.sy;
+  parts.push(
+    torus('steel', [kx1, ky1 - 0.008, zH], 0.014, 0.0026, o),
+    // Warm cognac leather oval key fob hanging slightly left + brass snap stud.
+    box('leather', [kx1 - 0.020 * g.sx, ky1 - 0.054 * g.sy, zH], [0.022 * g.sx, 0.062 * g.sy, 0.007], { bevel: 0.003, rotation: [0, 0, -0.14], plan: false }),
+    { ...cyl('brass', [0, 0, 0], 0.0045, 0.0025, { segments: 12, plan: false }), position: [kx1 - 0.017 * g.sx, ky1 - 0.032 * g.sy, zH + 0.0055], rotation: [Math.PI / 2, 0, 0] } as Part,
+    // Brass house key (round bow + notched shaft).
+    { ...cyl('brass', [0, 0, 0], 0.0115, 0.0032, { segments: 16, plan: false }), position: [kx1 + 0.002, ky1 - 0.032 * g.sy, zH + 0.005], rotation: [Math.PI / 2, 0, 0] } as Part,
+    span('brass', [kx1 - 0.002, kx1 + 0.006], [ky1 - 0.088 * g.sy, ky1 - 0.041 * g.sy], [zH + 0.0035, zH + 0.0065], o),
+    // Brushed-steel apartment key angled slightly right.
+    { ...cyl('steel', [0, 0, 0], 0.0105, 0.003, { segments: 12, plan: false }), position: [kx1 + 0.019 * g.sx, ky1 - 0.034 * g.sy, zH - 0.003], rotation: [Math.PI / 2, 0, 0] } as Part,
+    box('steel', [kx1 + 0.024 * g.sx, ky1 - 0.064 * g.sy, zH - 0.003], [0.007, 0.044 * g.sy, 0.0028], { rotation: [0, 0, 0.14], plan: false }),
+  );
+
+  // ── 4. Matte-black car smart key fob (middle-center hook) ──
+  const kx2 = -0.045 * g.sx;
+  const ky2 = 0.615 * g.sy;
+  parts.push(
+    torus('steel', [kx2, ky2 - 0.008, zH], 0.013, 0.0025, o),
+    span('steel', [kx2 - 0.012, kx2 + 0.012], [ky2 - 0.025 * g.sy, ky2 - 0.017 * g.sy], [zH - 0.005, zH + 0.005], { bevel: 0.002, plan: false }),
+    span('hooks', [kx2 - 0.018, kx2 + 0.018], [ky2 - 0.092 * g.sy, ky2 - 0.026 * g.sy], [zH - 0.007, zH + 0.007], { bevel: 0.005, plan: false }),
+    // Three brushed-steel lock/unlock/trunk button accents on the front face (1.2 mm clear).
+    span('steel', [kx2 - 0.009, kx2 + 0.009], [ky2 - 0.046 * g.sy, ky2 - 0.039 * g.sy], [zH + 0.0082, zH + 0.0102], o),
+    span('steel', [kx2 - 0.009, kx2 + 0.009], [ky2 - 0.060 * g.sy, ky2 - 0.053 * g.sy], [zH + 0.0082, zH + 0.0102], o),
+    span('steel', [kx2 - 0.007, kx2 + 0.007], [ky2 - 0.074 * g.sy, ky2 - 0.068 * g.sy], [zH + 0.0082, zH + 0.0102], o),
+  );
+
+  // ── 5. Employee ID badge on navy lanyard (middle-right hook — thẻ nhân viên) ──
+  const ix = 0.115 * g.sx;
+  const iy = 0.635 * g.sy;
+  const clipY = iy - 0.132 * g.sy;
+  const cardW = Math.min(0.066 * g.sx, g.w * 0.15);
+  const cardH = 0.100 * g.sy;
+  const cardY1 = clipY - 0.012;
+  const cardY0 = cardY1 - cardH;
+  parts.push(
+    // Navy woven lanyard strap draping cleanly from hook down to the badge clip.
+    rod('lanyard', [ix - 0.004, iy + 0.007, zH], [ix - 0.019 * g.sx, iy - 0.058 * g.sy, zH + 0.003], 0.0048, o),
+    rod('lanyard', [ix + 0.004, iy + 0.007, zH], [ix + 0.019 * g.sx, iy - 0.058 * g.sy, zH + 0.003], 0.0048, o),
+    rod('lanyard', [ix - 0.019 * g.sx, iy - 0.058 * g.sy, zH + 0.003], [ix - 0.005, clipY + 0.010, zH + 0.003], 0.0048, o),
+    rod('lanyard', [ix + 0.019 * g.sx, iy - 0.058 * g.sy, zH + 0.003], [ix + 0.005, clipY + 0.010, zH + 0.003], 0.0048, o),
+    // Brushed-steel swivel lobster clasp.
+    cyl('steel', [ix, clipY, zH + 0.003], 0.0055, 0.018, { segments: 12, plan: false }),
+    // Slim navy ID badge holder sleeve + crisp pure-white vertical ID card.
+    span('lanyard', [ix - cardW / 2 - 0.004, ix + cardW / 2 + 0.004], [cardY0 - 0.004, cardY1 + 0.004], [zH - 0.002, zH + 0.003], { bevel: 0.002, plan: false }),
+    span('badge', [ix - cardW / 2, ix + cardW / 2], [cardY0, cardY1], [zH + 0.0045, zH + 0.0075], { bevel: 0.001, plan: false }),
+    // Dusty-blue corporate header bar + photo portrait square + dark avatar & name text bars (all proud by 1.3 mm).
+    span('accent', [ix - cardW * 0.44, ix + cardW * 0.44], [cardY1 - cardH * 0.21, cardY1 - cardH * 0.06], [zH + 0.0088, zH + 0.0105], o),
+    span('accent', [ix - cardW * 0.24, ix + cardW * 0.24], [cardY1 - cardH * 0.62, cardY1 - cardH * 0.28], [zH + 0.0088, zH + 0.0105], o),
+    sphere('lanyard', [ix, cardY1 - cardH * 0.41, zH + 0.012], Math.min(0.0065, cardW * 0.11), { scale: [1, 1, 0.45], plan: false }),
+    span('hooks', [ix - cardW * 0.34, ix + cardW * 0.34], [cardY0 + cardH * 0.22, cardY0 + cardH * 0.27], [zH + 0.0088, zH + 0.0102], o),
+    span('hooks', [ix - cardW * 0.24, ix + cardW * 0.24], [cardY0 + cardH * 0.11, cardY0 + cardH * 0.15], [zH + 0.0088, zH + 0.0102], o),
+  );
+
+  // ── 6. Natural canvas tote bag hanging on bottom-left hook ──
+  const tx = -0.120 * g.sx;
+  const ty = 0.425 * g.sy;
+  const toteW = Math.min(0.188 * g.sx, g.w * 0.38);
+  const toteY0 = 0.088 * g.sy;
+  const toteY1 = 0.330 * g.sy;
+  const toteZ0 = g.zBoard + 0.008;
+  const toteZ1 = Math.min(g.zFront - 0.014, toteZ0 + clamp(availD * 0.34, 0.036, 0.056));
+  const toteZMid = (toteZ0 + toteZ1) / 2;
+  parts.push(
+    // Two woven canvas straps looped cleanly over Hook 5 into the bag rim.
+    rod('tote', [tx - 0.004, ty + 0.008, zH], [tx - toteW * 0.28, toteY1 - 0.006, toteZMid], 0.0065, o),
+    rod('tote', [tx + 0.004, ty + 0.008, zH], [tx + toteW * 0.28, toteY1 - 0.006, toteZMid], 0.0065, o),
+    // Soft draped natural linen tote body + front slip pocket + tiny navy woven label tag.
+    span('tote', [tx - toteW / 2, tx + toteW / 2], [toteY0, toteY1], [toteZ0, toteZ1], { bevel: 0.012, plan: false }),
+    span('tote', [tx - toteW * 0.32, tx + toteW * 0.32], [toteY0 + 0.055 * g.sy, toteY0 + 0.155 * g.sy], [toteZ1 - 0.003, toteZ1 + 0.007], { bevel: 0.003, plan: false }),
+    span('lanyard', [tx - 0.018 * g.sx, tx + 0.018 * g.sx], [toteY0 + 0.122 * g.sy, toteY0 + 0.138 * g.sy], [toteZ1 + 0.0085, toteZ1 + 0.0105], o),
+  );
+
+  // ── 7. Bottom-right wire basket items: upright mail letters, pocket sanitizer & cognac coin pouch ──
+  const by0 = 0.115 * g.sy;
+  const bz0 = g.zBoard + 0.005;
+  const bzD = clamp(availD * 0.50, 0.065, 0.088);
+  const bzMid = bz0 + bzD * 0.52;
+  parts.push(
+    // Upright white envelopes peeking neatly above the wire rim.
+    span('badge', [0.020 * g.sx, 0.105 * g.sx], [by0 + 0.006, by0 + 0.132 * g.sy], [bz0 + 0.010, bz0 + 0.018], { bevel: 0.001, plan: false }),
+    span('badge', [0.028 * g.sx, 0.114 * g.sx], [by0 + 0.006, by0 + 0.115 * g.sy], [bz0 + 0.024, bz0 + 0.032], { bevel: 0.001, plan: false }),
+    span('accent', [0.084 * g.sx, 0.104 * g.sx], [by0 + 0.092 * g.sy, by0 + 0.106 * g.sy], [bz0 + 0.0335, bz0 + 0.0355], o),
+    // Compact dusty-blue pocket hand-sanitizer spray bottle + white cap.
+    cyl('accent', [0.142 * g.sx, by0 + 0.050 * g.sy, bzMid], Math.min(0.017, bzD * 0.24), 0.084 * g.sy, { segments: 16, plan: false }),
+    cyl('badge', [0.142 * g.sx, by0 + 0.102 * g.sy, bzMid], Math.min(0.011, bzD * 0.16), 0.017 * g.sy, { segments: 14, plan: false }),
+    // Small cognac leather coin/card pouch tucked on the right.
+    span('leather', [0.168 * g.sx, 0.204 * g.sx], [by0 + 0.006, by0 + 0.084 * g.sy], [bz0 + 0.016, bz0 + bzD - 0.012], { bevel: 0.006, plan: false }),
+  );
+
+  return parts;
+}
+
+const ENTRYWAY_PEGBOARD_SLOTS = [
+  matSlot('cap', 'Baseball cap', 'cap-forest-green'),
+  matSlot('lanyard', 'ID lanyard & trim', 'navy-tennis-bag'),
+  matSlot('badge', 'ID card & mail', 'paint-pure-white'),
+  matSlot('accent', 'Badge stripe & sanitizer', 'paint-dusty-blue'),
+  matSlot('leather', 'Leather fob & wallet', 'leather-cognac'),
+  matSlot('brass', 'Brass house key', 'metal-brass'),
+  matSlot('steel', 'Keyrings & clasp', 'metal-brushed-steel'),
+  matSlot('tote', 'Canvas tote bag', 'fabric-linen'),
+];
+
 const tennisPegboardWall = defineItem({
   id: 'tennis-pegboard-wall',
   name: 'White tennis pegboard with Blade V9 racket, navy bag & cap',
@@ -4775,15 +5004,24 @@ const tennisPegboardWall = defineItem({
     'tennis balls',
     'baseball cap',
     'sport wall',
+    'entryway',
+    'key holder',
+    'keys',
+    'id badge',
+    'lanyard',
+    'tote bag',
     'bảng lỗ',
     'bảng pegboard',
     'vợt tennis',
     'balo tennis',
     'bóng tennis',
     'mũ lưỡi trai',
+    'chìa khóa',
+    'thẻ nhân viên',
+    'treo đồ cạnh cửa',
   ],
   description:
-    'A 50 × 100 cm white slotted wall pegboard outfitted with a hanging emerald Blade V9 tennis racket with mint-jade overgrip, a navy drawstring tennis backpack with matching mint-jade water bottle and yellow ball charm, a black wire basket holding three tennis balls, and a forest-green baseball cap.',
+    'A 50 × 100 cm white slotted wall pegboard outfitted with a hanging emerald Blade V9 tennis racket with mint-jade overgrip, a navy drawstring tennis backpack with matching mint-jade water bottle and yellow ball charm, a black wire basket holding three tennis balls, and a forest-green baseball cap — plus an entryway variant with keys, employee ID lanyard, cap, sunglasses tray and canvas tote.',
   defaultSize: { w: 0.5, d: 0.22, h: 1.0 },
   minSize: { w: 0.38, d: 0.16, h: 0.75 },
   maxSize: { w: 0.9, d: 0.3, h: 1.4 },
@@ -4805,6 +5043,13 @@ const tennisPegboardWall = defineItem({
       name: 'Full tennis gear (Blade V9, navy bag, balls & cap)',
       slots: TENNIS_PEGBOARD_GEAR_SLOTS,
       props: (size) => buildTennisPegboardGear(size),
+    },
+    {
+      id: 'entryway-essentials',
+      name: 'Entryway gear (keys, ID badge, cap, glasses & tote)',
+      slots: ENTRYWAY_PEGBOARD_SLOTS,
+      build: (size) => buildEntrywayPegboardCore(size),
+      props: (size) => buildEntrywayPegboardProps(size),
     },
     {
       id: 'empty-board',
@@ -5006,6 +5251,221 @@ const twoTierDumbbellRack = defineItem({
   ],
 });
 
+// ---------------------------------------------------------------------------
+// Red & black modular toolbox with cordless drill/driver & SDS rotary hammer
+// ---------------------------------------------------------------------------
+
+function toolKitGeo({ w, d, h }: Size3, withTools: boolean) {
+  const boxH = withTools ? clamp(h * 0.54, 0.20, 0.31) : h;
+  const lidY0 = boxH * 0.76;
+  const lidY1 = boxH * 0.96;
+  const cleatY1 = boxH;
+  return { w, d, h, boxH, lidY0, lidY1, cleatY1 };
+}
+
+/** Rugged red & black modular PACKOUT-style tool case with 4 aluminium corner rails, wire latches & top interlocking cleats. */
+function buildPowerToolCase(size: Size3, withTools: boolean): Part[] {
+  const g = toolKitGeo(size, withTools);
+  const { w, d, lidY0, lidY1, cleatY1 } = g;
+  const parts: Part[] = [];
+  const bw = w - 0.024;
+  const bd = d - 0.024;
+
+  // 1. Main rugged red polymer case body + vertical front ribs + 4 beefy red corner bumpers (top & bottom).
+  parts.push(
+    span('red', [-bw / 2, bw / 2], [0.014, lidY0 - 0.002], [-bd / 2, bd / 2], { bevel: 0.008, plan: true }),
+  );
+  // Subtle front red center emblem block + vertical structural ribs.
+  parts.push(
+    span('red', [-w * 0.16, w * 0.16], [0.055, lidY0 - 0.012], [bd / 2 - 0.004, d / 2 - 0.004], { bevel: 0.004, plan: false }),
+  );
+  // 4 corner bumper feet & upper corner caps + 4 vertical brushed-aluminium reinforced corner rails.
+  const cSize = Math.min(0.048, w * 0.10, d * 0.12);
+  const railY0 = 0.044;
+  const railY1 = Math.max(railY0 + 0.04, lidY0 - 0.036);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const cx0 = sx < 0 ? -w / 2 : w / 2 - cSize;
+      const cx1 = sx < 0 ? -w / 2 + cSize : w / 2;
+      const cz0 = sz < 0 ? -d / 2 : d / 2 - cSize;
+      const cz1 = sz < 0 ? -d / 2 + cSize : d / 2;
+      parts.push(
+        span('red', [cx0, cx1], [0, railY0 - 0.002], [cz0, cz1], { bevel: 0.005, plan: false }),
+        span('red', [cx0, cx1], [railY1 + 0.002, lidY0 + 0.012], [cz0, cz1], { bevel: 0.005, plan: false }),
+        // Gleaming brushed-aluminium corner rail bar cleanly separated from the red caps.
+        cyl('metal', [sx * (w / 2 - cSize * 0.36), (railY0 + railY1) / 2, sz * (d / 2 - cSize * 0.36)], 0.012, railY1 - railY0, { segments: 12, plan: false }),
+      );
+    }
+  }
+
+  // 2. Stepped matte-black polymer lid + molded interlocking top cleat pads.
+  parts.push(
+    span('black', [-bw / 2 + 0.004, bw / 2 - 0.004], [lidY0, lidY1], [-bd / 2 + 0.004, bd / 2 - 0.004], { bevel: 0.008, plan: false }),
+  );
+  const cleatH = Math.max(0.006, cleatY1 - lidY1);
+  for (const fx of [-0.28, 0, 0.28]) {
+    for (const fz of [-0.22, 0.22]) {
+      const px = fx * bw;
+      const pz = fz * bd;
+      const cw = bw * 0.20;
+      const cd = bd * 0.26;
+      parts.push(span('black', [px - cw / 2, px + cw / 2], [lidY1, lidY1 + cleatH], [pz - cd / 2, pz + cd / 2], { bevel: 0.002, plan: false }));
+    }
+  }
+
+  // 3. Two heavy-duty front compression latches (black tabs + chrome wire bail loops) + front carry handle.
+  const zFront = d / 2 - 0.006;
+  for (const s of [-1, 1]) {
+    const lx = s * w * 0.29;
+    const lw = Math.min(0.058, w * 0.11);
+    const lyTop = lidY0 + 0.008;
+    const lyMid = lidY0 - 0.036;
+    const lyBot = Math.max(0.05, lidY0 - 0.105);
+    parts.push(
+      span('black', [lx - lw / 2, lx + lw / 2], [lyMid, lyTop], [zFront - 0.006, zFront + 0.008], { bevel: 0.003, plan: false }),
+      // Chrome wire bail loop below the black latch tab.
+      rod('metal', [lx - lw * 0.48, lyMid + 0.004, zFront + 0.004], [lx - lw * 0.48, lyBot, zFront + 0.004], 0.0032, o),
+      rod('metal', [lx + lw * 0.48, lyMid + 0.004, zFront + 0.004], [lx + lw * 0.48, lyBot, zFront + 0.004], 0.0032, o),
+      rod('metal', [lx - lw * 0.48, lyBot, zFront + 0.004], [lx + lw * 0.48, lyBot, zFront + 0.004], 0.0032, o),
+    );
+  }
+  // Center front folding carry handle (black rubber grip bar + red side hinge arms).
+  const gripW = Math.min(0.11, w * 0.22);
+  const handleY = Math.max(0.048, lidY0 * 0.36);
+  parts.push(
+    span('red', [-gripW * 0.62, -gripW * 0.46], [handleY, lidY0 * 0.62], [zFront - 0.008, zFront + 0.004], o),
+    span('red', [gripW * 0.46, gripW * 0.62], [handleY, lidY0 * 0.62], [zFront - 0.008, zFront + 0.004], o),
+    { ...cyl('black', [0, 0, 0], 0.011, gripW * 0.90, { segments: 14, plan: false }), position: [0, handleY + 0.008, zFront + 0.002], rotation: [0, 0, Math.PI / 2] } as Part,
+    // Crisp white-silver front nameplate badge.
+    span('metal', [-w * 0.085, w * 0.085], [lidY0 - 0.056, lidY0 - 0.036], [zFront + 0.002, zFront + 0.005], o),
+  );
+
+  return parts;
+}
+
+/** Two M18 FUEL cordless power tools standing upright on top of the toolbox lid: left drill/driver + right SDS rotary hammer. */
+function buildPowerToolsOnTop(size: Size3): Part[] {
+  const g = toolKitGeo(size, true);
+  const { w, h, cleatY1 } = g;
+  const parts: Part[] = [];
+  const y0 = cleatY1 + 0.001; // 1 mm proud of black lid cleats (zero coplanar clash)
+  const availH = Math.max(0.16, h - y0);
+  const s = clamp(Math.min(w / 0.56, availH / 0.23), 0.72, 1.28);
+  const zT = 0.01;
+
+  // ── 1. Left: M18 cordless hammer drill/driver standing on its 5.0 Ah battery (facing left -X) ──
+  const dx = -w * 0.29;
+  const batW = 0.112 * s;
+  const batD = 0.078 * s;
+  const batH = 0.044 * s;
+  const bootH = 0.020 * s;
+  parts.push(
+    // 5.0 Ah black lithium battery + red top boot + brushed-steel belt clip.
+    span('black', [dx - batW / 2, dx + batW / 2], [y0, y0 + batH], [zT - batD / 2, zT + batD / 2], { bevel: 0.005 * s, plan: false }),
+    span('red', [dx - batW * 0.44, dx + batW * 0.44], [y0 + batH + 0.001, y0 + batH + bootH], [zT - batD * 0.42, zT + batD * 0.42], { bevel: 0.004 * s, plan: false }),
+    span('metal', [dx + batW * 0.34, dx + batW * 0.48], [y0 + 0.012 * s, y0 + 0.052 * s], [zT + batD / 2 + 0.002, zT + batD / 2 + 0.006], o),
+    // Angled black rubberized pistol grip + red trigger collar.
+    rod('black', [dx + 0.018 * s, y0 + batH + bootH - 0.004 * s, zT], [dx + 0.004 * s, y0 + 0.158 * s, zT], 0.019 * s, { segments: 14, plan: false }),
+    span('red', [dx - 0.018 * s, dx + 0.014 * s], [y0 + 0.145 * s, y0 + 0.168 * s], [zT - 0.018 * s, zT + 0.018 * s], { bevel: 0.003 * s, plan: false }),
+    // Horizontal red brushless motor barrel + metallic clutch ring + stepped matte-black keyless chuck (pointing left -X).
+    span('red', [dx - 0.014 * s, dx + 0.058 * s], [y0 + 0.169 * s, y0 + 0.224 * s], [zT - 0.028 * s, zT + 0.028 * s], { bevel: 0.007 * s, plan: false }),
+    { ...cyl('grey', [0, 0, 0], 0.025 * s, 0.032 * s, { segments: 18, plan: false }), position: [dx - 0.032 * s, y0 + 0.197 * s, zT], rotation: [0, 0, Math.PI / 2] } as Part,
+    { ...cyl('black', [0, 0, 0], 0.022 * s, 0.054 * s, { rTop: 0.017 * s, segments: 18, plan: false }), position: [dx - 0.076 * s, y0 + 0.197 * s, zT], rotation: [0, 0, Math.PI / 2] } as Part,
+  );
+
+  // ── 2. Right: M18 FUEL SDS-Plus rotary hammer standing on rear 5.0 Ah battery + front auxiliary handle (facing left -X) ──
+  const rx = w * 0.10;
+  const rBatX = rx + 0.115 * s;
+  const auxX = rx - 0.088 * s;
+  parts.push(
+    // Rear 5.0 Ah battery + red boot.
+    span('black', [rBatX - batW / 2, rBatX + batW / 2], [y0, y0 + batH], [zT - batD / 2, zT + batD / 2], { bevel: 0.005 * s, plan: false }),
+    span('red', [rBatX - batW * 0.44, rBatX + batW * 0.44], [y0 + batH + 0.001, y0 + batH + bootH], [zT - batD * 0.42, zT + batD * 0.42], { bevel: 0.004 * s, plan: false }),
+    // Rear black D-handle grip + red upper anti-vibration bridge + black AVS bellows boot.
+    rod('black', [rBatX + 0.006 * s, y0 + batH + bootH - 0.004 * s, zT], [rBatX + 0.002 * s, y0 + 0.188 * s, zT], 0.018 * s, { segments: 14, plan: false }),
+    span('red', [rx + 0.048 * s, rBatX + 0.020 * s], [y0 + 0.182 * s, y0 + 0.212 * s], [zT - 0.020 * s, zT + 0.020 * s], { bevel: 0.005 * s, plan: false }),
+    span('black', [rx + 0.028 * s, rx + 0.047 * s], [y0 + 0.182 * s, y0 + 0.210 * s], [zT - 0.022 * s, zT + 0.022 * s], o),
+    // Lower red bridge linking motor barrel to rear battery base.
+    span('red', [rx + 0.028 * s, rBatX - 0.020 * s], [y0 + batH + 0.004 * s, y0 + 0.115 * s], [zT - 0.022 * s, zT + 0.022 * s], { bevel: 0.005 * s, plan: false }),
+    // Vertical L-motor barrel (black base boot + chunky red brushless motor housing).
+    span('black', [rx - 0.026 * s, rx + 0.036 * s], [y0 + 0.004 * s, y0 + 0.032 * s], [zT - 0.032 * s, zT + 0.032 * s], { bevel: 0.005 * s, plan: false }),
+    span('red', [rx - 0.030 * s, rx + 0.038 * s], [y0 + 0.033 * s, y0 + 0.145 * s], [zT - 0.034 * s, zT + 0.034 * s], { bevel: 0.008 * s, plan: false }),
+    // Iconic dark-grey cast magnesium upper gearbox housing + side black mode-selector dial.
+    span('grey', [rx - 0.075 * s, rx + 0.032 * s], [y0 + 0.146 * s, y0 + 0.218 * s], [zT - 0.036 * s, zT + 0.036 * s], { bevel: 0.010 * s, plan: false }),
+    { ...cyl('black', [0, 0, 0], 0.020 * s, 0.008 * s, { segments: 18, plan: false }), position: [rx - 0.028 * s, y0 + 0.166 * s, zT + 0.039 * s], rotation: [Math.PI / 2, 0, 0] } as Part,
+    // Left-pointing matte-black SDS-Plus chuck barrel.
+    { ...cyl('black', [0, 0, 0], 0.024 * s, 0.068 * s, { rTop: 0.019 * s, segments: 18, plan: false }), position: [rx - 0.110 * s, y0 + 0.184 * s, zT], rotation: [0, 0, Math.PI / 2] } as Part,
+    // Front vertical black auxiliary side handle resting cleanly on the toolbox lid.
+    { ...cyl('black', [0, 0, 0], 0.027 * s, 0.022 * s, { segments: 18, plan: false }), position: [auxX, y0 + 0.184 * s, zT], rotation: [0, 0, Math.PI / 2] } as Part,
+    cyl('black', [auxX, y0 + 0.088 * s, zT + 0.018 * s], 0.015 * s, 0.164 * s, { rTop: 0.017 * s, segments: 16, plan: false }),
+    cyl('black', [auxX, y0 + 0.118 * s, zT + 0.018 * s], 0.026 * s, 0.008 * s, { segments: 16, plan: false }),
+    cyl('black', [auxX, y0 + 0.008 * s, zT + 0.018 * s], 0.021 * s, 0.012 * s, { segments: 16, plan: false }),
+  );
+
+  return parts;
+}
+
+const powerToolKitBox = defineItem({
+  id: 'power-tool-kit-box',
+  name: 'Red modular toolbox with cordless drill & rotary hammer',
+  category: 'hobbies',
+  type: 'activities',
+  group: 'Creative',
+  tags: [
+    'toolbox',
+    'tool case',
+    'power tools',
+    'cordless drill',
+    'rotary hammer',
+    'packout',
+    'milwaukee',
+    'workshop',
+    'diy',
+    'bộ đồ nghề',
+    'hộp đồ nghề',
+    'máy khoan',
+    'máy khoan pin',
+    'dụng cụ',
+  ],
+  description:
+    'A rugged red-and-black modular rolling-style tool case with brushed aluminium corner rails, chrome wire latches and top interlocking cleats, topped with a cordless hammer drill/driver and an SDS-Plus rotary hammer with front auxiliary handle and 5.0 Ah batteries.',
+  defaultSize: { w: 0.56, d: 0.41, h: 0.52 },
+  minSize: { w: 0.42, d: 0.30, h: 0.38 },
+  maxSize: { w: 0.85, d: 0.58, h: 0.72 },
+  price: { vnd: 12_500_000, estimate: true },
+  slots: [
+    matSlot('red', 'Toolbox & tool housing', 'tool-case-red'),
+    matSlot('black', 'Lid, grips & batteries', 'metal-black-matte'),
+    matSlot('metal', 'Corner rails & latches', 'metal-brushed-steel'),
+    matSlot('grey', 'Gearbox & clutch', 'metal-pewter'),
+  ],
+  variants: [
+    { id: 'yellow-black', name: 'Yellow & black', materials: { red: 'charm-mustard-yellow' } },
+    { id: 'teal-black', name: 'Emerald teal & black', materials: { red: 'blade-v9-emerald' } },
+  ],
+  build: (size) => buildPowerToolCase(size, true),
+  planDetail: ({ w, d }) => [
+    line([-w / 2, -d / 2], [w / 2, -d / 2]),
+    line([w / 2, -d / 2], [w / 2, d / 2]),
+    line([w / 2, d / 2], [-w / 2, d / 2]),
+    line([-w / 2, d / 2], [-w / 2, -d / 2]),
+    line([-w * 0.32, d / 2], [-w * 0.24, d / 2]),
+    line([w * 0.24, d / 2], [w * 0.32, d / 2]),
+  ],
+  models: [
+    {
+      id: 'with-tools',
+      name: 'Toolbox with drill & rotary hammer',
+      props: (size) => buildPowerToolsOnTop(size),
+    },
+    {
+      id: 'box-only',
+      name: 'Modular toolbox only',
+      build: (size) => buildPowerToolCase(size, false),
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
@@ -5034,6 +5494,7 @@ export default definePack({
     slidingPegboardLedMirror,
     tennisPegboardWall,
     twoTierDumbbellRack,
+    powerToolKitBox,
     shoeTowelCabinet,
     sageWatercolorHillsPainting,
     earthToneGeometricPainting,

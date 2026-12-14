@@ -1568,7 +1568,7 @@ describe('pack models', () => {
     expect(peg.defaultSize.w).toBeCloseTo(0.5, 3);
     expect(peg.defaultSize.h).toBeCloseTo(1.0, 3);
     expect(peg.mount).toBe('wall');
-    expect(assetModels(peg).map((m) => m.id)).toEqual(['full-gear', 'empty-board']);
+    expect(assetModels(peg).map((m) => m.id)).toEqual(['full-gear', 'entryway-essentials', 'empty-board']);
 
     const full = withModel(peg, 'full-gear').build(peg.defaultSize);
     expect(full.some((p) => p.slot === 'racket')).toBe(true);
@@ -1579,6 +1579,15 @@ describe('pack models', () => {
     expect(full.filter((p) => p.slot === 'jade').length).toBeGreaterThanOrEqual(4);
     // 3 tennis balls in the basket + yellow ball pouch + mini ball charm.
     expect(full.filter((p) => p.slot === 'ball').length).toBeGreaterThanOrEqual(4);
+
+    const entry = withModel(peg, 'entryway-essentials').build(peg.defaultSize);
+    expect(entry.some((p) => p.slot === 'racket')).toBe(false);
+    expect(entry.some((p) => p.slot === 'cap')).toBe(true);
+    expect(entry.some((p) => p.slot === 'lanyard')).toBe(true);
+    expect(entry.some((p) => p.slot === 'badge')).toBe(true);
+    expect(entry.some((p) => p.slot === 'brass')).toBe(true);
+    expect(entry.some((p) => p.slot === 'steel')).toBe(true);
+    expect(entry.some((p) => p.slot === 'tote')).toBe(true);
 
     const empty = withModel(peg, 'empty-board').build(peg.defaultSize);
     expect(empty.some((p) => p.slot === 'racket')).toBe(false);
@@ -1620,6 +1629,23 @@ describe('pack models', () => {
     const topTierY = wireRack.defaultSize.h - 0.032;
     const aboveTop = parts.filter((p) => p.slot !== 'wire' && worldBounds(p).min[1] >= topTierY - 0.01);
     expect(aboveTop).toHaveLength(0);
+  });
+
+  it('builds soft-curve-furniture:power-tool-kit-box with red/black modular case, cordless drill & rotary hammer', () => {
+    const kit = ASSETS_BY_ID['soft-curve-furniture:power-tool-kit-box'];
+    expect(kit).toBeDefined();
+    expect(kit.category).toBe('hobbies');
+    expect(kit.type).toBe('activities');
+    expect(kit.group).toBe('Creative');
+    expect(assetModels(kit).map((m) => m.id)).toEqual(['with-tools', 'box-only']);
+
+    const full = withModel(kit, 'with-tools').build(kit.defaultSize);
+    expect(full.some((p) => p.slot === 'red')).toBe(true);
+    expect(full.some((p) => p.slot === 'grey')).toBe(true);
+    expect(full.some((p) => p.slot === 'metal')).toBe(true);
+    const boxOnly = withModel(kit, 'box-only').build(kit.defaultSize);
+    expect(boxOnly.some((p) => p.slot === 'grey')).toBe(false);
+    expect(full.length).toBeGreaterThan(boxOnly.length + 15);
   });
 });
 

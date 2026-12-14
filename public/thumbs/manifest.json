@@ -4957,6 +4957,18 @@
    "file": "soft-curve-furniture_pill-floating-tv-console_model_styled.webp",
    "fp": "102b25dbcea21c7a"
   },
+  "soft-curve-furniture:power-tool-kit-box": {
+   "file": "soft-curve-furniture_power-tool-kit-box.webp",
+   "fp": "0b78bc6bcc74aeea"
+  },
+  "soft-curve-furniture:power-tool-kit-box@model:box-only": {
+   "file": "soft-curve-furniture_power-tool-kit-box_model_box-only.webp",
+   "fp": "0262c35d032905f2"
+  },
+  "soft-curve-furniture:power-tool-kit-box@model:with-tools": {
+   "file": "soft-curve-furniture_power-tool-kit-box_model_with-tools.webp",
+   "fp": "af9ac6124dc2d126"
+  },
   "soft-curve-furniture:rolled-headboard-bed": {
    "file": "soft-curve-furniture_rolled-headboard-bed.webp",
    "fp": "06d325ce816ccf46"
@@ -5011,11 +5023,15 @@
   },
   "soft-curve-furniture:tennis-pegboard-wall": {
    "file": "soft-curve-furniture_tennis-pegboard-wall.webp",
-   "fp": "90d1643e62c4a3f5"
+   "fp": "139b6a2cf7ff671d"
+  },
+  "soft-curve-furniture:tennis-pegboard-wall@model:entryway-essentials": {
+   "file": "soft-curve-furniture_tennis-pegboard-wall_model_entryway-essentials.webp",
+   "fp": "2de34dd400fabfed"
   },
   "soft-curve-furniture:tennis-pegboard-wall@model:full-gear": {
    "file": "soft-curve-furniture_tennis-pegboard-wall_model_full-gear.webp",
-   "fp": "b23e7786324ad4ba"
+   "fp": "c9fc2b60425b5053"
   },
   "soft-curve-furniture:two-tier-dumbbell-rack": {
    "file": "soft-curve-furniture_two-tier-dumbbell-rack.webp",
