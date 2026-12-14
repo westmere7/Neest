@@ -3424,6 +3424,10 @@ Known limitations (also in README):
      `teamSaveState`), and `transient` (network/timeout/5xx → stays `offline` and auto-retries with exponential backoff
      plus instant retry on `online` / tab wake instead of getting stuck permanently in `error`); added a 1-tap
      **Reconnect** button in `LiveDialog` when offline or errored (done).
+325. Added `no-mirror` (**No mirror + 2 white boxes**) model variant to `shelving:a-frame-rack-mirror`
+     (`packs/shelving.pack.ts`), keeping the A-frame rack, two slatted wood shelves and two minimalist white boxes
+     without the vertical mirror; also cleared all bowls, colander and jars from the top-most tier of
+     `studio-living:black-wire-kitchen-rack` (`packs/studio-living.pack.ts`, top shelf now clear at `1.28 m`) (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

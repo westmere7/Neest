@@ -2999,11 +2999,12 @@ function aFrameRackParams(mirrorSide: 'right' | 'left'): AssetParam[] {
 
 const A_FRAME_RIGHT_PARAMS = aFrameRackParams('right');
 const A_FRAME_LEFT_PARAMS = aFrameRackParams('left');
+const A_FRAME_NO_MIRROR_PARAMS = [A_FRAME_RIGHT_PARAMS[1]];
 
 function buildAFrameRackMirror(
   size: Size3,
   p: ParamValues | undefined,
-  opts: { mirrorSide: 'right' | 'left'; withBoxes: boolean },
+  opts: { mirrorSide: 'right' | 'left' | 'none'; withBoxes: boolean },
 ): Part[] {
   const g = aFrameRackGeo(size, p);
   const { w, d, h, legW, xIn0, xIn1, innerW, y1, y2, mirrorW } = g;
@@ -3067,29 +3068,31 @@ function buildAFrameRackMirror(
   }
 
   // Tall vertical wood-framed mirror standing upright on the upper shelf (tầng 2) and leaning gently against the top rail.
-  const yMirBot = y2 + slatT;
-  const yMirTop = h - 0.064;
-  const mh = Math.max(0.55, yMirTop - yMirBot);
-  const mx = opts.mirrorSide === 'right' ? xIn1 - mirrorW / 2 - 0.018 : xIn0 + mirrorW / 2 + 0.018;
-  const zSpan2 = zInnerAt(y2);
-  const zMirBot = Math.min(zSpan2 - 0.032, 0.068);
-  const zMirTop = -0.014;
-  const mDepth = 0.02;
-  const mBar = 0.02;
-  const tiltA = Math.atan2(Math.max(0.02, zMirBot - zMirTop), mh);
-  const pv: V3 = [mx, yMirBot, zMirBot - mDepth];
+  if (opts.mirrorSide !== 'none') {
+    const yMirBot = y2 + slatT;
+    const yMirTop = h - 0.064;
+    const mh = Math.max(0.55, yMirTop - yMirBot);
+    const mx = opts.mirrorSide === 'right' ? xIn1 - mirrorW / 2 - 0.018 : xIn0 + mirrorW / 2 + 0.018;
+    const zSpan2 = zInnerAt(y2);
+    const zMirBot = Math.min(zSpan2 - 0.032, 0.068);
+    const zMirTop = -0.014;
+    const mDepth = 0.02;
+    const mBar = 0.02;
+    const tiltA = Math.atan2(Math.max(0.02, zMirBot - zMirTop), mh);
+    const pv: V3 = [mx, yMirBot, zMirBot - mDepth];
 
-  parts.push(
-    // Four slim wooden mirror frame stiles & rails.
-    tilted('wood', pv, tiltA, [0, mh - mBar / 2, mDepth / 2], [mirrorW, mBar, mDepth]),
-    tilted('wood', pv, tiltA, [0, mBar / 2, mDepth / 2], [mirrorW, mBar, mDepth]),
-    tilted('wood', pv, tiltA, [-mirrorW / 2 + mBar / 2, mh / 2, mDepth / 2], [mBar, mh - 2 * mBar, mDepth]),
-    tilted('wood', pv, tiltA, [mirrorW / 2 - mBar / 2, mh / 2, mDepth / 2], [mBar, mh - 2 * mBar, mDepth]),
-    // Solid wooden backing panel behind the mirror glass.
-    tilted('wood', pv, tiltA, [0, mh / 2, 0.003], [mirrorW - 2 * mBar + 0.004, mh - 2 * mBar + 0.004, 0.005]),
-    // Reflective mirror glass pane inset cleanly in front of the backing (no z-fighting).
-    tilted('mirror', pv, tiltA, [0, mh / 2, 0.012], [mirrorW - 2 * mBar - 0.001, mh - 2 * mBar - 0.001, 0.004]),
-  );
+    parts.push(
+      // Four slim wooden mirror frame stiles & rails.
+      tilted('wood', pv, tiltA, [0, mh - mBar / 2, mDepth / 2], [mirrorW, mBar, mDepth]),
+      tilted('wood', pv, tiltA, [0, mBar / 2, mDepth / 2], [mirrorW, mBar, mDepth]),
+      tilted('wood', pv, tiltA, [-mirrorW / 2 + mBar / 2, mh / 2, mDepth / 2], [mBar, mh - 2 * mBar, mDepth]),
+      tilted('wood', pv, tiltA, [mirrorW / 2 - mBar / 2, mh / 2, mDepth / 2], [mBar, mh - 2 * mBar, mDepth]),
+      // Solid wooden backing panel behind the mirror glass.
+      tilted('wood', pv, tiltA, [0, mh / 2, 0.003], [mirrorW - 2 * mBar + 0.004, mh - 2 * mBar + 0.004, 0.005]),
+      // Reflective mirror glass pane inset cleanly in front of the backing (no z-fighting).
+      tilted('mirror', pv, tiltA, [0, mh / 2, 0.012], [mirrorW - 2 * mBar - 0.001, mh - 2 * mBar - 0.001, 0.004]),
+    );
+  }
 
   // Two minimalist white lidded storage boxes side-by-side on the lower shelf (tầng 1).
   if (opts.withBoxes) {
@@ -3181,6 +3184,13 @@ const aFrameRackMirror = defineItem({
       hide: ['boxes'],
       params: A_FRAME_RIGHT_PARAMS,
       build: (size, p) => buildAFrameRackMirror(size, p, { mirrorSide: 'right', withBoxes: false }),
+    },
+    {
+      id: 'no-mirror',
+      name: 'No mirror + 2 white boxes',
+      hide: ['mirror'],
+      params: A_FRAME_NO_MIRROR_PARAMS,
+      build: (size, p) => buildAFrameRackMirror(size, p, { mirrorSide: 'none', withBoxes: true }),
     },
   ],
 });

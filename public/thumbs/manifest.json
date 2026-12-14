@@ -4621,6 +4621,10 @@
    "file": "shelving_a-frame-rack-mirror_model_mirror-right-no-boxes.webp",
    "fp": "50038ca302607c7e"
   },
+  "shelving:a-frame-rack-mirror@model:no-mirror": {
+   "file": "shelving_a-frame-rack-mirror_model_no-mirror.webp",
+   "fp": "bd0208e6100ddf34"
+  },
   "shelving:bath-wall-shelf": {
    "file": "shelving_bath-wall-shelf.webp",
    "fp": "35b3f51f4395e124"
@@ -5655,7 +5659,7 @@
   },
   "studio-living:black-wire-kitchen-rack": {
    "file": "studio-living_black-wire-kitchen-rack.webp",
-   "fp": "60dc39ed5b45c5c3"
+   "fp": "74cbbe9ef50b8a9d"
   },
   "studio-living:compact-kitchenette": {
    "file": "studio-living_compact-kitchenette.webp",

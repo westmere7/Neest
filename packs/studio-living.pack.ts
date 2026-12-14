@@ -647,8 +647,8 @@ const wireRack = defineItem({
   type: 'storage',
   group: 'Kitchen cabinets',
   tags: ['wire rack', 'shelving', 'kitchen', 'baskets', 'rice cooker', 'jars', 'black', 'kệ bếp', 'kệ sắt', 'nồi cơm điện', 'rổ nhựa'],
-  defaultSize: { w: 0.75, d: 0.4, h: 1.45 },
-  minSize: { w: 0.55, d: 0.32, h: 1.0 },
+  defaultSize: { w: 0.75, d: 0.4, h: 1.28 },
+  minSize: { w: 0.55, d: 0.32, h: 0.9 },
   maxSize: { w: 1.1, d: 0.5, h: 1.8 },
   slots: [
     matSlot('wire', 'Wire frame', 'metal-black-matte'),
@@ -660,7 +660,7 @@ const wireRack = defineItem({
     const P: Part[] = [];
     const px = w / 2 - 0.014;
     const pz = d / 2 - 0.014;
-    const postTop = h - 0.17;
+    const postTop = h - 0.012;
     for (const x of [-px, px]) {
       for (const z of [-pz, pz]) {
         P.push(vcyl('wire', x, z, 0.012, postTop, 0.0125));
@@ -711,18 +711,7 @@ const wireRack = defineItem({
       P.push(vcyl('jars', jx, 0.02, y2, y2 + jh, 0.045, { segments: 20, plan: false }));
       P.push(vcyl('wire', jx, 0.02, y2 + jh, y2 + jh + 0.018, 0.047, { segments: 20, plan: false }));
     }
-    // Top: a colander, bowl stack and two jars.
-    const y3 = yOn(3);
-    const top = Math.min(0.16, h - y3 - 0.01);
-    const cr = Math.min(0.11, px * 0.4);
-    P.push(bowl('basket', [-px + 0.03 + cr, y3, 0], cr, Math.min(0.1, top)));
-    for (let i = 0; i < 3; i++) P.push(bowl('cooker', [0.02, y3 + i * 0.02, 0], 0.07, 0.055));
-    if (px > 0.3) {
-      for (const jx of [px - 0.06, px - 0.16]) {
-        P.push(vcyl('jars', jx, 0, y3, y3 + top - 0.02, 0.04, { segments: 20, plan: false }));
-        P.push(vcyl('wire', jx, 0, y3 + top - 0.02, y3 + top, 0.042, { segments: 20, plan: false }));
-      }
-    }
+    // Top tier left completely clear (no bowls, colander or jars on top).
     return P;
   },
 });

@@ -1606,6 +1606,21 @@ describe('pack models', () => {
     expect(empty.filter((p) => p.slot === 'handle')).toHaveLength(0);
     expect(empty.filter((p) => p.slot === 'rubber')).toHaveLength(4);
   });
+
+  it('adds a no-mirror model to shelving:a-frame-rack-mirror and clears the top shelf of studio-living:black-wire-kitchen-rack', () => {
+    const aFrame = ASSETS_BY_ID['shelving:a-frame-rack-mirror'];
+    expect(assetModels(aFrame).map((m) => m.id)).toEqual(['mirror-right', 'mirror-left', 'mirror-right-no-boxes', 'no-mirror']);
+    const noMirror = withModel(aFrame, 'no-mirror').build(aFrame.defaultSize);
+    expect(noMirror.some((p) => p.slot === 'mirror')).toBe(false);
+    expect(noMirror.some((p) => p.slot === 'boxes')).toBe(true);
+
+    const wireRack = ASSETS_BY_ID['studio-living:black-wire-kitchen-rack'];
+    const parts = wireRack.build(wireRack.defaultSize);
+    // Top wire tier sits near the top of the rack with no bowls, colander or jars standing above it.
+    const topTierY = wireRack.defaultSize.h - 0.032;
+    const aboveTop = parts.filter((p) => p.slot !== 'wire' && worldBounds(p).min[1] >= topTierY - 0.01);
+    expect(aboveTop).toHaveLength(0);
+  });
 });
 
 describeAssetChecks(packItems);
