@@ -1561,6 +1561,51 @@ describe('pack models', () => {
     // Both drawer pulls sit strictly on the left half (x < 0), while the right half is a flat wood panel with no pulls.
     expect(leftTwoPulls.every((p) => worldBounds(p).max[0] < 0)).toBe(true);
   });
+
+  it('builds soft-curve-furniture:tennis-pegboard-wall at 50x100 cm with Blade V9 racket, navy backpack + mint-jade bottle, 3 tennis balls basket and green cap', () => {
+    const peg = ASSETS_BY_ID['soft-curve-furniture:tennis-pegboard-wall'];
+    expect(peg).toBeDefined();
+    expect(peg.defaultSize.w).toBeCloseTo(0.5, 3);
+    expect(peg.defaultSize.h).toBeCloseTo(1.0, 3);
+    expect(peg.mount).toBe('wall');
+    expect(assetModels(peg).map((m) => m.id)).toEqual(['full-gear', 'empty-board']);
+
+    const full = withModel(peg, 'full-gear').build(peg.defaultSize);
+    expect(full.some((p) => p.slot === 'racket')).toBe(true);
+    expect(full.some((p) => p.slot === 'strings')).toBe(true);
+    expect(full.some((p) => p.slot === 'bag')).toBe(true);
+    expect(full.some((p) => p.slot === 'cap')).toBe(true);
+    // Mint-jade slot shared by both racket overgrip and water bottle (4+ parts).
+    expect(full.filter((p) => p.slot === 'jade').length).toBeGreaterThanOrEqual(4);
+    // 3 tennis balls in the basket + yellow ball pouch + mini ball charm.
+    expect(full.filter((p) => p.slot === 'ball').length).toBeGreaterThanOrEqual(4);
+
+    const empty = withModel(peg, 'empty-board').build(peg.defaultSize);
+    expect(empty.some((p) => p.slot === 'racket')).toBe(false);
+    expect(empty.some((p) => p.slot === 'board')).toBe(true);
+  });
+
+  it('builds soft-curve-furniture:two-tier-dumbbell-rack with 6 hex dumbbells (3 top + 3 bottom) and alternate models', () => {
+    const rack = ASSETS_BY_ID['soft-curve-furniture:two-tier-dumbbell-rack'];
+    expect(rack).toBeDefined();
+    expect(rack.category).toBe('hobbies');
+    expect(rack.type).toBe('activities');
+    expect(rack.group).toBe('Fitness');
+    expect(assetModels(rack).map((m) => m.id)).toEqual(['full-six', 'bottom-single', 'empty-rack']);
+
+    const full = withModel(rack, 'full-six').build(rack.defaultSize);
+    // 6 handles total (3 top tier + 3 bottom tier, all oriented along Z).
+    expect(full.filter((p) => p.slot === 'handle')).toHaveLength(6);
+    // 4 rubber feet + 12 hex dumbbell heads = 16 rubber parts.
+    expect(full.filter((p) => p.slot === 'rubber')).toHaveLength(16);
+
+    const single = withModel(rack, 'bottom-single').build(rack.defaultSize);
+    expect(single.filter((p) => p.slot === 'handle')).toHaveLength(4);
+
+    const empty = withModel(rack, 'empty-rack').build(rack.defaultSize);
+    expect(empty.filter((p) => p.slot === 'handle')).toHaveLength(0);
+    expect(empty.filter((p) => p.slot === 'rubber')).toHaveLength(4);
+  });
 });
 
 describeAssetChecks(packItems);

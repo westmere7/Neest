@@ -3405,6 +3405,19 @@ Known limitations (also in README):
      (`packs/structures.pack.ts`, alongside `full-drawers` default): keeps only the 2 left-hand drawers with pulls and
      replaces the remaining right front span with a single continuous flush solid wood panel so a sofa or cabinet can
      sit against the right end cleanly (done).
+322. Added `soft-curve-furniture:tennis-pegboard-wall` (**White tennis pegboard with Blade V9 racket, navy bag & cap**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'bedroom'`, `type: 'decor'`, `group: 'Wall art'`, wall-mounted
+     `0.50 × 0.22 × 1.00 m`): 50 × 100 cm white slotted wall pegboard (`white-slotted-pegboard`) with black hooks and
+     open wire ball basket holding 3 optic-yellow tennis balls (`tennis-ball-yellow`), hanging emerald metallic Blade
+     V9 tennis racket (`blade-v9-emerald`, cutout `tennis-strings-bed`, mint-jade `jade-mint-grip` overgrip), navy
+     drawstring tennis backpack (`navy-tennis-bag`) with matching mint-jade insulated water bottle + yellow ball pouch
+     + bunny charm, and a forest-green baseball cap (`cap-forest-green`), plus an `empty-board` model (done).
+323. Added `soft-curve-furniture:two-tier-dumbbell-rack` (**Two-tier white tubular dumbbell rack**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'hobbies'`, `type: 'activities'`, `group: 'Fitness'`,
+     `0.48 × 0.28 × 0.44 m`): compact two-tier matte-white powder-coated tubular steel rack with rounded inverted-U side
+     arches, flat lipped steel trays, black rubber feet, and 6 matte-black rubber hex dumbbells lined up three across
+     front-to-back on both top and bottom tiers (`full-six` default, plus `bottom-single` and `empty-rack` models and
+     black/cream/sage rack variants) (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

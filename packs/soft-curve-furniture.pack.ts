@@ -2759,6 +2759,54 @@ function drawWalnutPegboard(ctx: CanvasRenderingContext2D, size: number): void {
   ctx.putImageData(img, 0, 0);
 }
 
+/** Seamless white IKEA SKÅDIS-style slotted pegboard pattern (staggered vertical pill slots). */
+function drawWhiteSlottedPegboard(ctx: CanvasRenderingContext2D, size: number): void {
+  ctx.fillStyle = '#f4f2ec';
+  ctx.fillRect(0, 0, size, size);
+  const cols = 6;
+  const rows = 4;
+  const cw = size / cols;
+  const ch = size / rows;
+  const sw = Math.max(3, cw * 0.22);
+  const sh = ch * 0.42;
+  const r = sw / 2;
+  ctx.fillStyle = '#5c5850';
+  for (let c = 0; c < cols; c++) {
+    const x = (c + 0.5) * cw;
+    const yShift = (c % 2) * (ch * 0.5);
+    for (let row = -1; row <= rows; row++) {
+      const y = (row + 0.5) * ch + yShift;
+      const y0 = y - sh / 2;
+      const y1 = y + sh / 2;
+      ctx.beginPath();
+      ctx.arc(x, y0 + r, r, Math.PI, 0);
+      ctx.arc(x, y1 - r, r, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+/** See-through tennis racket string bed (cutout white-silver grid with subtle red W center stencil). */
+function drawTennisStringMesh(ctx: CanvasRenderingContext2D, size: number): void {
+  ctx.clearRect(0, 0, size, size);
+  const n = 14;
+  const step = size / n;
+  ctx.strokeStyle = 'rgba(228, 226, 220, 0.92)';
+  ctx.lineWidth = Math.max(1.5, size * 0.014);
+  for (let i = 0; i <= n; i++) {
+    const p = i * step;
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+    ctx.stroke();
+  }
+}
+
 const packPatterns: PackPattern[] = [
   {
     id: 'sage-hills-watercolor',
@@ -2808,6 +2856,21 @@ const packPatterns: PackPattern[] = [
     colored: true,
     normalStrength: 0.55,
     draw: drawWalnutPegboard,
+  },
+  {
+    id: 'skadis-white-slots',
+    name: 'White slotted pegboard',
+    colored: true,
+    normalStrength: 0.55,
+    draw: drawWhiteSlottedPegboard,
+  },
+  {
+    id: 'tennis-string-mesh',
+    name: 'Tennis racket strings',
+    colored: true,
+    cutout: true,
+    normalStrength: 0.2,
+    draw: drawTennisStringMesh,
   },
 ];
 
@@ -2920,6 +2983,60 @@ const packMaterials: PackMaterial[] = [
     category: 'solid',
     color: '#4c7a38',
     roughness: 0.72,
+  },
+  {
+    id: 'white-slotted-pegboard',
+    name: 'White slotted pegboard',
+    category: 'solid',
+    color: '#ffffff',
+    roughness: 0.58,
+    pattern: { id: 'skadis-white-slots', scale: 0.16, contrast: 1 },
+  },
+  {
+    id: 'tennis-strings-bed',
+    name: 'Tennis racket string bed',
+    category: 'solid',
+    color: '#ffffff',
+    roughness: 0.5,
+    pattern: { id: 'tennis-string-mesh', scale: 0.18, contrast: 1 },
+  },
+  {
+    id: 'blade-v9-emerald',
+    name: 'Blade V9 emerald green',
+    category: 'metal',
+    color: '#144d43',
+    roughness: 0.28,
+    metalness: 0.48,
+  },
+  {
+    id: 'jade-mint-grip',
+    name: 'Mint-jade overgrip & bottle',
+    category: 'solid',
+    color: '#84cfc0',
+    roughness: 0.62,
+  },
+  {
+    id: 'navy-tennis-bag',
+    name: 'Slate-navy technical nylon',
+    category: 'fabric',
+    color: '#233447',
+    roughness: 0.72,
+    pattern: { id: 'weave', scale: 0.08, contrast: 0.3 },
+  },
+  {
+    id: 'tennis-ball-yellow',
+    name: 'Optic tennis-ball yellow',
+    category: 'fabric',
+    color: '#dced2c',
+    roughness: 0.9,
+  },
+  {
+    id: 'cap-forest-green',
+    name: 'Forest green cotton twill',
+    category: 'fabric',
+    color: '#2c7040',
+    roughness: 0.84,
+    pattern: { id: 'weave', scale: 0.08, contrast: 0.3 },
   },
   {
     id: 'warm-natural-oak',
@@ -4440,6 +4557,455 @@ const slidingPegboardLedMirror = defineItem({
   ],
 });
 
+// ---------------------------------------------------------------------------
+// 50 × 100 cm white slotted pegboard with Blade V9 racket, navy backpack, 3 balls & green cap
+// ---------------------------------------------------------------------------
+
+function tennisPegboardGeo({ w, d, h }: Size3) {
+  const zBack = -d / 2;
+  const zFront = d / 2;
+  const zBoard = zBack + 0.028;
+  const sx = w / 0.50;
+  const sy = h / 1.00;
+  const basketCx = -0.105 * sx;
+  const basketY0 = 0.095 * sy;
+  const basketW = 0.225 * sx;
+  const basketH = 0.072 * sy;
+  const basketD = clamp(zFront - zBoard - 0.04, 0.068, 0.094);
+  return { w, d, h, zBack, zFront, zBoard, sx, sy, basketCx, basketY0, basketW, basketH, basketD };
+}
+
+/** Core white slotted pegboard (50 × 100 cm), black hooks, and bottom-left wire tennis-ball basket. */
+function buildTennisPegboardCore(size: Size3): Part[] {
+  const g = tennisPegboardGeo(size);
+  const parts: Part[] = [
+    // Hidden rear mounting standoff + rounded-corner white board + front slotted pegboard face (zero coplanar clash).
+    span('boardEdge', [-g.w * 0.42, g.w * 0.42], [g.h * 0.06, g.h * 0.94], [g.zBack, g.zBack + 0.012], o),
+    zPrism('boardEdge', roundRectPoints(0, g.h / 2, g.w, g.h, 0.012, 5), g.zBack + 0.013, 0.012, { plan: true }),
+    zPrism('board', roundRectPoints(0, g.h / 2, g.w - 0.004, g.h - 0.004, 0.010, 5), g.zBack + 0.026, 0.002, o),
+  ];
+
+  // 3 matte-black pegboard hooks (backpack top-left, Blade V9 top-right, green cap bottom-right).
+  for (const [hx, hy] of [
+    [-0.088 * g.sx, 0.875 * g.sy],
+    [0.125 * g.sx, 0.910 * g.sy],
+    [0.130 * g.sx, 0.255 * g.sy],
+  ] as V2[]) {
+    parts.push(
+      { ...cyl('hooks', [0, 0, 0], 0.014, 0.008, { segments: 14, plan: false }), position: [hx, hy, g.zBoard + 0.006], rotation: [Math.PI / 2, 0, 0] } as Part,
+      rod('hooks', [hx, hy, g.zBoard + 0.008], [hx, hy + 0.016, g.zBoard + 0.036], 0.0045, o),
+    );
+  }
+
+  // Bottom-left matte-black wire mesh basket for 3 tennis balls.
+  const x0 = g.basketCx - g.basketW / 2;
+  const x1 = g.basketCx + g.basketW / 2;
+  const y0 = g.basketY0;
+  const y1 = g.basketY0 + g.basketH;
+  const z0 = g.zBoard + 0.005;
+  const z1 = z0 + g.basketD;
+  const wr = 0.0024;
+  // Top & bottom rectangular wire rims.
+  for (const y of [y0, y1]) {
+    parts.push(
+      rod('hooks', [x0, y, z0], [x1, y, z0], wr, o),
+      rod('hooks', [x0, y, z1], [x1, y, z1], wr, o),
+      rod('hooks', [x0, y, z0], [x0, y, z1], wr, o),
+      rod('hooks', [x1, y, z0], [x1, y, z1], wr, o),
+    );
+  }
+  // Vertical front/corner wire ribs + bottom wire support bars.
+  for (let i = 0; i <= 5; i++) {
+    const rx = lerp(x0, x1, i / 5);
+    parts.push(rod('hooks', [rx, y0, z1], [rx, y1, z1], wr * 0.82, o));
+    if (i === 0 || i === 5) parts.push(rod('hooks', [rx, y0, z0], [rx, y1, z0], wr * 0.85, o));
+    if (i > 0 && i < 5) parts.push(rod('hooks', [rx, y0, z0], [rx, y0, z1], wr * 0.8, o));
+  }
+  // Side middle vertical wire ribs.
+  const zMid = (z0 + z1) / 2;
+  parts.push(
+    rod('hooks', [x0, y0, zMid], [x0, y1, zMid], wr * 0.8, o),
+    rod('hooks', [x1, y0, zMid], [x1, y1, zMid], wr * 0.8, o),
+  );
+
+  return parts;
+}
+
+/** Tennis gear hanging on the 50 × 100 cm white pegboard: Blade V9 emerald racket, navy drawstring bag + mint-jade bottle & charms, 3 tennis balls & green baseball cap. */
+function buildTennisPegboardGear(size: Size3): Part[] {
+  const g = tennisPegboardGeo(size);
+  const parts: Part[] = [];
+  const availD = g.zFront - g.zBoard - 0.006;
+
+  // ── 1. Wilson Blade V9 emerald green tennis racket with mint-jade overgrip (top-right) ──
+  const rx = 0.125 * g.sx;
+  const zR = g.zBoard + 0.028;
+  const headW = Math.min(0.205 * g.sx, g.w * 0.42);
+  const headH = 0.265 * g.sy;
+  const headCy = 0.755 * g.sy;
+  const baseTorusR = 0.11;
+  parts.push(
+    // Emerald metallic oval frame hoop.
+    torus('racket', [rx, headCy, zR], baseTorusR, 0.0105, {
+      scale: [(headW / 2) / baseTorusR, (headH / 2) / baseTorusR, 0.85],
+      plan: false,
+    }),
+    // See-through string bed stretched cleanly inside the hoop.
+    {
+      ...cyl('strings', [0, 0, 0], 0.10, 0.002, { segments: 28, plan: false }),
+      position: [rx, headCy, zR],
+      rotation: [Math.PI / 2, 0, 0],
+      scale: [(headW / 2 - 0.008) / 0.10, 1, (headH / 2 - 0.008) / 0.10],
+    } as Part,
+    // Emerald Y-throat arms + throat bridge bar.
+    rod('racket', [rx - headW * 0.24, headCy - headH * 0.43, zR], [rx - 0.008, 0.535 * g.sy, zR], 0.0085, o),
+    rod('racket', [rx + headW * 0.24, headCy - headH * 0.43, zR], [rx + 0.008, 0.535 * g.sy, zR], 0.0085, o),
+    rod('racket', [rx - headW * 0.17, headCy - headH * 0.46, zR], [rx + headW * 0.17, headCy - headH * 0.46, zR], 0.0065, o),
+    // Black finishing tape collar above the mint-jade overgrip.
+    cyl('hooks', [rx, 0.525 * g.sy, zR], 0.0155, 0.018 * g.sy, { segments: 14, plan: false }),
+    // Mint-jade overgrip handle + emerald butt cap.
+    cyl('jade', [rx, 0.430 * g.sy, zR], 0.0145, 0.168 * g.sy, { segments: 16, plan: false }),
+    cyl('racket', [rx, 0.340 * g.sy, zR], 0.0175, 0.012 * g.sy, { rTop: 0.015, segments: 14, plan: false }),
+  );
+
+  // ── 2. Navy drawstring tennis backpack with mint-jade water bottle & cute charms (top-left) ──
+  const bx = -0.088 * g.sx;
+  const bagW = Math.min(0.162 * g.sx, g.w * 0.34);
+  const bagH = 0.315 * g.sy;
+  const bagD = clamp(availD * 0.60, 0.075, 0.112);
+  const bagY0 = 0.485 * g.sy;
+  const bagY1 = bagY0 + bagH;
+  const bagZ0 = g.zBoard + 0.008;
+  const bagZ1 = bagZ0 + bagD;
+  const bagZMid = (bagZ0 + bagZ1) / 2;
+  const botX = Math.max(-g.w / 2 + 0.032, bx - bagW / 2 - 0.022 * g.sx);
+  const botR = Math.min(0.025, bagD * 0.28);
+  const botZ = bagZMid + 0.012;
+  const botY0 = bagY0 + 0.120 * g.sy;
+  parts.push(
+    // Top black hanging loop hooked on Hook 1.
+    { ...torus('bag', [0, 0, 0], 0.022, 0.005, { arc: Math.PI, plan: false }), position: [bx, bagY1 + 0.042 * g.sy, g.zBoard + 0.028] } as Part,
+    // Main soft rounded navy drawstring body.
+    span('bag', [bx - bagW / 2, bx + bagW / 2], [bagY0, bagY1], [bagZ0, bagZ1], { bevel: Math.min(0.030, bagD * 0.35), plan: false }),
+    // Gathered drawstring top cinch collar.
+    cyl('bag', [bx, bagY1 + 0.022 * g.sy, bagZMid - 0.006], bagW * 0.36, 0.052 * g.sy, { rTop: bagW * 0.26, segments: 18, scale: [1, 1, 0.68], plan: false }),
+    // Left black mesh side pocket cradling the mint-jade water bottle + right slim zipped accessory pocket.
+    cyl('hooks', [botX, bagY0 + 0.078 * g.sy, botZ], botR + 0.005, 0.115 * g.sy, { segments: 16, plan: false }),
+    span('bag', [bx + bagW * 0.14, bx + bagW * 0.44], [bagY0 + 0.09 * g.sy, bagY0 + 0.20 * g.sy], [bagZ1 - 0.004, bagZ1 + 0.022], { bevel: 0.009, plan: false }),
+    // Mint-jade insulated water bottle proudly standing out of the left mesh pocket (matching racket overgrip color!).
+    cyl('jade', [botX, botY0 + 0.068 * g.sy, botZ], botR, 0.136 * g.sy, { segments: 18, plan: false }),
+    cyl('jade', [botX, botY0 + 0.148 * g.sy, botZ], botR * 0.74, 0.024 * g.sy, { segments: 16, plan: false }),
+    { ...torus('jade', [0, 0, 0], 0.017, 0.004, { arc: Math.PI, plan: false }), position: [botX, botY0 + 0.164 * g.sy, botZ] } as Part,
+  );
+  // Bright optic-yellow round plush tennis-ball zipper pouch hanging on the right front strap + tiny cream bunny charm.
+  const pouchX = bx + bagW * 0.44;
+  const pouchY = bagY0 + 0.175 * g.sy;
+  const pouchZ = Math.min(g.zFront - 0.024, bagZ1 + 0.018);
+  parts.push(
+    sphere('ball', [pouchX, pouchY, pouchZ], Math.min(0.030, bagW * 0.16), { scale: [1, 1, 0.62], plan: false }),
+    // Tiny cute cream bunny plush charm at lower-front left holding a mini tennis ball.
+    sphere('boardEdge', [bx - bagW * 0.18, bagY0 + 0.075 * g.sy, Math.min(g.zFront - 0.016, bagZ1 + 0.010)], 0.016, o),
+    sphere('boardEdge', [bx - bagW * 0.18 - 0.007, bagY0 + 0.098 * g.sy, Math.min(g.zFront - 0.016, bagZ1 + 0.010)], 0.0055, { scale: [0.8, 1.8, 0.7], plan: false }),
+    sphere('boardEdge', [bx - bagW * 0.18 + 0.007, bagY0 + 0.098 * g.sy, Math.min(g.zFront - 0.016, bagZ1 + 0.010)], 0.0055, { scale: [0.8, 1.8, 0.7], plan: false }),
+    sphere('ball', [bx - bagW * 0.18, bagY0 + 0.056 * g.sy, Math.min(g.zFront - 0.012, bagZ1 + 0.018)], 0.009, o),
+  );
+
+  // ── 3. Three optic-yellow tennis balls sitting side-by-side inside the black wire basket ──
+  const ballR = Math.min(0.032, g.basketW / 7.2, g.basketD * 0.38);
+  const ballZ = g.zBoard + 0.005 + g.basketD * 0.50;
+  for (const off of [-0.068, 0, 0.068]) {
+    parts.push(sphere('ball', [g.basketCx + off * g.sx, g.basketY0 + ballR + 0.003, ballZ], ballR, o));
+  }
+
+  // ── 4. Forest-green baseball cap hanging on the bottom-right hook ──
+  const capX = 0.130 * g.sx;
+  const capY = 0.195 * g.sy;
+  const capR = Math.min(0.066 * g.sx, g.w * 0.14);
+  const capZ = Math.min(g.zFront - capR * 0.78, g.zBoard + 0.052);
+  // Domed green 6-panel crown + crown button + curved forward-downward visor brim.
+  const brimPts: V2[] = [
+    [-capR * 0.92, 0],
+    [-capR * 0.78, 0.048],
+    [-capR * 0.35, 0.072],
+    [0, 0.078],
+    [capR * 0.35, 0.072],
+    [capR * 0.78, 0.048],
+    [capR * 0.92, 0],
+  ];
+  parts.push(
+    sphere('cap', [capX, capY, capZ], capR, { scale: [1.05, 0.96, 0.72], plan: false }),
+    sphere('cap', [capX, capY + capR * 0.08, capZ + capR * 0.73], 0.007, o),
+    {
+      ...prism('cap', brimPts, 0, 0.007, o),
+      position: [capX, capY - capR * 0.88, capZ + 0.022],
+      rotation: [0.58, 0, 0],
+    } as Part,
+  );
+
+  return parts;
+}
+
+const TENNIS_PEGBOARD_GEAR_SLOTS = [
+  matSlot('racket', 'Blade V9 emerald frame', 'blade-v9-emerald'),
+  matSlot('strings', 'Racket strings', 'tennis-strings-bed'),
+  matSlot('jade', 'Mint-jade grip & bottle', 'jade-mint-grip'),
+  matSlot('bag', 'Navy tennis backpack', 'navy-tennis-bag'),
+  matSlot('ball', 'Tennis balls & pouch', 'tennis-ball-yellow'),
+  matSlot('cap', 'Green baseball cap', 'cap-forest-green'),
+];
+
+const tennisPegboardWall = defineItem({
+  id: 'tennis-pegboard-wall',
+  name: 'White tennis pegboard with Blade V9 racket, navy bag & cap',
+  category: 'bedroom',
+  type: 'decor',
+  group: 'Wall art',
+  mount: 'wall',
+  wallSnap: true,
+  defaultElevation: 1.05,
+  resizable: { w: true, d: true, h: true },
+  tags: [
+    'pegboard',
+    'white pegboard',
+    'wall organizer',
+    'tennis',
+    'tennis racket',
+    'blade v9',
+    'tennis backpack',
+    'tennis balls',
+    'baseball cap',
+    'sport wall',
+    'bảng lỗ',
+    'bảng pegboard',
+    'vợt tennis',
+    'balo tennis',
+    'bóng tennis',
+    'mũ lưỡi trai',
+  ],
+  description:
+    'A 50 × 100 cm white slotted wall pegboard outfitted with a hanging emerald Blade V9 tennis racket with mint-jade overgrip, a navy drawstring tennis backpack with matching mint-jade water bottle and yellow ball charm, a black wire basket holding three tennis balls, and a forest-green baseball cap.',
+  defaultSize: { w: 0.5, d: 0.22, h: 1.0 },
+  minSize: { w: 0.38, d: 0.16, h: 0.75 },
+  maxSize: { w: 0.9, d: 0.3, h: 1.4 },
+  price: { vnd: 1_850_000, estimate: true },
+  slots: [
+    matSlot('board', 'White pegboard', 'white-slotted-pegboard'),
+    matSlot('boardEdge', 'Board edge & trim', 'paint-warm-white'),
+    matSlot('hooks', 'Black hooks & wire basket', 'metal-black-matte'),
+  ],
+  variants: [
+    { id: 'black-board', name: 'Matte black board', materials: { boardEdge: 'metal-black-matte' } },
+    { id: 'oak-board', name: 'Natural oak trim', materials: { boardEdge: 'warm-natural-oak' } },
+  ],
+  build: (size) => buildTennisPegboardCore(size),
+  planDetail: ({ w, d }) => [line([-w / 2, -d / 2 + 0.025], [w / 2, -d / 2 + 0.025])],
+  models: [
+    {
+      id: 'full-gear',
+      name: 'Full tennis gear (Blade V9, navy bag, balls & cap)',
+      slots: TENNIS_PEGBOARD_GEAR_SLOTS,
+      props: (size) => buildTennisPegboardGear(size),
+    },
+    {
+      id: 'empty-board',
+      name: 'Empty pegboard with hooks & basket',
+    },
+  ],
+});
+
+// ---------------------------------------------------------------------------
+// Two-tier white tubular steel dumbbell rack with 6 hex dumbbells (3 top + 3 bottom)
+// ---------------------------------------------------------------------------
+
+/** Single matte-black hex dumbbell: flat-bottom hexagonal heads + central steel handle. */
+function hexDumbbell(
+  cx: number,
+  yBottom: number,
+  cz: number,
+  headR: number,
+  headT: number,
+  gripLen: number,
+  axis: 'z' | 'x',
+): Part[] {
+  const cy = yBottom + headR * Math.cos(Math.PI / 6); // flat hexagonal facet sits flush at yBottom
+  const halfSpan = gripLen / 2 + headT / 2;
+  const gripR = Math.max(0.012, headR * 0.30);
+  if (axis === 'z') {
+    return [
+      { ...cyl('rubber', [0, 0, 0], headR, headT, { segments: 6, plan: false }), position: [cx, cy, cz - halfSpan], rotation: [Math.PI / 2, 0, Math.PI / 6] } as Part,
+      { ...cyl('rubber', [0, 0, 0], headR, headT, { segments: 6, plan: false }), position: [cx, cy, cz + halfSpan], rotation: [Math.PI / 2, 0, Math.PI / 6] } as Part,
+      { ...cyl('handle', [0, 0, 0], gripR, gripLen + 0.008, { segments: 14, plan: false }), position: [cx, cy, cz], rotation: [Math.PI / 2, 0, 0] } as Part,
+    ];
+  }
+  return [
+    { ...cyl('rubber', [0, 0, 0], headR, headT, { segments: 6, plan: false }), position: [cx - halfSpan, cy, cz], rotation: [0, 0, Math.PI / 2] } as Part,
+    { ...cyl('rubber', [0, 0, 0], headR, headT, { segments: 6, plan: false }), position: [cx + halfSpan, cy, cz], rotation: [0, 0, Math.PI / 2] } as Part,
+    { ...cyl('handle', [0, 0, 0], gripR, gripLen + 0.008, { segments: 14, plan: false }), position: [cx, cy, cz], rotation: [0, 0, Math.PI / 2] } as Part,
+  ];
+}
+
+function dumbbellRackGeo({ w, d, h }: Size3) {
+  const tubeR = 0.0145;
+  const xL = -w / 2 + tubeR + 0.002;
+  const xR = w / 2 - tubeR - 0.002;
+  const zBack = -d / 2 + tubeR + 0.004;
+  const zFront = d / 2 - tubeR - 0.004;
+  const shelfT = 0.014;
+  const apronH = 0.028;
+  const yBot0 = 0.072;
+  const yBotTop = yBot0 + shelfT;
+  const yTop0 = Math.max(yBotTop + 0.145, h - 0.148);
+  const yTopTop = yTop0 + shelfT;
+  const archTopY = Math.min(h - tubeR - 0.002, yTopTop + 0.068);
+  return { w, d, h, tubeR, xL, xR, zBack, zFront, shelfT, apronH, yBot0, yBotTop, yTop0, yTopTop, archTopY };
+}
+
+/** Core white powder-coated tubular steel 2-tier dumbbell rack with inverted-U side arches & black rubber feet. */
+function buildDumbbellRackCore(size: Size3): Part[] {
+  const g = dumbbellRackGeo(size);
+  const parts: Part[] = [];
+  const footH = 0.009;
+  const bendR = Math.min(0.045, (g.zFront - g.zBack) * 0.28, (g.archTopY - g.yTopTop) * 0.85);
+
+  // Left & right inverted-U arched tubular steel side frames + 4 black non-slip rubber foot caps.
+  for (const x of [g.xL, g.xR]) {
+    parts.push(
+      cyl('rubber', [x, footH / 2, g.zBack], g.tubeR + 0.0005, footH, { segments: 16, plan: false }),
+      cyl('rubber', [x, footH / 2, g.zFront], g.tubeR + 0.0005, footH, { segments: 16, plan: false }),
+    );
+    const pts: V3[] = [[x, footH + 0.001, g.zBack]];
+    const seg = 6;
+    // Smooth back-top 90° bend.
+    for (let i = 0; i <= seg; i++) {
+      const a = Math.PI - (Math.PI / 2) * (i / seg);
+      pts.push([x, g.archTopY - bendR + Math.sin(a) * bendR, g.zBack + bendR + Math.cos(a) * bendR]);
+    }
+    // Smooth front-top 90° bend.
+    for (let i = 0; i <= seg; i++) {
+      const a = Math.PI / 2 - (Math.PI / 2) * (i / seg);
+      pts.push([x, g.archTopY - bendR + Math.sin(a) * bendR, g.zFront - bendR + Math.cos(a) * bendR]);
+    }
+    pts.push([x, footH + 0.001, g.zFront]);
+    parts.push(...rodPath('frame', pts, g.tubeR, { segments: 14, plan: false }));
+  }
+
+  // Two flat steel tray shelves with crisp front & back upturned apron lips spanning between the side arches.
+  const sx0 = g.xL + g.tubeR * 0.4;
+  const sx1 = g.xR - g.tubeR * 0.4;
+  const sz0 = g.zBack + g.tubeR * 0.3;
+  const sz1 = g.zFront - g.tubeR * 0.3;
+  for (const [y0, yTop, inPlan] of [
+    [g.yBot0, g.yBotTop, false],
+    [g.yTop0, g.yTopTop, true],
+  ] as [number, number, boolean][]) {
+    parts.push(
+      span('frame', [sx0, sx1], [y0, yTop], [sz0, sz1], { bevel: 0.002, plan: inPlan }),
+      span('frame', [sx0, sx1], [y0 - g.apronH + g.shelfT, yTop + 0.004], [sz1 - 0.012, sz1 + 0.002], { bevel: 0.002, plan: false }),
+      span('frame', [sx0, sx1], [y0 - g.apronH + g.shelfT, yTop + 0.004], [sz0 - 0.002, sz0 + 0.012], { bevel: 0.002, plan: false }),
+    );
+  }
+
+  return parts;
+}
+
+/** Dumbbells placed on the 2-tier rack: 3 hex dumbbells front-to-back on BOTH tiers (default) or 3 top + 1 heavy horizontal bottom. */
+function buildDumbbellRackWeights(size: Size3, mode: 'full-six' | 'bottom-single'): Part[] {
+  const g = dumbbellRackGeo(size);
+  const parts: Part[] = [];
+  const innerW = Math.max(0.24, g.xR - g.xL - g.tubeR * 2.4);
+  const availD = Math.max(0.16, g.zFront - g.zBack - 0.016);
+  const topClear = Math.max(0.09, g.h - g.yTopTop - 0.006);
+  const botClear = Math.max(0.10, g.yTop0 - g.apronH + g.shelfT - g.yBotTop - 0.012);
+
+  // Helper to place 3 hex dumbbells side-by-side facing front-to-back on a tray at `yTray`.
+  const rowOfThree = (yTray: number, baseRadii: [number, number, number], maxClear: number) => {
+    const maxRByWidth = innerW / 7.2;
+    const maxRByHeight = maxClear / (2 * Math.cos(Math.PI / 6));
+    const xs = cellSpans(3, -innerW / 2, innerW / 2).map(([a, b]) => (a + b) / 2);
+    for (let i = 0; i < 3; i++) {
+      const r = Math.min(baseRadii[i], maxRByWidth, maxRByHeight);
+      const headT = Math.min(0.056 + i * 0.006, availD * 0.29);
+      const gripLen = Math.min(0.092, Math.max(0.055, availD - headT * 2 - 0.01));
+      parts.push(...hexDumbbell(xs[i], yTray + 0.001, 0, r, headT, gripLen, 'z'));
+    }
+  };
+
+  // Top tier: 3 hex dumbbells (2 kg, 3 kg, 4 kg progression) lined up front-to-back.
+  rowOfThree(g.yTopTop, [0.046, 0.051, 0.056], topClear);
+
+  if (mode === 'full-six') {
+    // Bottom tier: identical 3-across front-to-back arrangement (slightly heavier hex set).
+    rowOfThree(g.yBotTop, [0.049, 0.053, 0.057], botClear);
+  } else {
+    // Alternate photo layout: 1 heavy horizontal hex dumbbell centered across the bottom tier.
+    const r = Math.min(0.068, botClear / (2 * Math.cos(Math.PI / 6)), availD * 0.34);
+    const headT = Math.min(0.072, innerW * 0.24);
+    const gripLen = Math.min(0.115, Math.max(0.07, innerW - headT * 2 - 0.05));
+    parts.push(...hexDumbbell(0, g.yBotTop + 0.001, 0, r, headT, gripLen, 'x'));
+  }
+
+  return parts;
+}
+
+const twoTierDumbbellRack = defineItem({
+  id: 'two-tier-dumbbell-rack',
+  name: 'Two-tier white tubular dumbbell rack',
+  category: 'hobbies',
+  type: 'activities',
+  group: 'Fitness',
+  wallSnap: true,
+  tags: [
+    'dumbbell rack',
+    'dumbbells',
+    'weights',
+    'hex dumbbell',
+    'home gym',
+    'fitness',
+    'workout',
+    'kệ tạ',
+    'giá để tạ',
+    'tạ tay',
+    'tạ lục giác',
+  ],
+  description:
+    'A compact two-tier matte-white powder-coated tubular steel dumbbell rack with rounded inverted-U side handles, black non-slip feet and six matte-black rubber hex dumbbells lined up three across on both tiers.',
+  defaultSize: { w: 0.48, d: 0.28, h: 0.44 },
+  minSize: { w: 0.36, d: 0.22, h: 0.34 },
+  maxSize: { w: 0.90, d: 0.38, h: 0.64 },
+  price: { vnd: 1_250_000, estimate: true },
+  slots: [
+    matSlot('frame', 'Tubular steel rack', 'metal-white-powder'),
+    matSlot('rubber', 'Hex dumbbells & feet', 'metal-black-matte'),
+    matSlot('handle', 'Dumbbell handles', 'metal-gunmetal'),
+  ],
+  variants: [
+    { id: 'matte-black', name: 'Matte black rack', materials: { frame: 'metal-black-matte', handle: 'metal-chrome' } },
+    { id: 'warm-cream', name: 'Warm cream rack', materials: { frame: 'laminate-cream' } },
+    { id: 'sage-rack', name: 'Sage green rack', materials: { frame: 'laminate-sage' } },
+  ],
+  build: (size) => buildDumbbellRackCore(size),
+  planDetail: ({ w, d }) => [
+    line([-w / 2 + 0.02, -d / 2 + 0.02], [-w / 2 + 0.02, d / 2 - 0.02]),
+    line([w / 2 - 0.02, -d / 2 + 0.02], [w / 2 - 0.02, d / 2 - 0.02]),
+  ],
+  models: [
+    {
+      id: 'full-six',
+      name: 'Both tiers filled (6 hex dumbbells)',
+      props: (size) => buildDumbbellRackWeights(size, 'full-six'),
+    },
+    {
+      id: 'bottom-single',
+      name: 'Top 3 hex + bottom 1 wide dumbbell',
+      props: (size) => buildDumbbellRackWeights(size, 'bottom-single'),
+    },
+    {
+      id: 'empty-rack',
+      name: 'Empty rack',
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
@@ -4466,6 +5032,8 @@ export default definePack({
     shoulderedMirror,
     roundedRectWallMirror,
     slidingPegboardLedMirror,
+    tennisPegboardWall,
+    twoTierDumbbellRack,
     shoeTowelCabinet,
     sageWatercolorHillsPainting,
     earthToneGeometricPainting,

@@ -5005,6 +5005,26 @@
    "file": "soft-curve-furniture_stacked-donut-pouf.webp",
    "fp": "cdc7cd1f5fe817ce"
   },
+  "soft-curve-furniture:tennis-pegboard-wall": {
+   "file": "soft-curve-furniture_tennis-pegboard-wall.webp",
+   "fp": "90d1643e62c4a3f5"
+  },
+  "soft-curve-furniture:tennis-pegboard-wall@model:full-gear": {
+   "file": "soft-curve-furniture_tennis-pegboard-wall_model_full-gear.webp",
+   "fp": "b23e7786324ad4ba"
+  },
+  "soft-curve-furniture:two-tier-dumbbell-rack": {
+   "file": "soft-curve-furniture_two-tier-dumbbell-rack.webp",
+   "fp": "bcc94fa122e31728"
+  },
+  "soft-curve-furniture:two-tier-dumbbell-rack@model:bottom-single": {
+   "file": "soft-curve-furniture_two-tier-dumbbell-rack_model_bottom-single.webp",
+   "fp": "8fd46464a455c624"
+  },
+  "soft-curve-furniture:two-tier-dumbbell-rack@model:full-six": {
+   "file": "soft-curve-furniture_two-tier-dumbbell-rack_model_full-six.webp",
+   "fp": "0c4342aa2986f28d"
+  },
   "soft-curve-furniture:wall-peninsula-bead-table": {
    "file": "soft-curve-furniture_wall-peninsula-bead-table.webp",
    "fp": "50fc4470fafae4ed"

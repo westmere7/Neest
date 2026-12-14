@@ -261,6 +261,10 @@
    "file": "12e780194516e61a.webp",
    "tile": true
   },
+  "12f9f2b5fca2025b": {
+   "file": "12f9f2b5fca2025b.webp",
+   "tile": true
+  },
   "13773b5338222f57": {
    "file": "13773b5338222f57.webp",
    "tile": true
@@ -2849,6 +2853,10 @@
    "file": "c1ff0e40d9ee1cee.webp",
    "tile": false
   },
+  "c230f42835566242": {
+   "file": "c230f42835566242.webp",
+   "tile": true
+  },
   "c255a5c079c0a095": {
    "file": "c255a5c079c0a095.webp",
    "tile": false
@@ -3473,6 +3481,10 @@
    "file": "e8960967b77110b8.webp",
    "tile": false
   },
+  "e902ba78c96ef896": {
+   "file": "e902ba78c96ef896.webp",
+   "tile": true
+  },
   "e90ff1477db6fc2f": {
    "file": "e90ff1477db6fc2f.webp",
    "tile": true
@@ -3704,6 +3716,10 @@
   "f77a59359153f057": {
    "file": "f77a59359153f057.webp",
    "tile": false
+  },
+  "f7f5055f48e92847": {
+   "file": "f7f5055f48e92847.webp",
+   "tile": true
   },
   "f897cf71042cc4a6": {
    "file": "f897cf71042cc4a6.webp",
@@ -4523,15 +4539,19 @@
   "shelving:walnut-veneer": "892c4fe230d75851",
   "shelving:white-wicker": "7539955d442ecee4",
   "soft-curve-furniture:aged-stone-vase": "f65ee913da818b3d",
+  "soft-curve-furniture:cap-forest-green": "f7f5055f48e92847",
   "soft-curve-furniture:coffee-book-taupe": "bc50839a387df0d1",
   "soft-curve-furniture:earth-tone-geometric-art": "41d98a19a9d32b81",
+  "soft-curve-furniture:navy-tennis-bag": "e902ba78c96ef896",
   "soft-curve-furniture:sage-hills-art": "05beed723709cac2",
   "soft-curve-furniture:striped-sage-ceramic": "cc876c50be8f57ee",
+  "soft-curve-furniture:tennis-strings-bed": "12f9f2b5fca2025b",
   "soft-curve-furniture:walnut-pegboard-mat": "62732195da5e798b",
   "soft-curve-furniture:warm-mist-print": "468363a303a7aeca",
   "soft-curve-furniture:warm-natural-oak": "0cc8b716d7a220b2",
   "soft-curve-furniture:warm-oat-plaster": "c7f6e1f40eb06f3b",
   "soft-curve-furniture:warm-walnut-wood": "5848d4c6ad93292e",
+  "soft-curve-furniture:white-slotted-pegboard": "c230f42835566242",
   "soft-curve-furniture:woven-oat-linen-wall": "b50bf050b6325dc6",
   "soft-curve-furniture:woven-rattan-drawer": "575eea9fc90f3c43",
   "soft-curve-kitchen:cream-glaze": "f77a59359153f057",
