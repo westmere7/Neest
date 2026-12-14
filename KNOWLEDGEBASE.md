@@ -3389,6 +3389,14 @@ Known limitations (also in README):
      the default `styled` model (matte-black photo frame with misty blush print + compact plump sage-and-white
      vertically striped ceramic bottle vase `striped-sage-ceramic` holding a low ~32 cm arching olive-leaf & berry
      branch sized to clear a wall-mounted TV), plus a `clean` model and warm-white / oak / greige variants (done).
+319. Added `soft-curve-furniture:sliding-pegboard-led-mirror` (**Sliding LED wall mirror with walnut pegboard**,
+     `packs/soft-curve-furniture.pack.ts`, `category: 'bedroom'`, `type: 'decor'`, `group: 'Mirrors'`, wall-mounted
+     `0.96 × 0.16 × 1.56 m`): wall-mounted full-length rounded LED mirror (`sliding-mirror-led` perimeter halo +
+     touch power ring + exposed top/bottom steel slide rails) paired with a sliding warm walnut perforated pegboard
+     panel (`walnut-pegboard-mat`), 4 wooden peg hooks, 5 staggered rounded walnut shelves, and curated decor in the
+     default `open-right` and mirrored `open-left` models (draped scarf, yellow smiley charm, cream headphones, reed
+     diffuser, white desk clock, framed portrait on book, potted mini cactus, postcard print, retro flip clock,
+     Bluetooth speaker and compact camera), plus an `open-clean` empty-shelves model (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

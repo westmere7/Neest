@@ -4985,6 +4985,18 @@
    "file": "soft-curve-furniture_shouldered-mirror.webp",
    "fp": "fc3c617bf04830a3"
   },
+  "soft-curve-furniture:sliding-pegboard-led-mirror": {
+   "file": "soft-curve-furniture_sliding-pegboard-led-mirror.webp",
+   "fp": "bcaebdd1eff4b27a"
+  },
+  "soft-curve-furniture:sliding-pegboard-led-mirror@model:open-left": {
+   "file": "soft-curve-furniture_sliding-pegboard-led-mirror_model_open-left.webp",
+   "fp": "1f50d918e1d0a082"
+  },
+  "soft-curve-furniture:sliding-pegboard-led-mirror@model:open-right": {
+   "file": "soft-curve-furniture_sliding-pegboard-led-mirror_model_open-right.webp",
+   "fp": "27a7c2ca596056e0"
+  },
   "soft-curve-furniture:sphere-pedestal-table": {
    "file": "soft-curve-furniture_sphere-pedestal-table.webp",
    "fp": "e755fe2f73d2e89c"

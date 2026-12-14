@@ -1514,6 +1514,33 @@ describe('pack models', () => {
     expect(clean.some((p) => p.slot === 'vase')).toBe(false);
     expect(clean.some((p) => p.slot === 'foliage')).toBe(false);
   });
+
+  it('builds soft-curve-furniture:sliding-pegboard-led-mirror with LED mirror, walnut pegboard, shelves and styled/clean models', () => {
+    const mirror = ASSETS_BY_ID['soft-curve-furniture:sliding-pegboard-led-mirror'];
+    expect(mirror).toBeDefined();
+    expect(mirror.category).toBe('bedroom');
+    expect(mirror.type).toBe('decor');
+    expect(mirror.group).toBe('Mirrors');
+    expect(mirror.mount).toBe('wall');
+    expect(mirror.light).toBeDefined();
+    expect(assetModels(mirror).map((m) => m.id)).toEqual(['open-right', 'open-left', 'open-clean']);
+
+    const openRight = withModel(mirror, 'open-right').build(mirror.defaultSize);
+    expect(openRight.some((p) => p.slot === 'light')).toBe(true);
+    expect(openRight.some((p) => p.slot === 'pegboard')).toBe(true);
+    expect(openRight.some((p) => p.slot === 'cream')).toBe(true);
+    expect(openRight.some((p) => p.slot === 'plant')).toBe(true);
+
+    const openLeft = withModel(mirror, 'open-left').build(mirror.defaultSize);
+    const pegR = openRight.find((p) => p.slot === 'pegboard')!;
+    const pegL = openLeft.find((p) => p.slot === 'pegboard')!;
+    expect(pegR.position[0]).toBeGreaterThan(0);
+    expect(pegL.position[0]).toBeCloseTo(-pegR.position[0], 3);
+
+    const clean = withModel(mirror, 'open-clean').build(mirror.defaultSize);
+    expect(clean.some((p) => p.slot === 'cream')).toBe(false);
+    expect(clean.some((p) => p.slot === 'light')).toBe(true);
+  });
 });
 
 describeAssetChecks(packItems);

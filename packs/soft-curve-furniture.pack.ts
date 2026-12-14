@@ -2718,6 +2718,47 @@ function drawWarmMistArt(ctx: CanvasRenderingContext2D, size: number): void {
   ctx.fillRect(0, 0, size, size);
 }
 
+/** Seamless warm medium-walnut wood pegboard with regular dark recessed circular holes (~6 cm spacing). */
+function drawWalnutPegboard(ctx: CanvasRenderingContext2D, size: number): void {
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const grid = 4; // 4x4 holes per tile (at scale 0.24 m => 6 cm hole spacing)
+  const cell = size / grid;
+  const holeR = cell * 0.095;
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    const cy = (Math.floor(y / cell) + 0.5) * cell;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const cx = (Math.floor(x / cell) + 0.5) * cell;
+      // Vertical warm walnut wood grain.
+      const g1 = Math.sin((u * 14 + Math.sin(v * Math.PI * 2) * 0.28) * Math.PI * 2);
+      const g2 = Math.sin((u * 34 + ih2(x >> 2, y >> 4, 1103) * 0.7) * Math.PI * 2);
+      const fine = (ih2(x, y >> 2, 1109) - 0.5) * 10;
+      const grain = g1 * 9 + g2 * 4.5 + fine;
+      let r = 142 + grain;
+      let g = 104 + grain * 0.78;
+      let b = 74 + grain * 0.62;
+
+      const dx = x - cx;
+      const dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < holeR + 1.4) {
+        const t = clamp((dist - (holeR - 0.8)) / 2.2, 0, 1);
+        r = lerp(34, r, t);
+        g = lerp(23, g, t);
+        b = lerp(16, b, t);
+      }
+      const idx = (y * size + x) * 4;
+      data[idx] = clamp(Math.round(r), 0, 255);
+      data[idx + 1] = clamp(Math.round(g), 0, 255);
+      data[idx + 2] = clamp(Math.round(b), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 const packPatterns: PackPattern[] = [
   {
     id: 'sage-hills-watercolor',
@@ -2760,6 +2801,13 @@ const packPatterns: PackPattern[] = [
     colored: true,
     normalStrength: 0.05,
     draw: drawWarmMistArt,
+  },
+  {
+    id: 'walnut-pegboard',
+    name: 'Walnut pegboard',
+    colored: true,
+    normalStrength: 0.55,
+    draw: drawWalnutPegboard,
   },
 ];
 
@@ -2833,6 +2881,45 @@ const packMaterials: PackMaterial[] = [
     color: '#ffffff',
     roughness: 0.8,
     pattern: { id: 'warm-mist-art', scale: 0.25, contrast: 1 },
+  },
+  {
+    id: 'warm-walnut-wood',
+    name: 'Warm medium walnut',
+    category: 'wood',
+    color: '#8f694b',
+    roughness: 0.56,
+    pattern: { id: 'wood-grain', scale: 0.85, contrast: 0.75 },
+  },
+  {
+    id: 'walnut-pegboard-mat',
+    name: 'Warm walnut pegboard',
+    category: 'wood',
+    color: '#ffffff',
+    roughness: 0.62,
+    pattern: { id: 'walnut-pegboard', scale: 0.24, contrast: 1 },
+  },
+  {
+    id: 'sliding-mirror-led',
+    name: 'Daylight mirror LED strip',
+    category: 'solid',
+    color: '#f8fbff',
+    roughness: 0.25,
+    emissive: '#f0f5ff',
+    emissiveIntensity: 2.8,
+  },
+  {
+    id: 'charm-mustard-yellow',
+    name: 'Smiley mustard yellow',
+    category: 'solid',
+    color: '#ebb926',
+    roughness: 0.45,
+  },
+  {
+    id: 'cactus-moss-green',
+    name: 'Mini cactus green',
+    category: 'solid',
+    color: '#4c7a38',
+    roughness: 0.72,
   },
   {
     id: 'warm-natural-oak',
@@ -4018,6 +4105,341 @@ const pillFloatingTvConsole = defineItem({
   ],
 });
 
+// ---------------------------------------------------------------------------
+// Wall-mounted sliding LED mirror with walnut pegboard, shelves & decor
+// ---------------------------------------------------------------------------
+
+function mirrorXSlidingParts(parts: Part[]): Part[] {
+  return parts.map((p) => {
+    const q: Part = { ...p, position: [-p.position[0], p.position[1], p.position[2]] };
+    if (p.rotation) q.rotation = [p.rotation[0], -p.rotation[1], -p.rotation[2]];
+    if (q.shape === 'prism') q.outline = q.outline.map(([x, z]) => [-x, z] as V2).reverse();
+    return q;
+  });
+}
+
+function slidingMirrorLayout({ w, d, h }: Size3) {
+  const zBack = -d / 2;
+  const zFront = d / 2;
+  const mirW = w * 0.51;
+  const mirX0 = -w / 2;
+  const mirX1 = mirX0 + mirW;
+  const mirCx = (mirX0 + mirX1) / 2;
+
+  const pegW = w * 0.505;
+  const pegX1 = w / 2;
+  const pegX0 = pegX1 - pegW;
+  const pegCx = (pegX0 + pegX1) / 2;
+
+  const backZ1 = zBack + 0.020;
+  const mirZ0 = backZ1 + 0.002;
+  const mirZ1 = mirZ0 + 0.007;
+  const doorZ0 = mirZ1 + 0.010;
+  const doorZ1 = doorZ0 + 0.018;
+  const pegFaceZ0 = doorZ1 + 0.001;
+  const pegFaceZ1 = pegFaceZ0 + 0.002;
+  const shelfD = clamp(zFront - pegFaceZ1 - 0.005, 0.045, 0.088);
+
+  return { w, d, h, zBack, zFront, mirW, mirX0, mirX1, mirCx, pegW, pegX0, pegX1, pegCx, backZ1, mirZ0, mirZ1, doorZ0, doorZ1, pegFaceZ0, pegFaceZ1, shelfD };
+}
+
+/** Core sliding LED mirror + walnut pegboard panel + 4 pegs + 5 staggered rounded walnut shelves. */
+function buildSlidingPegboardMirrorCore(size: Size3, mirrorLeft: boolean): Part[] {
+  const g = slidingMirrorLayout(size);
+  const parts: Part[] = [];
+  const cornerR = 0.024;
+
+  // 1. Rear walnut mirror board (left half).
+  parts.push(
+    zPrism('wood', roundRectPoints(g.mirCx, g.h / 2, g.mirW, g.h, cornerR, 6), g.zBack, g.backZ1 - g.zBack, { plan: true }),
+  );
+
+  // 2. Exposed top & bottom silver steel sliding drawer rails above and below the mirror glass.
+  const trackH = 0.032;
+  const trackMarginX = 0.028;
+  for (const ty0 of [0.024, g.h - 0.024 - trackH]) {
+    parts.push(
+      span('mirror', [g.mirX0 + trackMarginX, g.mirX1 - 0.012], [ty0, ty0 + trackH], [g.mirZ0, g.mirZ1 + 0.003], { bevel: 0.002, plan: false }),
+    );
+  }
+
+  // 3. Full-length rounded-corner mirror glass pane sitting cleanly between the steel rails.
+  const glassW = Math.max(0.14, g.mirW - 0.044);
+  const glassH = Math.max(0.5, g.h - 0.148);
+  const glassR = Math.min(0.032, glassW * 0.16);
+  const glassCx = g.mirX0 + 0.022 + glassW / 2;
+  parts.push(
+    zPrism('mirror', roundRectPoints(glassCx, g.h / 2, glassW, glassH, glassR, 8), g.mirZ0, g.mirZ1 - g.mirZ0, o),
+  );
+
+  // 4. Continuous glowing perimeter LED strip inset ~2.4 cm inside the rounded mirror glass + touch power icon.
+  const ledInset = 0.024;
+  const ledW = Math.max(0.08, glassW - ledInset * 2);
+  const ledH = Math.max(0.3, glassH - ledInset * 2);
+  const ledR = Math.min(0.036, ledW * 0.18);
+  const ledT = 0.009;
+  const ledZ0 = g.mirZ1 + 0.001;
+  const ledZ1 = ledZ0 + 0.003;
+  const lx0 = glassCx - ledW / 2;
+  const lx1 = glassCx + ledW / 2;
+  const ly0 = g.h / 2 - ledH / 2;
+  const ly1 = g.h / 2 + ledH / 2;
+  parts.push(
+    // 4 straight glowing bars.
+    span('light', [lx0 + ledR, lx1 - ledR], [ly1 - ledT, ly1], [ledZ0, ledZ1], o),
+    span('light', [lx0 + ledR, lx1 - ledR], [ly0, ly0 + ledT], [ledZ0, ledZ1], o),
+    span('light', [lx0, lx0 + ledT], [ly0 + ledR, ly1 - ledR], [ledZ0, ledZ1], o),
+    span('light', [lx1 - ledT, lx1], [ly0 + ledR, ly1 - ledR], [ledZ0, ledZ1], o),
+    // 4 smooth glowing rounded corner arcs.
+    zPrism('light', xyArcBand(lx0 + ledR, ly1 - ledR, ledR, ledR - ledT, Math.PI / 2, Math.PI, 8), ledZ0, ledZ1 - ledZ0, o),
+    zPrism('light', xyArcBand(lx1 - ledR, ly1 - ledR, ledR, ledR - ledT, 0, Math.PI / 2, 8), ledZ0, ledZ1 - ledZ0, o),
+    zPrism('light', xyArcBand(lx0 + ledR, ly0 + ledR, ledR, ledR - ledT, Math.PI, (3 * Math.PI) / 2, 8), ledZ0, ledZ1 - ledZ0, o),
+    zPrism('light', xyArcBand(lx1 - ledR, ly0 + ledR, ledR, ledR - ledT, (3 * Math.PI) / 2, Math.PI * 2, 8), ledZ0, ledZ1 - ledZ0, o),
+    // Subtle glowing touch power icon on mid-right of mirror.
+    { ...torus('light', [0, 0, 0], 0.013, 0.0022, o), position: [glassCx + glassW * 0.30, g.h * 0.43, ledZ1 + 0.001] } as Part,
+  );
+
+  // 5. Front sliding walnut pegboard door (right half, proud of the mirror plane).
+  parts.push(
+    zPrism('wood', roundRectPoints(g.pegCx, g.h / 2, g.pegW, g.h, cornerR, 6), g.doorZ0, g.doorZ1 - g.doorZ0, { plan: true }),
+    // Front perforated pegboard face inset 3 mm in X/Y and 1 mm proud in Z so zero coplanar clash.
+    zPrism('pegboard', roundRectPoints(g.pegCx, g.h / 2, g.pegW - 0.006, g.h - 0.006, cornerR - 0.002, 6), g.pegFaceZ0, g.pegFaceZ1 - g.pegFaceZ0, o),
+  );
+
+  // 6. Top row of 4 turned wooden peg hooks (for scarf, yellow charm & headphones).
+  const pegY = g.h * 0.895;
+  for (const fx of [0.14, 0.42, 0.58, 0.78]) {
+    const px = g.pegX0 + g.pegW * fx;
+    parts.push(
+      { ...cyl('wood', [0, 0, 0], 0.008, 0.032, { segments: 12, plan: false }), position: [px, pegY, g.pegFaceZ1 + 0.015], rotation: [Math.PI / 2, 0, 0] } as Part,
+      sphere('wood', [px, pegY, g.pegFaceZ1 + 0.033], 0.012, o),
+    );
+  }
+
+  // 7. Five staggered rounded-edge walnut pegboard shelves (top to bottom, matching the reference layout).
+  const shelfT = 0.016;
+  const shelves: [number, number, number][] = [
+    [0.50, 0.36, 0.65], // Shelf 1: reed diffuser + round white clock
+    [0.64, 0.40, 0.48], // Shelf 2: dried flower bud vase + framed portrait on book
+    [0.36, 0.58, 0.36], // Shelf 3: mini cactus pot + leaning coastal postcard
+    [0.64, 0.38, 0.19], // Shelf 4: retro mechanical flip clock
+    [0.42, 0.72, 0.045], // Shelf 5: retro Bluetooth speaker + compact camera
+  ];
+  for (const [fx, fw, fy] of shelves) {
+    const sw = Math.max(0.10, g.pegW * fw);
+    const sx = clamp(g.pegX0 + g.pegW * fx, g.pegX0 + sw / 2 + 0.018, g.pegX1 - sw / 2 - 0.018);
+    const sy = g.h * fy;
+    parts.push(
+      span('wood', [sx - sw / 2, sx + sw / 2], [sy, sy + shelfT], [g.pegFaceZ1 + 0.001, g.pegFaceZ1 + g.shelfD], { bevel: 0.004, plan: false }),
+    );
+  }
+
+  return mirrorLeft ? parts : mirrorXSlidingParts(parts);
+}
+
+/** Curated pegboard decorations matching the photo: scarf, smiley charm, headphones, diffuser, clock, art, cactus, flip clock, retro speaker & camera. */
+function buildSlidingPegboardMirrorProps(size: Size3, mirrorLeft: boolean): Part[] {
+  const g = slidingMirrorLayout(size);
+  const parts: Part[] = [];
+  const zFace = g.pegFaceZ1;
+  const zShelfMid = zFace + g.shelfD * 0.50;
+  const pegY = g.h * 0.895;
+  const shelfT = 0.016;
+  const maxR = Math.min(0.032, g.shelfD * 0.40);
+
+  // 1. Top row hanging props: draped beige scarf (peg 1), yellow smiley charm (peg 2), cream headphones (pegs 3–4).
+  const scarfX = g.pegX0 + g.pegW * 0.14;
+  for (let i = 0; i < 4; i++) {
+    const dx = (i - 1.5) * 0.022;
+    const len = 0.19 + (i % 2) * 0.035;
+    parts.push(
+      cyl('cream', [scarfX + dx, pegY - len * 0.48, zFace + 0.022 + (i % 2) * 0.006], 0.014, len, {
+        rTop: 0.008,
+        segments: 10,
+        rotation: [0, 0, dx * 1.4],
+        plan: false,
+      }),
+    );
+  }
+  const charmX = g.pegX0 + g.pegW * 0.42;
+  parts.push(
+    rod('cream', [charmX, pegY - 0.005, zFace + 0.022], [charmX, pegY - 0.055, zFace + 0.024], 0.003, o),
+    sphere('accent', [charmX, pegY - 0.075, zFace + 0.026], Math.min(0.030, maxR), { scale: [1, 1.05, 0.58], plan: false }),
+  );
+  const hpX = g.pegX0 + g.pegW * 0.74;
+  const hpR = Math.min(0.062, g.pegW * 0.13);
+  parts.push(
+    { ...torus('cream', [0, 0, 0], hpR, 0.009, { arc: Math.PI, plan: false }), position: [hpX, pegY - 0.055, zFace + 0.024] } as Part,
+    cyl('cream', [hpX - hpR + 0.004, pegY - 0.078, zFace + 0.026], 0.018, 0.044, { segments: 14, scale: [0.85, 1, 0.75], plan: false }),
+    cyl('cream', [hpX + hpR - 0.004, pegY - 0.078, zFace + 0.026], 0.018, 0.044, { segments: 14, scale: [0.85, 1, 0.75], plan: false }),
+  );
+
+  // Helper matching the shelf positions above.
+  const shelfAt = (fx: number, fw: number, fy: number) => {
+    const sw = Math.max(0.10, g.pegW * fw);
+    const sx = clamp(g.pegX0 + g.pegW * fx, g.pegX0 + sw / 2 + 0.018, g.pegX1 - sw / 2 - 0.018);
+    const sy = g.h * fy + shelfT + 0.001;
+    return { sx, sy, sw };
+  };
+
+  // 2. Shelf 1: dark reed diffuser bottle with 4 wooden reeds + round white desk clock.
+  const s1 = shelfAt(0.50, 0.36, 0.65);
+  const diffX = s1.sx - s1.sw * 0.25;
+  parts.push(
+    cyl('dark', [diffX, s1.sy + 0.028, zShelfMid], Math.min(0.022, maxR * 0.8), 0.056, { segments: 16, plan: false }),
+    cyl('cream', [diffX, s1.sy + 0.062, zShelfMid], 0.010, 0.010, { segments: 12, plan: false }),
+  );
+  for (let k = 0; k < 4; k++) {
+    const sp = (k - 1.5) * 0.016;
+    parts.push(rod('wood', [diffX, s1.sy + 0.055, zShelfMid], [diffX + sp, s1.sy + 0.14, zShelfMid - 0.006], 0.0016, o));
+  }
+  const clkX = s1.sx + s1.sw * 0.25;
+  const clkR = Math.min(0.032, s1.sw * 0.22);
+  parts.push(
+    { ...cyl('dark', [0, 0, 0], clkR, 0.018, { segments: 24, plan: false }), position: [clkX, s1.sy + clkR, zShelfMid], rotation: [Math.PI / 2, 0, 0] } as Part,
+    { ...cyl('cream', [0, 0, 0], clkR - 0.004, 0.004, { segments: 24, plan: false }), position: [clkX, s1.sy + clkR, zShelfMid + 0.010], rotation: [Math.PI / 2, 0, 0] } as Part,
+  );
+
+  // 3. Shelf 2: tiny dried-flower vase + brass-framed portrait resting on a slim book.
+  const s2 = shelfAt(0.64, 0.40, 0.48);
+  parts.push(
+    span('cream', [s2.sx - s2.sw * 0.20, s2.sx + s2.sw * 0.38], [s2.sy, s2.sy + 0.014], [zFace + 0.010, zFace + g.shelfD - 0.008], o),
+    box('accent', [s2.sx + s2.sw * 0.09, s2.sy + 0.072, zFace + 0.022], [Math.min(0.11, s2.sw * 0.56), 0.115, 0.010], { rotation: [-0.08, 0, 0], plan: false }),
+    box('cream', [s2.sx + s2.sw * 0.09, s2.sy + 0.072, zFace + 0.028], [Math.min(0.092, s2.sw * 0.46), 0.096, 0.002], { rotation: [-0.08, 0, 0], plan: false }),
+    cyl('dark', [s2.sx - s2.sw * 0.34, s2.sy + 0.025, zShelfMid], 0.012, 0.050, { segments: 12, plan: false }),
+    rod('wood', [s2.sx - s2.sw * 0.34, s2.sy + 0.048, zShelfMid], [s2.sx - s2.sw * 0.38, s2.sy + 0.11, zShelfMid], 0.0018, o),
+  );
+
+  // 4. Shelf 3: small white ceramic pot with plump green mini cactus + leaning postcard print.
+  const s3 = shelfAt(0.36, 0.58, 0.36);
+  const potX = s3.sx - s3.sw * 0.28;
+  const potR = Math.min(0.028, maxR * 0.9);
+  parts.push(
+    cyl('cream', [potX, s3.sy + 0.015, zShelfMid], potR, 0.030, { rTop: potR * 0.92, segments: 18, plan: false }),
+    sphere('plant', [potX, s3.sy + 0.044, zShelfMid], potR * 0.68, { scale: [0.85, 1.35, 0.85], plan: false }),
+    sphere('plant', [potX - potR * 0.45, s3.sy + 0.040, zShelfMid], potR * 0.38, { scale: [0.8, 1.1, 0.8], plan: false }),
+    box('cream', [s3.sx + s3.sw * 0.18, s3.sy + 0.055, zFace + 0.022], [Math.min(0.095, s3.sw * 0.36), 0.11, 0.008], { rotation: [-0.10, 0, 0], plan: false }),
+    box('accent', [s3.sx + s3.sw * 0.18, s3.sy + 0.055, zFace + 0.027], [Math.min(0.078, s3.sw * 0.29), 0.092, 0.002], { rotation: [-0.10, 0, 0], plan: false }),
+  );
+
+  // 5. Shelf 4: retro silver-stand black mechanical flip clock ("10 | 35").
+  const s4 = shelfAt(0.64, 0.38, 0.19);
+  const flipW = Math.min(0.055, s4.sw * 0.30);
+  parts.push(
+    cyl('mirror', [s4.sx, s4.sy + 0.005, zShelfMid], Math.min(0.026, maxR * 0.85), 0.010, { segments: 18, plan: false }),
+    cyl('mirror', [s4.sx, s4.sy + 0.055, zShelfMid], 0.008, 0.092, { segments: 14, plan: false }),
+    span('dark', [s4.sx - flipW - 0.005, s4.sx - 0.005], [s4.sy + 0.040, s4.sy + 0.098], [zShelfMid - 0.010, zShelfMid + 0.010], { bevel: 0.002, plan: false }),
+    span('dark', [s4.sx + 0.005, s4.sx + flipW + 0.005], [s4.sy + 0.040, s4.sy + 0.098], [zShelfMid - 0.010, zShelfMid + 0.010], { bevel: 0.002, plan: false }),
+    span('cream', [s4.sx - flipW + 0.004, s4.sx - 0.012], [s4.sy + 0.066, s4.sy + 0.072], [zShelfMid + 0.011, zShelfMid + 0.013], o),
+    span('cream', [s4.sx + 0.012, s4.sx + flipW - 0.004], [s4.sy + 0.066, s4.sy + 0.072], [zShelfMid + 0.011, zShelfMid + 0.013], o),
+  );
+
+  // 6. Shelf 5 (bottom wide shelf): retro silver/cream Bluetooth radio speaker + compact black-and-silver camera.
+  const s5 = shelfAt(0.42, 0.72, 0.045);
+  const spkW = Math.min(0.155, s5.sw * 0.48);
+  const spkX = s5.sx - s5.sw * 0.21;
+  const spkD = Math.min(0.050, g.shelfD * 0.65);
+  parts.push(
+    span('cream', [spkX - spkW / 2, spkX + spkW / 2], [s5.sy, s5.sy + 0.078], [zShelfMid - spkD / 2, zShelfMid + spkD / 2], { bevel: 0.006, plan: false }),
+    span('dark', [spkX - spkW * 0.42, spkX + spkW * 0.42], [s5.sy + 0.056, s5.sy + 0.068], [zShelfMid + spkD / 2 + 0.001, zShelfMid + spkD / 2 + 0.003], o),
+  );
+  const camW = Math.min(0.088, s5.sw * 0.28);
+  const camX = s5.sx + s5.sw * 0.27;
+  const camD = Math.min(0.036, g.shelfD * 0.50);
+  parts.push(
+    span('dark', [camX - camW / 2, camX + camW / 2], [s5.sy, s5.sy + 0.044], [zShelfMid - camD / 2, zShelfMid + camD / 2], { bevel: 0.003, plan: false }),
+    span('cream', [camX - camW / 2 + 0.002, camX + camW / 2 - 0.002], [s5.sy + 0.045, s5.sy + 0.056], [zShelfMid - camD / 2 + 0.002, zShelfMid + camD / 2 - 0.002], o),
+    { ...cyl('dark', [0, 0, 0], 0.017, 0.020, { segments: 18, plan: false }), position: [camX + 0.006, s5.sy + 0.024, zShelfMid + camD / 2 + 0.009], rotation: [Math.PI / 2, 0, 0] } as Part,
+    { ...cyl('mirror', [0, 0, 0], 0.012, 0.004, { segments: 18, plan: false }), position: [camX + 0.006, s5.sy + 0.024, zShelfMid + camD / 2 + 0.020], rotation: [Math.PI / 2, 0, 0] } as Part,
+  );
+
+  return mirrorLeft ? parts : mirrorXSlidingParts(parts);
+}
+
+const SLIDING_MIRROR_PROP_SLOTS = [
+  matSlot('cream', 'Headphones, scarf & speaker', 'fabric-boucle'),
+  matSlot('dark', 'Diffuser, flip clock & camera', 'metal-black-matte'),
+  matSlot('accent', 'Smiley charm & brass frame', 'charm-mustard-yellow'),
+  matSlot('plant', 'Mini cactus', 'cactus-moss-green'),
+];
+
+const slidingPegboardLedMirror = defineItem({
+  id: 'sliding-pegboard-led-mirror',
+  name: 'Sliding LED wall mirror with walnut pegboard',
+  category: 'bedroom',
+  type: 'decor',
+  group: 'Mirrors',
+  mount: 'wall',
+  wallSnap: true,
+  defaultElevation: 0.30,
+  resizable: { w: true, d: true, h: true },
+  tags: [
+    'sliding mirror',
+    'wall mirror',
+    'full length mirror',
+    'LED mirror',
+    'pegboard',
+    'wooden pegboard',
+    'walnut mirror',
+    'shelves',
+    'bedroom',
+    'hallway',
+    'gương trượt',
+    'gương treo tường',
+    'gương toàn thân',
+    'gương LED',
+    'bảng lỗ gỗ',
+  ],
+  description:
+    'A wall-mounted sliding full-length LED mirror paired with a warm walnut pegboard organizer door on exposed steel rails, complete with wooden pegs, five staggered shelves, a draped scarf, headphones, smiley charm, reed diffuser, clocks, framed prints, mini cactus, retro speaker and camera.',
+  defaultSize: { w: 0.96, d: 0.16, h: 1.56 },
+  minSize: { w: 0.74, d: 0.12, h: 1.25 },
+  maxSize: { w: 1.35, d: 0.22, h: 1.95 },
+  price: { vnd: 3_650_000, estimate: true },
+  slots: [
+    matSlot('wood', 'Walnut frame & shelves', 'warm-walnut-wood'),
+    matSlot('pegboard', 'Walnut pegboard', 'walnut-pegboard-mat'),
+    matSlot('mirror', 'Mirror & steel rails', 'glass-mirror'),
+    matSlot('light', 'Mirror LED strip', 'sliding-mirror-led'),
+  ],
+  light: {
+    color: '#f2f6ff',
+    intensity: 0.42,
+    distance: 2.6,
+    y: 0.80,
+    heads: [{ x: -0.24, y: 0.80, z: -0.02 }],
+  },
+  variants: [
+    { id: 'natural-oak', name: 'Natural oak', materials: { wood: 'warm-natural-oak' } },
+    { id: 'dark-walnut', name: 'Dark walnut', materials: { wood: 'wood-walnut' } },
+    { id: 'warm-white', name: 'Warm white frame', materials: { wood: 'paint-warm-white' } },
+  ],
+  build: (size) => buildSlidingPegboardMirrorCore(size, true),
+  planDetail: ({ w, d }) => [
+    line([-w / 2, -d / 2 + 0.025], [0, -d / 2 + 0.025]),
+    line([0, -d / 2 + 0.055], [w / 2, -d / 2 + 0.055]),
+  ],
+  models: [
+    {
+      id: 'open-right',
+      name: 'Open: mirror left, styled pegboard right',
+      slots: SLIDING_MIRROR_PROP_SLOTS,
+      props: (size) => buildSlidingPegboardMirrorProps(size, true),
+    },
+    {
+      id: 'open-left',
+      name: 'Open: styled pegboard left, mirror right',
+      slots: SLIDING_MIRROR_PROP_SLOTS,
+      build: (size) => buildSlidingPegboardMirrorCore(size, false),
+      props: (size) => buildSlidingPegboardMirrorProps(size, false),
+    },
+    {
+      id: 'open-clean',
+      name: 'Open: empty shelves (no decor)',
+    },
+  ],
+});
+
 export default definePack({
   name: 'Soft-curve furniture & lighting',
   version: '1.3.0',
@@ -4043,6 +4465,7 @@ export default definePack({
     vanityShelf,
     shoulderedMirror,
     roundedRectWallMirror,
+    slidingPegboardLedMirror,
     shoeTowelCabinet,
     sageWatercolorHillsPainting,
     earthToneGeometricPainting,
