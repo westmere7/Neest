@@ -5701,6 +5701,14 @@
    "file": "studio-living_black-wire-kitchen-rack.webp",
    "fp": "74cbbe9ef50b8a9d"
   },
+  "studio-living:black-wire-kitchen-rack@model:empty-rack": {
+   "file": "studio-living_black-wire-kitchen-rack_model_empty-rack.webp",
+   "fp": "8ea66a4a8078410a"
+  },
+  "studio-living:black-wire-kitchen-rack@model:milwaukee-workshop": {
+   "file": "studio-living_black-wire-kitchen-rack_model_milwaukee-workshop.webp",
+   "fp": "935aeccab8cdc1c5"
+  },
   "studio-living:compact-kitchenette": {
    "file": "studio-living_compact-kitchenette.webp",
    "fp": "7e434f6dda39a2b5"

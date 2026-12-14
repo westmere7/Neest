@@ -1624,11 +1624,24 @@ describe('pack models', () => {
     expect(noMirror.some((p) => p.slot === 'boxes')).toBe(true);
 
     const wireRack = ASSETS_BY_ID['studio-living:black-wire-kitchen-rack'];
+    expect(assetModels(wireRack).map((m) => m.id)).toEqual(['kitchen-baskets', 'empty-rack', 'milwaukee-workshop']);
     const parts = wireRack.build(wireRack.defaultSize);
     // Top wire tier sits near the top of the rack with no bowls, colander or jars standing above it.
     const topTierY = wireRack.defaultSize.h - 0.032;
     const aboveTop = parts.filter((p) => p.slot !== 'wire' && worldBounds(p).min[1] >= topTierY - 0.01);
     expect(aboveTop).toHaveLength(0);
+
+    // Empty wire rack model contains only wire frame parts.
+    const emptyRack = withModel(wireRack, 'empty-rack').build(wireRack.defaultSize);
+    expect(emptyRack.every((p) => p.slot === 'wire')).toBe(true);
+
+    // Milwaukee workshop model puts white lidded boxes on the bottom tier and the Milwaukee tool kit on the top tier.
+    const workshop = withModel(wireRack, 'milwaukee-workshop').build(wireRack.defaultSize);
+    expect(workshop.some((p) => p.slot === 'boxLid')).toBe(true);
+    expect(workshop.some((p) => p.slot === 'toolRed')).toBe(true);
+    expect(workshop.some((p) => p.slot === 'toolGrey')).toBe(true);
+    expect(workshop.some((p) => p.slot === 'cooker')).toBe(false);
+    expect(workshop.some((p) => p.slot === 'jars')).toBe(false);
   });
 
   it('builds soft-curve-furniture:power-tool-kit-box with red/black modular case, cordless drill & rotary hammer', () => {

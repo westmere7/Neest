@@ -38,6 +38,7 @@ import {
   lerp,
   type Part,
   type PartOpts,
+  type Size3,
   type V2,
   type V3,
 } from '@/packs/kit';
@@ -640,80 +641,258 @@ const blackFridge = defineItem({
 // 7. Black wire kitchen rack with baskets, rice cooker, jars and bowls
 // ---------------------------------------------------------------------------
 
+function wireRackGeo({ w, d, h }: Size3) {
+  const px = w / 2 - 0.014;
+  const pz = d / 2 - 0.014;
+  const postTop = h - 0.012;
+  const tiers = spaced(4, 0.1, postTop - 0.02);
+  const gap = tiers[1] - tiers[0];
+  const yOn = (i: number) => tiers[i] + 0.006;
+  return { w, d, h, px, pz, postTop, tiers, gap, yOn };
+}
+
+/** Bare 4-tier matte-black wire rack frame (4 posts with feet/caps + 4 wire mesh shelves). */
+function buildWireRackFrame(size: Size3): Part[] {
+  const { w, px, pz, postTop, tiers } = wireRackGeo(size);
+  const P: Part[] = [];
+  for (const x of [-px, px]) {
+    for (const z of [-pz, pz]) {
+      P.push(vcyl('wire', x, z, 0.012, postTop, 0.0125));
+      P.push(vcyl('wire', x, z, 0, 0.012, 0.016, NP));
+      P.push(vcyl('wire', x, z, postTop, postTop + 0.008, 0.014, NP));
+    }
+  }
+  const n = clamp(Math.round((w - 0.06) / 0.055), 8, 16);
+  for (const y of tiers) {
+    P.push(rodX('wire', -px, px, y, pz, 0.005), rodX('wire', -px, px, y, -pz, 0.005));
+    P.push(rodZ('wire', -px, y, -pz, pz, 0.005), rodZ('wire', px, y, -pz, pz, 0.005));
+    P.push(rodX('wire', -px, px, y - 0.012, 0, 0.004, NP));
+    for (const x of spaced(n, -px + 0.03, px - 0.03)) P.push(rodZ('wire', x, y + 0.002, -pz, pz, 0.0022, NP));
+  }
+  return P;
+}
+
+/** Kitchen baskets, rice cooker, bowls & frosted jars on lower 3 tiers (top tier clear). */
+function buildWireRackKitchen(size: Size3): Part[] {
+  const { px, pz, gap, yOn } = wireRackGeo(size);
+  const P = buildWireRackFrame(size);
+  const bz: V2 = [-Math.min(0.17, pz - 0.02), Math.min(0.17, pz - 0.02)];
+  const bw = Math.min(0.34, px - 0.03);
+  const bh = Math.min(0.19, gap - 0.05);
+  // Bottom tier: two baskets, one with a bowl in it.
+  P.push(...basket('basket', [-px + 0.02, -px + 0.02 + bw], yOn(0), bz, bh));
+  P.push(...basket('basket', [px - 0.02 - bw, px - 0.02], yOn(0), bz, bh));
+  P.push(bowl('cooker', [px - 0.02 - bw / 2, yOn(0) + 0.006, 0], Math.min(0.1, bw / 2 - 0.02), Math.min(0.08, bh - 0.02)));
+  // Second tier: rice cooker and a bowl stack.
+  const k = clamp((gap - 0.03) / 0.27, 0.6, 1.05);
+  const rr = 0.13 * k;
+  const cx = -px + 0.03 + rr;
+  const y1 = yOn(1);
+  P.push(
+    lathe('cooker', [cx, y1, 0], [[0, 0], [rr * 0.92, 0], [rr, 0.02 * k], [rr, 0.17 * k], [rr * 0.96, 0.19 * k], [0, 0.19 * k]], { segments: 28, plan: false }),
+    lathe('cooker', [cx, y1 + 0.19 * k, 0], [[0, 0], [rr * 0.95, 0], [rr * 0.86, 0.03 * k], [rr * 0.5, 0.048 * k], [0, 0.05 * k]], { segments: 28, plan: false }),
+    box('wire', [cx, y1 + 0.11 * k, rr * 0.97], [rr * 0.9, 0.05 * k, 0.012], { bevel: 0.003, plan: false }),
+    box('wire', [cx, y1 + 0.2 * k, rr * 0.93], [0.05 * k, 0.018 * k, 0.03], { bevel: 0.004, plan: false }),
+    vcyl('wire', cx - rr * 0.35, -rr * 0.2, y1 + 0.2 * k, y1 + 0.235 * k, 0.012 * k, NP),
+  );
+  if (px - 0.03 - (cx + rr + 0.02) >= 0.15) {
+    for (let i = 0; i < 3; i++) P.push(bowl('cooker', [px - 0.1, y1 + i * 0.022, 0], 0.07, 0.06));
+  }
+  // Third tier: a basket and storage jars.
+  const y2 = yOn(2);
+  P.push(...basket('basket', [-px + 0.02, -px + 0.02 + bw], y2, bz, bh));
+  const jh = Math.min(0.16, gap - 0.06);
+  const room = px - 0.03 - (-px + 0.04 + bw);
+  const nj = clamp(Math.floor(room / 0.11), 0, 3);
+  for (let i = 0; i < nj; i++) {
+    const jx = px - 0.07 - i * 0.11;
+    P.push(vcyl('jars', jx, 0.02, y2, y2 + jh, 0.045, { segments: 20, plan: false }));
+    P.push(vcyl('wire', jx, 0.02, y2 + jh, y2 + jh + 0.018, 0.047, { segments: 20, plan: false }));
+  }
+  // Top tier left completely clear (no bowls, colander or jars on top).
+  return P;
+}
+
+/** White lidded storage boxes on bottom tier + Milwaukee PACKOUT red/black toolbox with cordless drill & rotary hammer on top tier. */
+function buildWireRackWorkshopProps(size: Size3): Part[] {
+  const { w, px, pz, gap, yOn } = wireRackGeo(size);
+  const P: Part[] = [];
+
+  // ── 1. Bottom tier: minimalist white lidded storage boxes (3 on standard/wide, 2 on narrow) ──
+  const boxCount = w >= 0.68 ? 3 : 2;
+  const innerW = (px - 0.022) * 2;
+  const gapX = 0.016;
+  const boxW = (innerW - gapX * (boxCount - 1)) / boxCount;
+  const boxD = Math.min(0.32, (pz - 0.024) * 2);
+  const boxH = Math.min(0.20, gap - 0.05);
+  const y0 = yOn(0) + 0.002;
+  for (let i = 0; i < boxCount; i++) {
+    const x0 = -(innerW / 2) + i * (boxW + gapX);
+    const x1 = x0 + boxW;
+    const xm = (x0 + x1) / 2;
+    const z0 = -boxD / 2;
+    const z1 = boxD / 2;
+    P.push(
+      span('basket', [x0, x1], [y0, y0 + boxH - 0.018], [z0, z1], { bevel: 0.007, plan: false }),
+      span('boxLid', [x0 - 0.003, x1 + 0.003], [y0 + boxH - 0.016, y0 + boxH], [z0 - 0.003, z1 + 0.003], { bevel: 0.003, plan: false }),
+      span('wire', [xm - Math.min(0.032, boxW * 0.22), xm + Math.min(0.032, boxW * 0.22)], [y0 + boxH - 0.052, y0 + boxH - 0.036], [z1 + 0.0015, z1 + 0.004], NP),
+    );
+  }
+
+  // ── 2. Top tier: Milwaukee PACKOUT red & black modular toolbox + cordless drill & SDS-Plus rotary hammer ──
+  const tbW = Math.min(0.50, (px - 0.02) * 2);
+  const tbD = Math.min(0.33, (pz - 0.018) * 2);
+  const tbH = 0.22;
+  const baseY = yOn(3) + 0.002;
+  const lidY0 = baseY + tbH * 0.74;
+  const lidY1 = baseY + tbH * 0.94;
+  const cleatY1 = baseY + tbH;
+  const bw = tbW - 0.018;
+  const bd = tbD - 0.018;
+
+  // Rugged red polymer case body + front center emblem panel.
+  P.push(
+    span('toolRed', [-bw / 2, bw / 2], [baseY, lidY0 - 0.002], [-bd / 2, bd / 2], { bevel: 0.007, plan: false }),
+    span('toolRed', [-tbW * 0.17, tbW * 0.17], [baseY + 0.028, lidY0 - 0.010], [bd / 2 - 0.003, tbD / 2 - 0.003], { bevel: 0.003, plan: false }),
+  );
+  // 4 vertical brushed-aluminium corner rails.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      P.push(vcyl('toolSteel', sx * (tbW / 2 - 0.012), sz * (tbD / 2 - 0.012), baseY + 0.012, lidY0 - 0.012, 0.009, { segments: 12, plan: false }));
+    }
+  }
+  // Front matte-black folding handle grip + 2 black latch tabs + 2 chrome wire latch loops.
+  P.push(
+    box('wire', [0, baseY + 0.048, tbD / 2 + 0.004], [tbW * 0.16, 0.018, 0.015], { bevel: 0.004, plan: false }),
+  );
+  for (const sx of [-1, 1]) {
+    const lx = sx * tbW * 0.27;
+    const lz = bd / 2 + 0.007;
+    P.push(
+      span('wire', [lx - 0.024, lx + 0.024], [lidY0 - 0.036, lidY0 - 0.004], [bd / 2 + 0.002, lz + 0.008], { bevel: 0.003, plan: false }),
+      ...rodPath('toolSteel', [
+        [lx - 0.022, lidY0 - 0.038, lz + 0.004],
+        [lx - 0.022, baseY + 0.042, lz + 0.004],
+        [lx + 0.022, baseY + 0.042, lz + 0.004],
+        [lx + 0.022, lidY0 - 0.038, lz + 0.004],
+      ], 0.0028, NP),
+    );
+  }
+  // Stepped matte-black interlocking lid + 4 cleat pads on top.
+  P.push(
+    span('wire', [-tbW / 2 + 0.004, tbW / 2 - 0.004], [lidY0, lidY1], [-tbD / 2 + 0.004, tbD / 2 - 0.004], { bevel: 0.008, plan: false }),
+  );
+  for (const cx of [-tbW * 0.24, tbW * 0.24]) {
+    for (const cz of [-tbD * 0.22, tbD * 0.22]) {
+      P.push(span('wire', [cx - tbW * 0.14, cx + tbW * 0.14], [lidY1 - 0.002, cleatY1], [cz - tbD * 0.14, cz + tbD * 0.14], { bevel: 0.002, plan: false }));
+    }
+  }
+
+  // Power tools resting cleanly on top of the black lid (scaled smoothly to toolbox size).
+  const s = Math.min(tbW / 0.56, tbD / 0.41, 0.88);
+  const ty0 = cleatY1 + 0.002;
+  const tz = 0.01 * s;
+
+  // Left: Milwaukee M18 FUEL cordless hammer drill/driver.
+  const dx = -tbW * 0.28;
+  P.push(
+    span('wire', [dx - 0.056 * s, dx + 0.056 * s], [ty0, ty0 + 0.044 * s], [tz - 0.038 * s, tz + 0.038 * s], { bevel: 0.005 * s, plan: false }),
+    span('toolRed', [dx - 0.048 * s, dx + 0.048 * s], [ty0 + 0.046 * s, ty0 + 0.064 * s], [tz - 0.034 * s, tz + 0.034 * s], { bevel: 0.004 * s, plan: false }),
+    box('wire', [dx + 0.005 * s, ty0 + 0.118 * s, tz], [0.036 * s, 0.104 * s, 0.034 * s], { bevel: 0.008 * s, rotation: [0, 0, 0.16], plan: false }),
+    span('toolRed', [dx - 0.044 * s, dx + 0.044 * s], [ty0 + 0.166 * s, ty0 + 0.222 * s], [tz - 0.028 * s, tz + 0.028 * s], { bevel: 0.009 * s, plan: false }),
+    { ...cyl('toolGrey', [0, 0, 0], 0.025 * s, 0.024 * s, { segments: 14, plan: false }), position: [dx - 0.058 * s, ty0 + 0.194 * s, tz], rotation: [0, 0, Math.PI / 2] } as Part,
+    { ...cyl('wire', [0, 0, 0], 0.023 * s, 0.056 * s, { rTop: 0.017 * s, segments: 14, plan: false }), position: [dx - 0.100 * s, ty0 + 0.194 * s, tz], rotation: [0, 0, Math.PI / 2] } as Part,
+    span('toolRed', [dx - 0.026 * s, dx - 0.008 * s], [ty0 + 0.146 * s, ty0 + 0.163 * s], [tz - 0.010 * s, tz + 0.010 * s], NP),
+  );
+
+  // Right: Milwaukee M18 FUEL L-motor SDS-Plus rotary hammer with front vertical auxiliary handle.
+  const rx = tbW * 0.12;
+  const rBatX = rx + 0.116 * s;
+  const auxX = rx - 0.072 * s;
+  P.push(
+    // Rear 5.0 Ah battery pack + red rail cap.
+    span('wire', [rBatX - 0.056 * s, rBatX + 0.056 * s], [ty0, ty0 + 0.044 * s], [tz - 0.038 * s, tz + 0.038 * s], { bevel: 0.005 * s, plan: false }),
+    span('toolRed', [rBatX - 0.050 * s, rBatX + 0.050 * s], [ty0 + 0.046 * s, ty0 + 0.064 * s], [tz - 0.034 * s, tz + 0.034 * s], { bevel: 0.004 * s, plan: false }),
+    // Rear black D-handle grip + top red bridge.
+    box('wire', [rBatX + 0.006 * s, ty0 + 0.126 * s, tz], [0.034 * s, 0.114 * s, 0.034 * s], { bevel: 0.007 * s, rotation: [0, 0, 0.08], plan: false }),
+    span('toolRed', [rx + 0.030 * s, rBatX + 0.022 * s], [ty0 + 0.184 * s, ty0 + 0.214 * s], [tz - 0.022 * s, tz + 0.022 * s], { bevel: 0.006 * s, plan: false }),
+    // Front vertical red L-motor body + black base vent.
+    span('wire', [rx - 0.034 * s, rx + 0.036 * s], [ty0, ty0 + 0.024 * s], [tz - 0.034 * s, tz + 0.034 * s], { bevel: 0.004 * s, plan: false }),
+    span('toolRed', [rx - 0.038 * s, rx + 0.042 * s], [ty0 + 0.026 * s, ty0 + 0.146 * s], [tz - 0.036 * s, tz + 0.036 * s], { bevel: 0.008 * s, plan: false }),
+    // Cast-magnesium pewter grey upper gearbox + side black mode dial.
+    span('toolGrey', [rx - 0.070 * s, rx + 0.032 * s], [ty0 + 0.148 * s, ty0 + 0.218 * s], [tz - 0.035 * s, tz + 0.035 * s], { bevel: 0.009 * s, plan: false }),
+    { ...cyl('wire', [0, 0, 0], 0.019 * s, 0.008 * s, { segments: 14, plan: false }), position: [rx - 0.024 * s, ty0 + 0.168 * s, tz + 0.038 * s], rotation: [Math.PI / 2, 0, 0] } as Part,
+    // Left-pointing matte-black SDS-Plus chuck barrel.
+    { ...cyl('wire', [0, 0, 0], 0.023 * s, 0.062 * s, { rTop: 0.018 * s, segments: 14, plan: false }), position: [rx - 0.102 * s, ty0 + 0.184 * s, tz], rotation: [0, 0, Math.PI / 2] } as Part,
+    // Front vertical black auxiliary side handle resting cleanly on the toolbox lid.
+    { ...cyl('wire', [0, 0, 0], 0.026 * s, 0.020 * s, { segments: 14, plan: false }), position: [auxX, ty0 + 0.184 * s, tz], rotation: [0, 0, Math.PI / 2] } as Part,
+    cyl('wire', [auxX, ty0 + 0.090 * s, tz + 0.016 * s], 0.014 * s, 0.166 * s, { rTop: 0.016 * s, segments: 14, plan: false }),
+    cyl('wire', [auxX, ty0 + 0.008 * s, tz + 0.016 * s], 0.021 * s, 0.012 * s, { segments: 14, plan: false }),
+  );
+
+  return P;
+}
+
 const wireRack = defineItem({
   id: 'black-wire-kitchen-rack',
   name: 'Black wire kitchen rack with baskets',
   category: 'kitchen',
   type: 'storage',
   group: 'Kitchen cabinets',
-  tags: ['wire rack', 'shelving', 'kitchen', 'baskets', 'rice cooker', 'jars', 'black', 'kệ bếp', 'kệ sắt', 'nồi cơm điện', 'rổ nhựa'],
+  tags: [
+    'wire rack',
+    'shelving',
+    'kitchen',
+    'baskets',
+    'rice cooker',
+    'jars',
+    'black',
+    'workshop',
+    'toolbox',
+    'milwaukee',
+    'power tools',
+    'storage boxes',
+    'kệ bếp',
+    'kệ sắt',
+    'nồi cơm điện',
+    'rổ nhựa',
+    'kệ trống',
+    'bộ đồ nghề',
+    'máy khoan',
+  ],
   defaultSize: { w: 0.75, d: 0.4, h: 1.28 },
   minSize: { w: 0.55, d: 0.32, h: 0.9 },
   maxSize: { w: 1.1, d: 0.5, h: 1.8 },
   slots: [
     matSlot('wire', 'Wire frame', 'metal-black-matte'),
-    matSlot('basket', 'Baskets', 'plastic-white'),
+    matSlot('basket', 'Baskets & white boxes', 'plastic-white'),
     matSlot('cooker', 'Rice cooker & bowls', 'cooker-cream'),
     matSlot('jars', 'Jars', 'glass-frosted'),
   ],
-  build: ({ w, d, h }) => {
-    const P: Part[] = [];
-    const px = w / 2 - 0.014;
-    const pz = d / 2 - 0.014;
-    const postTop = h - 0.012;
-    for (const x of [-px, px]) {
-      for (const z of [-pz, pz]) {
-        P.push(vcyl('wire', x, z, 0.012, postTop, 0.0125));
-        P.push(vcyl('wire', x, z, 0, 0.012, 0.016, NP));
-        P.push(vcyl('wire', x, z, postTop, postTop + 0.008, 0.014, NP));
-      }
-    }
-    const tiers = spaced(4, 0.1, postTop - 0.02);
-    const n = clamp(Math.round((w - 0.06) / 0.055), 8, 16);
-    for (const y of tiers) {
-      P.push(rodX('wire', -px, px, y, pz, 0.005), rodX('wire', -px, px, y, -pz, 0.005));
-      P.push(rodZ('wire', -px, y, -pz, pz, 0.005), rodZ('wire', px, y, -pz, pz, 0.005));
-      P.push(rodX('wire', -px, px, y - 0.012, 0, 0.004, NP));
-      for (const x of spaced(n, -px + 0.03, px - 0.03)) P.push(rodZ('wire', x, y + 0.002, -pz, pz, 0.0022, NP));
-    }
-    const gap = tiers[1] - tiers[0];
-    const yOn = (i: number) => tiers[i] + 0.006;
-    const bz: V2 = [-Math.min(0.17, pz - 0.02), Math.min(0.17, pz - 0.02)];
-    const bw = Math.min(0.34, px - 0.03);
-    const bh = Math.min(0.19, gap - 0.05);
-    // Bottom tier: two baskets, one with a bowl in it.
-    P.push(...basket('basket', [-px + 0.02, -px + 0.02 + bw], yOn(0), bz, bh));
-    P.push(...basket('basket', [px - 0.02 - bw, px - 0.02], yOn(0), bz, bh));
-    P.push(bowl('cooker', [px - 0.02 - bw / 2, yOn(0) + 0.006, 0], Math.min(0.1, bw / 2 - 0.02), Math.min(0.08, bh - 0.02)));
-    // Second tier: rice cooker and a bowl stack.
-    const k = clamp((gap - 0.03) / 0.27, 0.6, 1.05);
-    const rr = 0.13 * k;
-    const cx = -px + 0.03 + rr;
-    const y1 = yOn(1);
-    P.push(
-      lathe('cooker', [cx, y1, 0], [[0, 0], [rr * 0.92, 0], [rr, 0.02 * k], [rr, 0.17 * k], [rr * 0.96, 0.19 * k], [0, 0.19 * k]], { segments: 28, plan: false }),
-      lathe('cooker', [cx, y1 + 0.19 * k, 0], [[0, 0], [rr * 0.95, 0], [rr * 0.86, 0.03 * k], [rr * 0.5, 0.048 * k], [0, 0.05 * k]], { segments: 28, plan: false }),
-      box('wire', [cx, y1 + 0.11 * k, rr * 0.97], [rr * 0.9, 0.05 * k, 0.012], { bevel: 0.003, plan: false }),
-      box('wire', [cx, y1 + 0.2 * k, rr * 0.93], [0.05 * k, 0.018 * k, 0.03], { bevel: 0.004, plan: false }),
-      vcyl('wire', cx - rr * 0.35, -rr * 0.2, y1 + 0.2 * k, y1 + 0.235 * k, 0.012 * k, NP),
-    );
-    if (px - 0.03 - (cx + rr + 0.02) >= 0.15) {
-      for (let i = 0; i < 3; i++) P.push(bowl('cooker', [px - 0.1, y1 + i * 0.022, 0], 0.07, 0.06));
-    }
-    // Third tier: a basket and storage jars.
-    const y2 = yOn(2);
-    P.push(...basket('basket', [-px + 0.02, -px + 0.02 + bw], y2, bz, bh));
-    const jh = Math.min(0.16, gap - 0.06);
-    const room = px - 0.03 - (-px + 0.04 + bw);
-    const nj = clamp(Math.floor(room / 0.11), 0, 3);
-    for (let i = 0; i < nj; i++) {
-      const jx = px - 0.07 - i * 0.11;
-      P.push(vcyl('jars', jx, 0.02, y2, y2 + jh, 0.045, { segments: 20, plan: false }));
-      P.push(vcyl('wire', jx, 0.02, y2 + jh, y2 + jh + 0.018, 0.047, { segments: 20, plan: false }));
-    }
-    // Top tier left completely clear (no bowls, colander or jars on top).
-    return P;
-  },
+  build: (s) => buildWireRackKitchen(s),
+  models: [
+    {
+      id: 'kitchen-baskets',
+      name: 'Kitchen baskets, rice cooker & jars',
+    },
+    {
+      id: 'empty-rack',
+      name: 'Empty wire rack',
+      build: (s) => buildWireRackFrame(s),
+    },
+    {
+      id: 'milwaukee-workshop',
+      name: 'White boxes below + Milwaukee power tool kit on top',
+      slots: [
+        matSlot('boxLid', 'White box lids', 'paint-pure-white'),
+        matSlot('toolRed', 'Milwaukee red case & tools', 'milwaukee-red'),
+        matSlot('toolSteel', 'Aluminium rails & latches', 'metal-brushed-steel'),
+        matSlot('toolGrey', 'Gearbox & clutch', 'metal-pewter'),
+      ],
+      build: (s) => buildWireRackFrame(s),
+      props: (s) => buildWireRackWorkshopProps(s),
+    },
+  ],
 });
 
 // ---------------------------------------------------------------------------
@@ -1103,6 +1282,7 @@ export default definePack({
     { id: 'pp-white', name: 'White polypropylene', category: 'solid', color: '#f1f1ee', roughness: 0.4 },
     { id: 'pp-frosted', name: 'Frosted polypropylene', category: 'solid', color: '#e2e6e9', roughness: 0.35, opacity: 0.72 },
     { id: 'cooker-cream', name: 'Cream appliance plastic', category: 'solid', color: '#f1ede3', roughness: 0.3 },
+    { id: 'milwaukee-red', name: 'Tool case crimson red', category: 'solid', color: '#b3121a', roughness: 0.36 },
     { id: 'bottle-teal', name: 'Teal bottle plastic', category: 'solid', color: '#4f9c9a', roughness: 0.3 },
     { id: 'led-neutral', name: 'Neutral-white LED strip', category: 'solid', color: '#fbf8f0', roughness: 0.5, emissive: '#fff1dc', emissiveIntensity: 3 },
     { id: 'keys-red', name: 'Red keyboard backlight', category: 'solid', color: '#3a0b0b', roughness: 0.5, emissive: '#ff2a1f', emissiveIntensity: 1.6 },

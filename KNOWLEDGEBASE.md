@@ -3449,6 +3449,11 @@ Known limitations (also in README):
      brushed caramel water curls and cast shadow, wet amber sand wash and fine-grained warm beach sand below, set in
      a slim natural oak gallery float frame with `matted-frame` and `frameless-canvas` models + frame color variants
      (done).
+329. Added two new models to `studio-living:black-wire-kitchen-rack` (`packs/studio-living.pack.ts`, keeping default
+     `kitchen-baskets` unchanged): `empty-rack` (**Empty wire rack**, bare 4-tier matte-black wire shelving frame) and
+     `milwaukee-workshop` (**White boxes below + Milwaukee power tool kit on top**, 3 minimalist white lidded storage
+     boxes on the bottom tier and a red/black Milwaukee PACKOUT modular toolbox topped with a cordless drill/driver
+     and SDS-Plus rotary hammer on the top tier) (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit
