@@ -4857,6 +4857,30 @@
    "file": "soft-curve-furniture_arched-leg-tea-table.webp",
    "fp": "5f5fbedeb496829d"
   },
+  "soft-curve-furniture:coastal-wave-impasto-painting-landscape": {
+   "file": "soft-curve-furniture_coastal-wave-impasto-painting-landscape.webp",
+   "fp": "d6c474c52452c639"
+  },
+  "soft-curve-furniture:coastal-wave-impasto-painting-landscape@model:frameless-canvas": {
+   "file": "soft-curve-furniture_coastal-wave-impasto-painting-landscape_model_frameless-canvas.webp",
+   "fp": "f4b65122dd8a0054"
+  },
+  "soft-curve-furniture:coastal-wave-impasto-painting-landscape@model:matted-frame": {
+   "file": "soft-curve-furniture_coastal-wave-impasto-painting-landscape_model_matted-frame.webp",
+   "fp": "5875bd7748cae21b"
+  },
+  "soft-curve-furniture:coastal-wave-impasto-painting-portrait": {
+   "file": "soft-curve-furniture_coastal-wave-impasto-painting-portrait.webp",
+   "fp": "070a83cfd021f4a8"
+  },
+  "soft-curve-furniture:coastal-wave-impasto-painting-portrait@model:frameless-canvas": {
+   "file": "soft-curve-furniture_coastal-wave-impasto-painting-portrait_model_frameless-canvas.webp",
+   "fp": "7ea22dbb9730a3b8"
+  },
+  "soft-curve-furniture:coastal-wave-impasto-painting-portrait@model:matted-frame": {
+   "file": "soft-curve-furniture_coastal-wave-impasto-painting-portrait_model_matted-frame.webp",
+   "fp": "f48bd82fa15c9c49"
+  },
   "soft-curve-furniture:curved-headboard-wall-panel": {
    "file": "soft-curve-furniture_curved-headboard-wall-panel.webp",
    "fp": "9292440b3201dc92"

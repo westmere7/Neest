@@ -2580,6 +2580,179 @@ function drawEarthToneGeometricArt(ctx: CanvasRenderingContext2D, size: number):
 }
 
 /**
+ * Procedural textured plaster & sand coastal ocean wave painting:
+ * cool misty grey-white top seafoam band, sculptural thick white impasto breaking wave crest with
+ * brushed caramel-umber water curls and cast relief shadow, wet amber sand wash and fine-grained
+ * warm oatmeal quartz sand beach below.
+ */
+function drawCoastalWaveImpastoArt(ctx: CanvasRenderingContext2D, size: number): void {
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const half = size >> 1;
+
+  // Piecewise linear + smoothstep curve helper through [u, v] control knots.
+  const sampleCurve = (u: number, knots: readonly V2[]): number => {
+    if (u <= knots[0][0]) return knots[0][1];
+    for (let i = 0; i < knots.length - 1; i++) {
+      const [u0, v0] = knots[i];
+      const [u1, v1] = knots[i + 1];
+      if (u <= u1) {
+        const t = (u - u0) / Math.max(1e-6, u1 - u0);
+        const st = t * t * (3 - 2 * t);
+        return lerp(v0, v1, st);
+      }
+    }
+    return knots[knots.length - 1][1];
+  };
+
+  const crestKnots: readonly V2[] = [
+    [0.0, 0.235],
+    [0.14, 0.262],
+    [0.3, 0.222],
+    [0.45, 0.232],
+    [0.62, 0.184],
+    [0.77, 0.235],
+    [0.88, 0.205],
+    [1.0, 0.242],
+  ];
+  const foamKnots: readonly V2[] = [
+    [0.0, 0.545],
+    [0.07, 0.572],
+    [0.18, 0.512],
+    [0.31, 0.525],
+    [0.45, 0.405],
+    [0.54, 0.422],
+    [0.64, 0.378],
+    [0.78, 0.434],
+    [0.9, 0.388],
+    [1.0, 0.402],
+  ];
+
+  // Precompute crest and foam y-profiles per column for fast inner loop.
+  const yCrestArr = new Float32Array(size);
+  const yFoamArr = new Float32Array(size);
+  for (let x = 0; x < size; x++) {
+    const u = clamp((x / size - ART_PAD) / ART_SPAN, 0, 1);
+    const cTurb = (fbm2(u * 13, 2.3, 911) - 0.5) * 0.042 + (fbm2(u * 30, 5.1, 919) - 0.5) * 0.014;
+    const fTurb = (fbm2(u * 11, 7.4, 929) - 0.5) * 0.048 + (fbm2(u * 26, 3.7, 937) - 0.5) * 0.016;
+    yCrestArr[x] = sampleCurve(u, crestKnots) + cTurb;
+    yFoamArr[x] = Math.max(yCrestArr[x] + 0.09, sampleCurve(u, foamKnots) + fTurb);
+  }
+
+  for (let y = 0; y < size; y++) {
+    const v = clamp((y / size - ART_PAD) / ART_SPAN, 0, 1);
+    const ty = (y + half) % size;
+    for (let x = 0; x < size; x++) {
+      const u = clamp((x / size - ART_PAD) / ART_SPAN, 0, 1);
+      const tx = (x + half) % size;
+
+      const yCrest = yCrestArr[x];
+      const yFoam = yFoamArr[x];
+
+      let r = 216;
+      let g = 194;
+      let b = 166;
+
+      if (v < yCrest) {
+        // 1. Upper misty slate-grey & chalky white impasto seafoam band with crisp plaster relief.
+        const topDepth = clamp(v / Math.max(0.08, yCrest), 0, 1);
+        const mistMask = (1 - sstep(0.0, 0.62, topDepth)) * (0.55 + 0.45 * fbm2(u * 10, v * 14, 941));
+        const h1 = fbm2(u * 16, v * 26, 943) * 0.58 + fbm2(u * 44, v * 58, 945) * 0.42;
+        const h2 = fbm2((u - 0.011) * 16, (v - 0.014) * 26, 943) * 0.58 + fbm2((u - 0.011) * 44, (v - 0.014) * 58, 945) * 0.42;
+        const relief = (h1 - h2) * 240;
+        const coarse = (vnoise2(u * 115, v * 135, 947) - 0.5) * 30;
+        // Bright raised white crest lip right above yCrest.
+        const lipBoost = sstep(yCrest - 0.024, yCrest - 0.003, v) * 18;
+        const baseR = lerp(230, 114, mistMask * 0.88);
+        const baseG = lerp(230, 120, mistMask * 0.88);
+        const baseB = lerp(229, 127, mistMask * 0.85);
+        r = baseR + relief + coarse + lipBoost;
+        g = baseG + relief * 0.98 + coarse + lipBoost;
+        b = baseB + relief * 0.96 + coarse + lipBoost;
+      } else if (v < yFoam) {
+        // 2. Sculptural breaking white impasto wave with brushed caramel-umber water streaks peeking through.
+        const bandH = Math.max(0.08, yFoam - yCrest);
+        const tWave = clamp((v - yCrest) / bandH, 0, 1);
+        // Sweeping curved impasto ridge height & bold top-left directional relief lighting.
+        const warpU = u * 13 + Math.sin(v * 18 + u * 6) * 0.48;
+        const warpV = v * 22 + Math.cos(u * 11) * 0.38;
+        const h1 = fbm2(warpU, warpV, 951) * 0.56 + fbm2(u * 34, v * 46, 953) * 0.44;
+        const h2 = fbm2(warpU - 0.16, warpV - 0.21, 951) * 0.56 + fbm2((u - 0.010) * 34, (v - 0.013) * 46, 953) * 0.44;
+        const relief = (h1 - h2) * 255;
+
+        // Brushed amber-caramel under-curl streaks strongest in the upper ~62% of the breaking wave.
+        const streak = fbm2(u * 34 - v * 15, v * 11 + u * 5, 955);
+        const brownZone =
+          (1 - sstep(0.16, 0.78, tWave)) *
+          sstep(0.28, 0.70, fbm2(u * 7.5 + 1.2, v * 6.5, 957) * 0.7 + streak * 0.45);
+        // Thick lacy white foam ribbons & solid bottom scalloped cushion.
+        const bottomFoam = sstep(0.56, 0.88, tWave);
+        const foamMask = clamp(1 - brownZone * (1 - bottomFoam * 0.92), 0, 1);
+
+        // Caramel brushed water colors vs creamy white impasto plaster.
+        const brR = 140 + (streak - 0.5) * 56 + relief * 0.55;
+        const brG = 95 + (streak - 0.5) * 44 + relief * 0.48;
+        const brB = 54 + (streak - 0.5) * 30 + relief * 0.38;
+
+        const fmR = 238 + relief * 0.85;
+        const fmG = 234 + relief * 0.82;
+        const fmB = 227 + relief * 0.78;
+
+        r = lerp(brR, fmR, foamMask);
+        g = lerp(brG, fmG, foamMask);
+        b = lerp(brB, fmB, foamMask);
+
+        // Deep sculpted shadow crease tucked right under yCrest + sunlit rim along yFoam.
+        const underCrestShadow = (1 - sstep(0.0, 0.020, v - yCrest)) * 0.40;
+        const foamLip = sstep(yFoam - 0.016, yFoam - 0.002, v) * 16;
+        r = r * (1 - underCrestShadow) + foamLip;
+        g = g * (1 - underCrestShadow * 1.04) + foamLip * 0.96;
+        b = b * (1 - underCrestShadow * 1.08) + foamLip * 0.92;
+      } else {
+        // 3. Wet caramel-amber brushed sand transitioning into warm toasted coarse-grained beach sand.
+        const dSand = v - yFoam;
+        // Soft vertical wet runoff brush streaks directly below the foam line.
+        const wetStreak = fbm2(u * 26, v * 4.5, 961) - 0.5;
+        const sandVar = fbm2(u * 7, v * 7, 963) - 0.5;
+        // Wet-to-dry gradient: rich wet amber near the foam, transitioning to warm toasted quartz sand below.
+        const dryT = sstep(0.14, 0.40 + sandVar * 0.09, dSand);
+
+        // Tactile medium + fine quartz sand-grain stipple with top-left micro-relief shading.
+        const g1 = vnoise2(u * 135, v * 165, 967) * 0.55 + vnoise2(u * 240, v * 280, 971) * 0.45;
+        const g2 = vnoise2((u - 0.005) * 135, (v - 0.006) * 165, 967) * 0.55 + vnoise2((u - 0.003) * 240, (v - 0.0035) * 280, 971) * 0.45;
+        const grainShade = (g1 - g2) * lerp(28, 72, dryT) + (g1 - 0.5) * lerp(14, 34, dryT);
+
+        // Wet caramel-amber sand vs warm toasted beige-sand beach.
+        const wetR = 144 + wetStreak * 30 + sandVar * 14;
+        const wetG = 93 + wetStreak * 22 + sandVar * 11;
+        const wetB = 46 + wetStreak * 14 + sandVar * 8;
+
+        const dryR = lerp(190, 204, sstep(0.35, 0.95, v)) + sandVar * 12;
+        const dryG = lerp(160, 177, sstep(0.35, 0.95, v)) + sandVar * 11;
+        const dryB = lerp(128, 146, sstep(0.35, 0.95, v)) + sandVar * 9;
+
+        r = lerp(wetR, dryR, dryT) + grainShade;
+        g = lerp(wetG, dryG, dryT) + grainShade * 0.94;
+        b = lerp(wetB, dryB, dryT) + grainShade * 0.86;
+
+        // Crisp soft cast drop shadow directly beneath the thick 3D plaster foam lip.
+        const castShadow = (1 - sstep(0.0, 0.036, dSand)) * 0.34;
+        r *= 1 - castShadow;
+        g *= 1 - castShadow * 1.04;
+        b *= 1 - castShadow * 1.1;
+      }
+
+      const idx = (ty * size + tx) * 4;
+      data[idx] = clamp(Math.round(r), 0, 255);
+      data[idx + 1] = clamp(Math.round(g), 0, 255);
+      data[idx + 2] = clamp(Math.round(b), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/**
  * Seamless warm toasted oat-beige woven linen / fine grasscloth plaster wallcovering pattern.
  * Uses periodic noise & periodic warp/weft slub threads so large walls tile with zero seams.
  */
@@ -2851,6 +3024,13 @@ const packPatterns: PackPattern[] = [
     draw: drawWarmMistArt,
   },
   {
+    id: 'coastal-wave-impasto',
+    name: 'Textured ocean wave & sand impasto',
+    colored: true,
+    normalStrength: 1.15,
+    draw: drawCoastalWaveImpastoArt,
+  },
+  {
     id: 'walnut-pegboard',
     name: 'Walnut pegboard',
     colored: true,
@@ -2890,6 +3070,14 @@ const packMaterials: PackMaterial[] = [
     color: '#ffffff',
     roughness: 0.84,
     pattern: { id: 'earth-tone-geometric', scale: 1, contrast: 1 },
+  },
+  {
+    id: 'coastal-wave-impasto-art',
+    name: 'Textured ocean wave & warm sand impasto canvas',
+    category: 'solid',
+    color: '#ffffff',
+    roughness: 0.88,
+    pattern: { id: 'coastal-wave-impasto', scale: 1, contrast: 1 },
   },
   {
     id: 'woven-oat-linen-wall',
@@ -3258,6 +3446,84 @@ const earthToneGeometricPainting = defineItem({
     return [line([-w / 2 + t, d / 2 - 0.003], [w / 2 - t, d / 2 - 0.003])];
   },
   build: (s) => buildSageHillsPainting(s, 'matted'),
+});
+
+const COASTAL_WAVE_PAINTING_SHARED = {
+  category: 'decor' as const,
+  type: 'decor' as const,
+  group: 'Abstract paintings',
+  mount: 'wall' as const,
+  wallSnap: true,
+  defaultElevation: 1.35,
+  resizable: { w: true, d: true, h: true },
+  tags: [
+    'painting',
+    'wall art',
+    'textured art',
+    'impasto',
+    'plaster art',
+    'ocean wave',
+    'coastal',
+    'beach sand',
+    'wabi sabi',
+    'framed art',
+    'living room',
+    'bedroom',
+    'tranh',
+    'tranh treo tường',
+    'tranh nổi',
+    'tranh đắp nổi',
+    'tranh sóng biển',
+    'tranh cát',
+  ],
+  price: { vnd: 1_850_000, estimate: true },
+  slots: [
+    matSlot('frame', 'Frame', 'wood-oak-natural'),
+    matSlot('mat', 'Mat & canvas edge', 'paint-warm-white'),
+    matSlot('art', 'Artwork', 'coastal-wave-impasto-art'),
+  ],
+  models: [
+    { id: 'gallery-float', name: 'Slim gallery float frame' },
+    { id: 'matted-frame', name: 'Framed with white museum mat', build: (s: Size3) => buildSageHillsPainting(s, 'matted') },
+    { id: 'frameless-canvas', name: 'Frameless gallery canvas', hide: ['frame'], build: (s: Size3) => buildSageHillsPainting(s, 'canvas') },
+  ],
+  variants: [
+    { id: 'walnut', name: 'Walnut frame', materials: { frame: 'wood-walnut' } },
+    { id: 'light-oak', name: 'Light oak frame', materials: { frame: 'wood-oak-light' } },
+    { id: 'matte-black', name: 'Matte black frame', materials: { frame: 'metal-black-matte' } },
+    { id: 'satin-white', name: 'Satin white frame', materials: { frame: 'paint-satin-white' } },
+    { id: 'brushed-brass', name: 'Brushed brass frame', materials: { frame: 'metal-brass' } },
+  ],
+  planDetail: ({ w, d, h }: Size3) => {
+    const t = clamp(Math.min(w, h) * 0.02, 0.009, 0.018);
+    return [line([-w / 2 + t, d / 2 - 0.003], [w / 2 - t, d / 2 - 0.003])];
+  },
+  build: (s: Size3) => buildSageHillsPainting(s, 'float'),
+};
+
+const coastalWavePaintingPortrait = defineItem({
+  ...COASTAL_WAVE_PAINTING_SHARED,
+  id: 'coastal-wave-impasto-painting-portrait',
+  name: 'Textured ocean wave & sand impasto painting — portrait',
+  tags: [...COASTAL_WAVE_PAINTING_SHARED.tags, 'portrait painting', 'vertical painting', 'tranh dọc'],
+  description:
+    'A vertical textured plaster and sand impasto coastal painting featuring cool misty seafoam above a sculpted white crashing wave with brushed caramel water curls and warm quartz-sand beach below, set in a slim natural oak gallery float frame.',
+  defaultSize: { w: 0.78, d: 0.04, h: 1.05 },
+  minSize: { w: 0.36, d: 0.025, h: 0.48 },
+  maxSize: { w: 1.6, d: 0.07, h: 2.1 },
+});
+
+const coastalWavePaintingLandscape = defineItem({
+  ...COASTAL_WAVE_PAINTING_SHARED,
+  id: 'coastal-wave-impasto-painting-landscape',
+  variantOf: 'coastal-wave-impasto-painting-portrait',
+  name: 'Textured ocean wave & sand impasto painting — landscape',
+  tags: [...COASTAL_WAVE_PAINTING_SHARED.tags, 'landscape painting', 'horizontal painting', 'tranh ngang'],
+  description:
+    'A horizontal textured plaster and sand impasto coastal painting featuring cool misty seafoam above a wide sculpted white crashing wave with brushed caramel water curls and warm quartz-sand beach below, set in a slim natural oak gallery float frame.',
+  defaultSize: { w: 1.2, d: 0.04, h: 0.82 },
+  minSize: { w: 0.48, d: 0.025, h: 0.34 },
+  maxSize: { w: 2.4, d: 0.07, h: 1.6 },
 });
 
 // ---------------------------------------------------------------------------
@@ -5498,6 +5764,8 @@ export default definePack({
     shoeTowelCabinet,
     sageWatercolorHillsPainting,
     earthToneGeometricPainting,
+    coastalWavePaintingPortrait,
+    coastalWavePaintingLandscape,
     waterfallDeskTvConsole,
     pillFloatingTvConsole,
     donutPouf,

@@ -3441,6 +3441,14 @@ Known limitations (also in README):
      mail & cognac card wallet, a forest-green baseball cap, house keys bunch (brass + silver + cognac leather fob),
      matte-black car smart key fob, employee ID badge on a navy lanyard, a natural canvas tote bag and a bottom-right
      wire basket with mail, sanitizer & coin pouch (done).
+328. Added `soft-curve-furniture:coastal-wave-impasto-painting-portrait` (`0.78 × 0.04 × 1.05 m`) and paired
+     `soft-curve-furniture:coastal-wave-impasto-painting-landscape` (`1.20 × 0.04 × 0.82 m`, `variantOf` portrait)
+     (**Textured ocean wave & sand impasto painting — portrait / landscape**, `packs/soft-curve-furniture.pack.ts`,
+     `category: 'decor'`, `group: 'Abstract paintings'`): procedural `coastal-wave-impasto` relief-shaded canvas
+     (`normalStrength: 1.15`) depicting cool misty grey-white seafoam, a sculpted white breaking impasto wave with
+     brushed caramel water curls and cast shadow, wet amber sand wash and fine-grained warm beach sand below, set in
+     a slim natural oak gallery float frame with `matted-frame` and `frameless-canvas` models + frame color variants
+     (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

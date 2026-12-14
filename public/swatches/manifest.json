@@ -3769,6 +3769,10 @@
    "file": "fb8d11f930b5bbad.webp",
    "tile": true
   },
+  "fbd444caf38346a6": {
+   "file": "fbd444caf38346a6.webp",
+   "tile": true
+  },
   "fc5f7026cc80a876": {
    "file": "fc5f7026cc80a876.webp",
    "tile": true
@@ -4540,6 +4544,7 @@
   "shelving:white-wicker": "7539955d442ecee4",
   "soft-curve-furniture:aged-stone-vase": "f65ee913da818b3d",
   "soft-curve-furniture:cap-forest-green": "f7f5055f48e92847",
+  "soft-curve-furniture:coastal-wave-impasto-art": "fbd444caf38346a6",
   "soft-curve-furniture:coffee-book-taupe": "bc50839a387df0d1",
   "soft-curve-furniture:earth-tone-geometric-art": "41d98a19a9d32b81",
   "soft-curve-furniture:navy-tennis-bag": "e902ba78c96ef896",

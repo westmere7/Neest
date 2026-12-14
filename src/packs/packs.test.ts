@@ -1647,6 +1647,21 @@ describe('pack models', () => {
     expect(boxOnly.some((p) => p.slot === 'grey')).toBe(false);
     expect(full.length).toBeGreaterThan(boxOnly.length + 15);
   });
+
+  it('builds coastal-wave-impasto-painting in both portrait and landscape variants with procedural impasto art', () => {
+    const portrait = ASSETS_BY_ID['soft-curve-furniture:coastal-wave-impasto-painting-portrait'];
+    const landscape = ASSETS_BY_ID['soft-curve-furniture:coastal-wave-impasto-painting-landscape'];
+    expect(portrait).toBeDefined();
+    expect(landscape).toBeDefined();
+    expect(portrait.defaultSize.h).toBeGreaterThan(portrait.defaultSize.w);
+    expect(landscape.defaultSize.w).toBeGreaterThan(landscape.defaultSize.h);
+    expect(landscape.variantOf).toBe('soft-curve-furniture:coastal-wave-impasto-painting-portrait');
+    expect(portrait.group).toBe(landscape.group);
+    expect(assetModels(portrait).map((m) => m.id)).toEqual(['gallery-float', 'matted-frame', 'frameless-canvas']);
+    expect(assetModels(landscape).map((m) => m.id)).toEqual(['gallery-float', 'matted-frame', 'frameless-canvas']);
+    expect(portrait.build(portrait.defaultSize).some((p) => p.slot === 'art')).toBe(true);
+    expect(landscape.build(landscape.defaultSize).some((p) => p.slot === 'art')).toBe(true);
+  });
 });
 
 describeAssetChecks(packItems);
