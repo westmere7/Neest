@@ -739,11 +739,11 @@ function buildWireRackWorkshopProps(size: Size3): Part[] {
     );
   }
 
-  // ── 2. Top tier: Milwaukee PACKOUT red & black modular toolbox + cordless drill & SDS-Plus rotary hammer ──
+  // ── 2. Second tier: Milwaukee PACKOUT red & black modular toolbox ──
   const tbW = Math.min(0.50, (px - 0.02) * 2);
   const tbD = Math.min(0.33, (pz - 0.018) * 2);
-  const tbH = 0.22;
-  const baseY = yOn(3) + 0.002;
+  const tbH = Math.min(0.22, gap - 0.045);
+  const baseY = yOn(1) + 0.002;
   const lidY0 = baseY + tbH * 0.74;
   const lidY1 = baseY + tbH * 0.94;
   const cleatY1 = baseY + tbH;
@@ -788,9 +788,9 @@ function buildWireRackWorkshopProps(size: Size3): Part[] {
     }
   }
 
-  // Power tools resting cleanly on top of the black lid (scaled smoothly to toolbox size).
-  const s = Math.min(tbW / 0.56, tbD / 0.41, 0.88);
-  const ty0 = cleatY1 + 0.002;
+  // ── 3. Third tier: Milwaukee M18 FUEL cordless drill/driver & SDS-Plus rotary hammer (top tier clear) ──
+  const s = Math.min(tbW / 0.56, tbD / 0.41, (gap - 0.045) / 0.225, 0.94);
+  const ty0 = yOn(2) + 0.002;
   const tz = 0.01 * s;
 
   // Left: Milwaukee M18 FUEL cordless hammer drill/driver.
@@ -882,7 +882,7 @@ const wireRack = defineItem({
     },
     {
       id: 'milwaukee-workshop',
-      name: 'White boxes below + Milwaukee power tool kit on top',
+      name: 'White boxes, Milwaukee toolbox (tier 2) & drills (tier 3)',
       slots: [
         matSlot('boxLid', 'White box lids', 'paint-pure-white'),
         matSlot('toolRed', 'Milwaukee red case & tools', 'milwaukee-red'),

@@ -1635,13 +1635,20 @@ describe('pack models', () => {
     const emptyRack = withModel(wireRack, 'empty-rack').build(wireRack.defaultSize);
     expect(emptyRack.every((p) => p.slot === 'wire')).toBe(true);
 
-    // Milwaukee workshop model puts white lidded boxes on the bottom tier and the Milwaukee tool kit on the top tier.
+    // Milwaukee workshop model: white boxes on tier 1, red toolbox on tier 2, drills on tier 3, top tier clear.
     const workshop = withModel(wireRack, 'milwaukee-workshop').build(wireRack.defaultSize);
     expect(workshop.some((p) => p.slot === 'boxLid')).toBe(true);
     expect(workshop.some((p) => p.slot === 'toolRed')).toBe(true);
     expect(workshop.some((p) => p.slot === 'toolGrey')).toBe(true);
     expect(workshop.some((p) => p.slot === 'cooker')).toBe(false);
     expect(workshop.some((p) => p.slot === 'jars')).toBe(false);
+    const toolboxMinY = Math.min(...workshop.filter((p) => p.slot === 'toolSteel').map((p) => worldBounds(p).min[1]));
+    const drillsMinY = Math.min(...workshop.filter((p) => p.slot === 'toolGrey').map((p) => worldBounds(p).min[1]));
+    expect(toolboxMinY).toBeGreaterThan(0.45);
+    expect(toolboxMinY).toBeLessThan(0.65);
+    expect(drillsMinY).toBeGreaterThan(0.85);
+    expect(drillsMinY).toBeLessThan(1.2);
+    expect(workshop.filter((p) => p.slot !== 'wire' && worldBounds(p).min[1] >= topTierY - 0.01)).toHaveLength(0);
   });
 
   it('builds soft-curve-furniture:power-tool-kit-box with red/black modular case, cordless drill & rotary hammer', () => {

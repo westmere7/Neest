@@ -2321,6 +2321,14 @@
    "file": "desk-standing.webp",
    "fp": "15812d28c9ad3675"
   },
+  "desk@model:no-drawers": {
+   "file": "desk_model_no-drawers.webp",
+   "fp": "8858a9133ac47d4b"
+  },
+  "desk@model:right-one-drawer": {
+   "file": "desk_model_right-one-drawer.webp",
+   "fp": "cc8476e801375468"
+  },
   "dining-chair": {
    "file": "dining-chair.webp",
    "fp": "5fe6da16899c6c47"
@@ -5707,7 +5715,7 @@
   },
   "studio-living:black-wire-kitchen-rack@model:milwaukee-workshop": {
    "file": "studio-living_black-wire-kitchen-rack_model_milwaukee-workshop.webp",
-   "fp": "935aeccab8cdc1c5"
+   "fp": "83b3bc07c20c8e7a"
   },
   "studio-living:compact-kitchenette": {
    "file": "studio-living_compact-kitchenette.webp",

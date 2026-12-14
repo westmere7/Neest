@@ -110,56 +110,47 @@ function deskLayout({ w, d, h }: Size3) {
   return { t, leg, legX, legZ, pedW, pedX0, pedX1, kneeX0, kneeX1, cx, padW, padD, padZ1, yU: h - t };
 }
 
-const desk = defineAsset({
-  id: 'desk',
-  name: 'Desk',
-  category: 'office',
-  type: 'surfaces',
-  group: 'Desks',
-  tags: ['desk', 'workstation', 'writing desk', 'table', 'work'],
-  defaultSize: { w: 1.4, d: 0.7, h: 0.75 },
-  minSize: { w: 0.8, d: 0.5, h: 0.65 },
-  maxSize: { w: 2.4, d: 1.0, h: 1.25 },
-  wallSnap: true,
-  slots: [matSlot('top', 'Top & drawers', 'wood-oak-light'), matSlot('frame', 'Frame & pulls', 'metal-black-matte'), ITEMS],
-  build: (size) => {
-    const { w, d, h } = size;
-    const L = deskLayout(size);
-    const { leg, legX, legZ, yU } = L;
-    const parts: Part[] = [span('top', [-w / 2, w / 2], [yU, h], [-d / 2, d / 2], { bevel: 0.004 })];
-    // Frame: four legs with levelling feet, side aprons, a back rail and low side stretchers.
-    for (const x of [-legX, legX]) {
-      for (const z of [-legZ, legZ]) {
-        parts.push(span('frame', [x - leg / 2, x + leg / 2], [0.008, yU], [z - leg / 2, z + leg / 2], { plan: false }));
-        parts.push(vcyl('frame', x, z, 0, 0.008, 0.016, { plan: false }));
-      }
-      parts.push(span('frame', [x - 0.012, x + 0.012], [yU - 0.06, yU], [-legZ, legZ], { plan: false }));
-      parts.push(span('frame', [x - 0.01, x + 0.01], [0.12, 0.145], [-legZ, legZ], { plan: false }));
+type DeskDrawerMode = 'standard' | 'no-drawers' | 'right-one-drawer';
+
+function buildDesk(size: Size3, mode: DeskDrawerMode): Part[] {
+  const { w, d, h } = size;
+  const L = deskLayout(size);
+  const { leg, legX, legZ, yU } = L;
+  const parts: Part[] = [span('top', [-w / 2, w / 2], [yU, h], [-d / 2, d / 2], { bevel: 0.004 })];
+  // Frame: four legs with levelling feet, side aprons, a back rail and low side stretchers.
+  for (const x of [-legX, legX]) {
+    for (const z of [-legZ, legZ]) {
+      parts.push(span('frame', [x - leg / 2, x + leg / 2], [0.008, yU], [z - leg / 2, z + leg / 2], { plan: false }));
+      parts.push(vcyl('frame', x, z, 0, 0.008, 0.016, { plan: false }));
     }
-    parts.push(span('frame', [-legX, legX], [yU - 0.06, yU], [-legZ - 0.012, -legZ + 0.008], { plan: false }));
-    // Cable tray hung under the back of the top, with a cable dropping down the rear leg.
-    const tw = Math.min(0.8, w * 0.5) / 2;
-    const tz0 = -d / 2 + 0.07;
-    const tz1 = tz0 + 0.11;
-    const ty = yU - 0.11;
-    parts.push(
-      span('frame', [-tw, tw], [ty, ty + 0.003], [tz0, tz1], { plan: false }),
-      span('frame', [-tw, tw], [ty, ty + 0.06], [tz1 - 0.003, tz1], { plan: false }),
-      span('frame', [-tw, tw], [ty, ty + 0.045], [tz0, tz0 + 0.003], { plan: false }),
-      span('top', [-tw + 0.05, -tw + 0.35], [ty + 0.003, ty + 0.04], [tz0 + 0.02, tz0 + 0.07], { plan: false }),
-      ...rodPath(
-        'frame',
-        [
-          [tw - 0.02, ty + 0.02, tz0 + 0.04],
-          [legX - 0.05, ty - 0.08, -legZ + 0.03],
-          [legX - 0.04, 0.01, -legZ + 0.03],
-        ],
-        0.004,
-      ),
-    );
+    parts.push(span('frame', [x - 0.012, x + 0.012], [yU - 0.06, yU], [-legZ, legZ], { plan: false }));
+    parts.push(span('frame', [x - 0.01, x + 0.01], [0.12, 0.145], [-legZ, legZ], { plan: false }));
+  }
+  parts.push(span('frame', [-legX, legX], [yU - 0.06, yU], [-legZ - 0.012, -legZ + 0.008], { plan: false }));
+  // Cable tray hung under the back of the top, with a cable dropping down the rear leg.
+  const tw = Math.min(0.8, w * 0.5) / 2;
+  const tz0 = -d / 2 + 0.07;
+  const tz1 = tz0 + 0.11;
+  const ty = yU - 0.11;
+  parts.push(
+    span('frame', [-tw, tw], [ty, ty + 0.003], [tz0, tz1], { plan: false }),
+    span('frame', [-tw, tw], [ty, ty + 0.06], [tz1 - 0.003, tz1], { plan: false }),
+    span('frame', [-tw, tw], [ty, ty + 0.045], [tz0, tz0 + 0.003], { plan: false }),
+    span('top', [-tw + 0.05, -tw + 0.35], [ty + 0.003, ty + 0.04], [tz0 + 0.02, tz0 + 0.07], { plan: false }),
+    ...rodPath(
+      'frame',
+      [
+        [tw - 0.02, ty + 0.02, tz0 + 0.04],
+        [legX - 0.05, ty - 0.08, -legZ + 0.03],
+        [legX - 0.04, 0.01, -legZ + 0.03],
+      ],
+      0.004,
+    ),
+  );
+  const zf = d / 2 - 0.035;
+  if (mode === 'standard') {
     // Slim pencil drawer centred over the knee space.
     const dw = Math.min(0.55, (L.kneeX1 - L.kneeX0) * 0.6) / 2;
-    const zf = d / 2 - 0.035;
     parts.push(
       span('top', [L.cx - dw, L.cx + dw], [yU - 0.07, yU], [tz1 + 0.02, zf], { plan: false }),
       span('top', [L.cx - dw, L.cx + dw], [yU - 0.072, yU - 0.003], [zf, zf + 0.016], { bevel: 0.002, plan: false }),
@@ -175,14 +166,43 @@ const desk = defineAsset({
         parts.push(...barPull('frame', [(L.pedX0 + L.pedX1) / 2, y1 - 0.04, zf + 0.016], 0.14, { stand: 0.02, r: 0.0045 }));
       }
     }
-    // Desk pad, notebook and pen on top.
-    const padZ0 = L.padZ1 - L.padD;
-    parts.push(span('items', [L.cx - L.padW / 2, L.cx + L.padW / 2], [h, h + 0.003], [padZ0, L.padZ1], { bevel: 0.001, plan: false }));
-    if (L.padW > 0.4) {
-      parts.push(...notebookAndPen('frame', 'items', [L.cx - L.padW / 2 + 0.12, (padZ0 + L.padZ1) / 2], h + 0.003, 0.22));
-    }
-    return parts;
-  },
+  } else if (mode === 'right-one-drawer') {
+    // Single hanging drawer on the right side only.
+    const rw = L.pedW > 0 ? L.pedW : clamp(w * 0.34, 0.28, 0.38);
+    const rx1 = L.pedX1;
+    const rx0 = rx1 - rw;
+    const py0 = yU - 0.17;
+    parts.push(span('top', [rx0, rx1], [py0, yU], [tz1 + 0.01, zf], { plan: false }));
+    parts.push(...fronts('top', 'frame', [{ x: [rx0, rx1], y: [py0, yU - 0.002] }], zf, 0.016, 0));
+    parts.push(...barPull('frame', [(rx0 + rx1) / 2, yU - 0.042, zf + 0.016], Math.min(0.14, rw * 0.45), { stand: 0.02, r: 0.0045 }));
+  }
+  // Desk pad, notebook and pen on top.
+  const padZ0 = L.padZ1 - L.padD;
+  parts.push(span('items', [L.cx - L.padW / 2, L.cx + L.padW / 2], [h, h + 0.003], [padZ0, L.padZ1], { bevel: 0.001, plan: false }));
+  if (L.padW > 0.4) {
+    parts.push(...notebookAndPen('frame', 'items', [L.cx - L.padW / 2 + 0.12, (padZ0 + L.padZ1) / 2], h + 0.003, 0.22));
+  }
+  return parts;
+}
+
+const desk = defineAsset({
+  id: 'desk',
+  name: 'Desk',
+  category: 'office',
+  type: 'surfaces',
+  group: 'Desks',
+  tags: ['desk', 'workstation', 'writing desk', 'table', 'work'],
+  defaultSize: { w: 1.4, d: 0.7, h: 0.75 },
+  minSize: { w: 0.8, d: 0.5, h: 0.65 },
+  maxSize: { w: 2.4, d: 1.0, h: 1.25 },
+  wallSnap: true,
+  slots: [matSlot('top', 'Top & drawers', 'wood-oak-light'), matSlot('frame', 'Frame & pulls', 'metal-black-matte'), ITEMS],
+  build: (size) => buildDesk(size, 'standard'),
+  models: [
+    { id: 'standard', name: 'Pencil drawer & 2-drawer pedestal' },
+    { id: 'right-one-drawer', name: 'Single drawer on the right', build: (size) => buildDesk(size, 'right-one-drawer') },
+    { id: 'no-drawers', name: 'No drawers (clean desk)', build: (size) => buildDesk(size, 'no-drawers') },
+  ],
   planDetail: (size) => {
     const L = deskLayout(size);
     const z0 = L.padZ1 - L.padD;

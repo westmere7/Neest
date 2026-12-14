@@ -409,8 +409,9 @@ describe('guest export data', () => {
   it('hides hanging fixtures, not the building, while orbiting', () => {
     expect(isCeilingItem({ mount: 'ceiling', type: 'lighting' })).toBe(true);
     expect(isCeilingItem({ mount: 'ceiling', type: 'appliances' })).toBe(true);
-    // Beams, soffits, arches and portals are structure.
+    // Beams, soffits, arches and portals are structure; hanging plants stay visible anywhere.
     expect(isCeilingItem({ mount: 'ceiling', type: 'structure' })).toBe(false);
+    expect(isCeilingItem({ mount: 'ceiling', type: 'plants' })).toBe(false);
     expect(isCeilingItem({ mount: 'wall', type: 'lighting' })).toBe(false);
     expect(isCeilingItem(null)).toBe(false);
   });

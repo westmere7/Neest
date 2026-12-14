@@ -3451,9 +3451,17 @@ Known limitations (also in README):
      (done).
 329. Added two new models to `studio-living:black-wire-kitchen-rack` (`packs/studio-living.pack.ts`, keeping default
      `kitchen-baskets` unchanged): `empty-rack` (**Empty wire rack**, bare 4-tier matte-black wire shelving frame) and
-     `milwaukee-workshop` (**White boxes below + Milwaukee power tool kit on top**, 3 minimalist white lidded storage
-     boxes on the bottom tier and a red/black Milwaukee PACKOUT modular toolbox topped with a cordless drill/driver
-     and SDS-Plus rotary hammer on the top tier) (done).
+     `milwaukee-workshop` (**White boxes, Milwaukee toolbox (tier 2) & drills (tier 3)**, 3 minimalist white lidded
+     storage boxes on tier 1, the red/black Milwaukee PACKOUT modular toolbox on tier 2, and the cordless drill/driver
+     + SDS-Plus rotary hammer on tier 3, leaving the top tier clear) (done).
+330. Kept hanging plants (such as `plant-hanging-pothos` and all ceiling-mounted `plants` assets) always visible when
+     ceilings / ceiling fixtures are hidden: `isAssetHidden` now exempts `category === 'plants'` from `CEILING_CATEGORY`
+     (they remain toggleable via their own `plants` category chip), and `isCeilingItem` exempts `type === 'plants'` so
+     the guest walkthrough also keeps hanging plants visible while orbiting with ceilings off (`src/data/assets/catalog.ts`,
+     `src/data/assets/catalog.test.ts`, `src/features/exports/guestExport.test.ts`) (done).
+331. Added two drawer-layout models to built-in `desk` (**Desk**, `src/data/assets/office.ts`, keeping `standard`
+     pencil drawer + 2-drawer right pedestal as default): `right-one-drawer` (**Single drawer on the right**, 1 hanging
+     drawer on the right side only) and `no-drawers` (**No drawers (clean desk)**, clean open space underneath) (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

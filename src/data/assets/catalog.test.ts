@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { ASSET_CATALOG, ASSET_CATEGORY_LABELS, ASSET_CATEGORY_ORDER, ASSET_TYPE_LABELS, ASSET_TYPE_ORDER, ASSETS_BY_ID } from './catalog';
+import {
+  ASSET_CATALOG,
+  ASSET_CATEGORY_LABELS,
+  ASSET_CATEGORY_ORDER,
+  ASSET_TYPE_LABELS,
+  ASSET_TYPE_ORDER,
+  ASSETS_BY_ID,
+  CEILING_CATEGORY,
+  isAssetHidden,
+  isCeilingItem,
+} from './catalog';
 import { describeAssetChecks, worldBounds } from './assetChecks';
+import { assetModels, withModel } from './models';
 import type { AssetCategory, AssetType, Part } from './types';
 
 const MIN_PER_CATEGORY: Record<Exclude<AssetCategory, 'custom'>, number> = {
@@ -114,5 +125,27 @@ describe('parametric behaviour', () => {
     const wall = ASSETS_BY_ID['kitchen-wall-cabinet'];
     expect(wall.mount).toBe('wall');
     expect(wall.defaultElevation).toBeCloseTo(1.45, 2);
+  });
+
+  it('keeps hanging plants visible when ceiling items are hidden', () => {
+    const pothos = ASSETS_BY_ID['plant-hanging-pothos'];
+    const pendant = ASSETS_BY_ID['pendant-lamp'];
+    expect(pothos).toBeDefined();
+    expect(pendant).toBeDefined();
+    expect(isAssetHidden(pothos, [CEILING_CATEGORY])).toBe(false);
+    expect(isAssetHidden(pothos, ['plants'])).toBe(true);
+    expect(isAssetHidden(pendant, [CEILING_CATEGORY])).toBe(true);
+    expect(isCeilingItem(pothos)).toBe(false);
+    expect(isCeilingItem(pendant)).toBe(true);
+  });
+
+  it('desk offers standard, right-one-drawer and no-drawers models', () => {
+    const desk = ASSETS_BY_ID['desk'];
+    expect(assetModels(desk).map((m) => m.id)).toEqual(['standard', 'right-one-drawer', 'no-drawers']);
+    const std = withModel(desk, 'standard').build(desk.defaultSize);
+    const one = withModel(desk, 'right-one-drawer').build(desk.defaultSize);
+    const none = withModel(desk, 'no-drawers').build(desk.defaultSize);
+    expect(std.length).toBeGreaterThan(one.length);
+    expect(one.length).toBeGreaterThan(none.length);
   });
 });

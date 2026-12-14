@@ -76,24 +76,26 @@ const BUILT_IN_BY_ID = new Map(ASSET_CATALOG.map((a) => [a.id, a]));
 export const builtInAsset = (id: string): AssetDefinition | undefined => BUILT_IN_BY_ID.get(id);
 
 /**
- * Special entry in `render.hiddenCategories`: hides every ceiling-mounted item (pendants, fans,
- * ceiling lights…) whatever its room, while their light keeps shining.
+ * Special entry in `render.hiddenCategories`: hides ceiling-mounted fixtures (pendants, fans,
+ * ceiling lights…) whatever their room, while their light keeps shining. Hanging plants stay
+ * visible (they are controlled by their own `plants` category chip).
  */
 export const CEILING_CATEGORY = 'ceiling';
 
 /** Whether an asset is hidden by the render settings' category filter. */
 export function isAssetHidden(asset: Pick<AssetDefinition, 'category' | 'mount'> | null | undefined, hidden: readonly string[]): boolean {
   if (!asset || !hidden.length) return false;
-  return hidden.includes(asset.category) || (asset.mount === 'ceiling' && hidden.includes(CEILING_CATEGORY));
+  return hidden.includes(asset.category) || (asset.mount === 'ceiling' && asset.category !== 'plants' && hidden.includes(CEILING_CATEGORY));
 }
 
 /**
- * A fixture hanging from the ceiling (pendants, ceiling lights, fans, hanging plants, projectors):
- * ceiling-mounted and not part of the building. Structure items (beams, soffits, arches, portals) are not.
+ * A fixture hanging from the ceiling (pendants, ceiling lights, fans, projectors):
+ * ceiling-mounted and neither building structure (beams, soffits, arches, portals) nor hanging
+ * plants (which users hang freely on walls, shelves, balconies or ceilings).
  * The guest walkthrough hides these while orbiting so the view from above stays clear.
  */
 export function isCeilingItem(asset: Pick<AssetDefinition, 'mount' | 'type'> | null | undefined): boolean {
-  return !!asset && asset.mount === 'ceiling' && asset.type !== 'structure';
+  return !!asset && asset.mount === 'ceiling' && asset.type !== 'structure' && asset.type !== 'plants';
 }
 
 export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
