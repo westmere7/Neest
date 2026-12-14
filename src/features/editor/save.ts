@@ -5,12 +5,19 @@ import { useLiveStore, type LiveState } from '@/sync/live';
 import { saveNow, useSaveStore } from '../projects/projectService';
 
 /** Where a shared project's changes stand: they go to the team's server as they are made, no Save needed. */
-export function teamSaveState(live: Pick<LiveState, 'status' | 'pending'>): { label: string; detail: string; ok: boolean } {
+export function teamSaveState(
+  live: Pick<LiveState, 'status' | 'pending'> & { error?: string | null },
+): { label: string; detail: string; ok: boolean } {
   if (live.status === 'live' && live.pending === 0)
     return { label: 'Saved to the team', detail: 'Every change goes to the team server as you make it; everyone sees it.', ok: true };
   if (live.status === 'live') return { label: 'Sending to the team…', detail: 'Your last changes are on their way to the team server.', ok: true };
   if (live.status === 'signin') return { label: 'Sign in to save to the team', detail: 'Changes stay in this browser until you sign in.', ok: false };
-  if (live.status === 'error') return { label: 'Not saved to the team', detail: 'The team server refused the connection; changes stay in this browser.', ok: false };
+  if (live.status === 'error')
+    return {
+      label: 'Not saved to the team',
+      detail: live.error ? `${live.error} Changes stay in this browser.` : 'The team server refused the connection; changes stay in this browser.',
+      ok: false,
+    };
   return { label: 'Offline · will send to the team', detail: 'Changes are kept in this browser and sent when the connection is back.', ok: false };
 }
 

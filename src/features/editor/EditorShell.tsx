@@ -203,7 +203,8 @@ function SaveIndicator() {
 function TeamSaveIndicator() {
   const status = useLiveStore((s) => s.status);
   const pending = useLiveStore((s) => s.pending);
-  const team = teamSaveState({ status, pending });
+  const error = useLiveStore((s) => s.error);
+  const team = teamSaveState({ status, pending, error });
   return (
     <span className={`save-indicator state-${team.ok ? 'saved' : 'error'}`} role="status" aria-live="polite" title={team.detail} data-testid="save-indicator">
       {pending > 0 && status === 'live' ? <Loader2 size={13} className="spin" /> : team.ok ? <Check size={13} /> : <AlertTriangle size={13} />}

@@ -6,7 +6,7 @@ import { MAX_MESSAGE_BYTES, type ClientMessage, type Peer, type Presence, type S
 import { preferenceRepository } from '@/storage/indexeddb/db';
 import { useProjectStore } from '@/state/projectStore';
 import { useEditorStore } from '@/state/editorStore';
-import { SYNC_URL, authHeaders, httpBase, useAuthStore, type SessionUser } from './auth';
+import { SYNC_URL, authHeaders, httpBase, signOut, useAuthStore, type SessionUser } from './auth';
 
 export { SYNC_URL };
 
@@ -65,10 +65,23 @@ export function liveLink(room: LiveRoom): string {
   return `${window.location.origin}${window.location.pathname}#/live/${room.room}/${room.key}`;
 }
 
+type RoomErrorCode = 'auth' | 'denied' | 'transient';
+
+class RoomError extends Error {
+  constructor(
+    public readonly code: RoomErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** A message for a failed server call. */
-async function failure(res: Response): Promise<Error> {
+async function failure(res: Response): Promise<RoomError> {
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
-  return new Error(res.status === 401 ? 'Please sign in again.' : (body?.error ?? `The sync server answered ${res.status}.`));
+  if (res.status === 401) return new RoomError('auth', 'Please sign in again.');
+  if (res.status === 403 || res.status === 404) return new RoomError('denied', body?.error ?? 'This live link is not valid (unknown room or wrong key).');
+  return new RoomError(res.status >= 500 ? 'transient' : 'denied', body?.error ?? `The sync server answered ${res.status}.`);
 }
 
 /** Shares a project with the team: creates a room holding its current version. */
@@ -90,8 +103,17 @@ export async function createRoom(project: Project): Promise<LiveRoom> {
  */
 export async function fetchRoom(room: LiveRoom, show?: string, prev?: Project): Promise<{ seq: number; project: Project; missing: string[] }> {
   // A server that does not answer must not keep the editor waiting.
-  const res = await fetch(`${httpBase()}/rooms/${room.room}/doc?key=${encodeURIComponent(room.key)}`, { cache: 'no-store', headers: authHeaders(), signal: AbortSignal.timeout(10000) });
-  if (res.status === 403) throw new Error('This live link is not valid (unknown room or wrong key).');
+  let res: Response;
+  try {
+    res = await fetch(`${httpBase()}/rooms/${room.room}/doc?key=${encodeURIComponent(room.key)}`, {
+      cache: 'no-store',
+      headers: authHeaders(),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (e) {
+    throw new RoomError('transient', e instanceof Error ? e.message : 'Could not reach the team server.');
+  }
+  if (res.status === 403 || res.status === 404) throw new RoomError('denied', 'This live link is not valid (unknown room or wrong key).');
   if (!res.ok) throw await failure(res);
   const { seq, doc } = (await res.json()) as { seq: number; doc: ProjectDoc };
   return { seq, project: fromDoc(doc, show ?? doc.optionOrder[0] ?? 'default', prev), missing: missingPlanKeys(doc) };
@@ -160,6 +182,9 @@ class LiveSession {
    */
   private incoming = new Map<string, WireOp[] | null>();
   private incomingScheduled = false;
+  /** True once the initial room document has been fetched and editor listeners attached. */
+  private booted = false;
+  private booting = false;
 
   constructor(
     private room: LiveRoom,
@@ -168,17 +193,68 @@ class LiveSession {
 
   async start(): Promise<void> {
     useLiveStore.setState({ status: 'connecting', room: this.room, you: null, peers: {}, error: null, pending: 0 });
+    // Back online, or back to this tab after the computer/phone slept: reconnect now instead of at the next retry.
+    const wake = () => {
+      if (this.stopped) return;
+      if (!this.booted) {
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = null;
+        this.retry = 0;
+        void this.bootstrap();
+        return;
+      }
+      if (this.ws && Date.now() - this.lastHeard > DEAD_MS) this.lost(this.ws);
+      else if (!this.ws) {
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = null;
+        this.retry = 0;
+        this.connect();
+      }
+    };
+    const onVisible = () => document.visibilityState === 'visible' && wake();
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', onVisible);
+    this.unsubs.push(() => window.removeEventListener('online', wake));
+    this.unsubs.push(() => document.removeEventListener('visibilitychange', onVisible));
+    await this.bootstrap();
+  }
+
+  private async bootstrap(): Promise<void> {
+    if (this.stopped || this.booted || this.booting) return;
+    this.booting = true;
     const store = useProjectStore.getState();
     const current = store.project;
     try {
       const { seq, project, missing } = await fetchRoom(this.room, current ? viewedOption(current) : undefined, current ?? undefined);
+      this.booting = false;
       if (this.stopped) return;
+      this.booted = true;
+      this.retry = 0;
       this.seq = seq;
       this.missing = new Set(missing);
       // The room is the shared truth: show its version (local history starts afresh).
       store.load(project);
     } catch (e) {
-      useLiveStore.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) });
+      this.booting = false;
+      if (this.stopped) return;
+      const code: RoomErrorCode = e instanceof RoomError ? e.code : 'transient';
+      const message = e instanceof Error ? e.message : String(e);
+      if (code === 'auth') {
+        void signOut();
+        useLiveStore.setState({ status: 'signin', error: message });
+        return;
+      }
+      if (code === 'denied') {
+        useLiveStore.setState({ status: 'error', error: message });
+        return;
+      }
+      // Transient network/timeout/5xx failure: stay in offline mode and retry automatically with backoff.
+      useLiveStore.setState({ status: 'offline', error: message });
+      const delay = Math.min(15000, 1000 * 2 ** this.retry++);
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        void this.bootstrap();
+      }, delay);
       return;
     }
     this.unsubs.push(useProjectStore.getState().onLocalOps((ops) => this.queue(ops)));
@@ -192,21 +268,6 @@ class LiveSession {
         else if (!s.tx && prev.tx) queueMicrotask(() => this.endPreview());
       }),
     );
-    // Back online, or back to this tab after the computer slept: reconnect now instead of at the next retry.
-    const wake = () => {
-      if (this.stopped) return;
-      if (this.ws && Date.now() - this.lastHeard > DEAD_MS) this.lost(this.ws);
-      else if (!this.ws) {
-        if (this.retryTimer) clearTimeout(this.retryTimer);
-        this.retry = 0;
-        this.connect();
-      }
-    };
-    const onVisible = () => document.visibilityState === 'visible' && wake();
-    window.addEventListener('online', wake);
-    document.addEventListener('visibilitychange', onVisible);
-    this.unsubs.push(() => window.removeEventListener('online', wake));
-    this.unsubs.push(() => document.removeEventListener('visibilitychange', onVisible));
     this.connect();
   }
 

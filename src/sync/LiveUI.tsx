@@ -237,6 +237,22 @@ export function LiveDialog({ onClose }: { onClose: () => void }) {
             <Button variant="ghost" onClick={() => void stop()}>
               Stop live editing here
             </Button>
+            {(status === 'error' || status === 'offline') && (
+              <Button
+                variant="default"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await startLive(project.id);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? 'Reconnecting…' : 'Reconnect'}
+              </Button>
+            )}
             <Button variant="primary" onClick={onClose}>
               Done
             </Button>

@@ -3418,6 +3418,12 @@ Known limitations (also in README):
      arches, flat lipped steel trays, black rubber feet, and 6 matte-black rubber hex dumbbells lined up three across
      front-to-back on both top and bottom tiers (`full-six` default, plus `bottom-single` and `empty-rack` models and
      black/cream/sage rack variants) (done).
+324. Hardened live-editing reconnect & error reporting (`src/sync/live.ts`, `src/sync/LiveUI.tsx`,
+     `src/features/editor/save.ts`, `src/features/editor/EditorShell.tsx`): classified `fetchRoom` failures into
+     `auth` (401 → signs out & sets `signin`), `denied` (403/404 → permanent `error` with real reason shown in
+     `teamSaveState`), and `transient` (network/timeout/5xx → stays `offline` and auto-retries with exponential backoff
+     plus instant retry on `online` / tab wake instead of getting stuck permanently in `error`); added a 1-tap
+     **Reconnect** button in `LiveDialog` when offline or errored (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

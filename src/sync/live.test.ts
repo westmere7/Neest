@@ -336,4 +336,41 @@ describe('live sessions: two people through a room', () => {
     expect(a.live.useLiveStore.getState().status).toBe('live');
     a.live.stopLive();
   });
+
+  it('retries initial fetch automatically after a transient network outage instead of staying stuck in error', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const origFetch = globalThis.fetch;
+    let attempts = 0;
+    globalThis.fetch = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      attempts++;
+      if (attempts === 1) throw new TypeError('Load failed');
+      return origFetch(...args);
+    }) as typeof fetch;
+
+    const a = await person('Alice', 'prj_live');
+    expect(attempts).toBe(1);
+    expect(a.live.useLiveStore.getState().status).toBe('offline');
+    // Automatically retries after 1 s and transitions to live once the server answers.
+    await vi.advanceTimersByTimeAsync(1_100);
+    for (let i = 0; i < 3; i++) {
+      a.socket()?.pump();
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    expect(attempts).toBe(2);
+    expect(a.live.useLiveStore.getState().status).toBe('live');
+    a.live.stopLive();
+  });
+
+  it('switches to signin on 401 and keeps 403 as a permanent error', async () => {
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ error: 'Expired' }), { status: 401 })) as typeof fetch;
+    const a = await person('Alice', 'prj_live');
+    expect(a.live.useLiveStore.getState().status).toBe('signin');
+    a.live.stopLive();
+
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ error: 'Unknown room' }), { status: 403 })) as typeof fetch;
+    const b = await person('Bob', 'prj_live');
+    expect(b.live.useLiveStore.getState().status).toBe('error');
+    expect(b.live.useLiveStore.getState().error).toMatch(/not valid/i);
+    b.live.stopLive();
+  });
 });
