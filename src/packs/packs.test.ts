@@ -1220,16 +1220,20 @@ describe('pack models', () => {
     expect(desk.params?.map((p) => p.id)).toEqual(['mainLength', 'returnLength', 'mainDepth', 'returnWidth', 'drawerWidth']);
 
     const checkDesk = (parts: ReturnType<typeof desk.build>) => {
-      // 5 floor-standing white legs (2 on left end, 1 back-left corner, 2 on right end).
+      // 5 floor-standing square white legs (2 aligned on left end, 1 back-left corner, 2 on right end).
       const legFeet = parts.filter((p) => p.slot === 'legs' && worldBounds(p).min[1] <= 0.001);
       expect(legFeet).toHaveLength(5);
-      // Only 1 under-desk drawer (on the left return wing, exact 40 cm wide along Z, zero white body under the right wing).
+      expect(legFeet.every((p) => p.shape === 'box')).toBe(true);
+      // Only 1 under-desk drawer on the left return wing, exact 40 cm wide along Z, anchored flush beside the left-end square legs.
       const bodyParts = parts.filter((p) => p.slot === 'body');
       expect(bodyParts.length).toBeGreaterThan(0);
       expect(bodyParts.every((p) => worldBounds(p).max[0] < 0)).toBe(true);
       const drawerBottom = bodyParts.find((p) => p.shape === 'box' && worldBounds(p).max[1] - worldBounds(p).min[1] < 0.02)!;
       const b = worldBounds(drawerBottom);
       expect(b.max[2] - b.min[2]).toBeCloseTo(0.4, 3);
+      // Drawer's front-most (+Z) edge stays within ~4 mm of the inner face of the two front-left square legs.
+      const frontLeftLegMinZ = Math.max(...legFeet.map((p) => worldBounds(p).min[2]));
+      expect(frontLeftLegMinZ - b.max[2]).toBeCloseTo(0.004, 3);
     };
 
     checkDesk(desk.build(desk.defaultSize));

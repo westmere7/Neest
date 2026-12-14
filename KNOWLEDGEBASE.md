@@ -3397,6 +3397,10 @@ Known limitations (also in README):
      default `open-right` and mirrored `open-left` models (draped scarf, yellow smiley charm, cream headphones, reed
      diffuser, white desk clock, framed portrait on book, potted mini cactus, postcard print, retro flip clock,
      Bluetooth speaker and compact camera), plus an `open-clean` empty-shelves model (done).
+320. Updated `l-desks:soft-curve-avocado-l-desk-left` / `-right` (**Soft-curve two-person L desk**,
+     `packs/l-desks.pack.ts`): replaced the tapered round legs with straight square-section white legs (`4.2 × 4.2 cm`)
+     and anchored the 40 cm left-wing under-desk drawer flush right up against the aligned pair of end square legs
+     (`4 mm` clearance) so it stays glued beside the legs across every resize and Shape Editor length change (done).
 319. "Add LG LDT14BLA4 with its accurate specs" → `branded-appliances-vn:lg-ldt14bla4` (**LG LDT14BLA4 QuadWash TrueSteam
      dishwasher**, `packs/branded-appliances-vn.pack.ts` 1.2.0, group Cleaning): freestanding 600 × 850 × 600 mm (W × H × D),
      matte black worktop, cabinet and flat door, a flush black control strip across the top of the door with a lit

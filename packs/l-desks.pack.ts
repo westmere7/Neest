@@ -405,13 +405,16 @@ function softCurveGeo(size: Size3, params?: ParamValues) {
   const icx = xi + rIn;
   const icz = zi + rIn;
 
-  // Single 40 cm drawer on the left (return) wing — keeps its fixed 40 cm width when desk length changes.
-  const retZone: V2 = [icz + 0.012, zF - rOut - 0.012];
-  const zoneSpan = Math.max(0.22, retZone[1] - retZone[0]);
+  // Single 40 cm drawer on the left (return) wing, anchored flush right up against the left-end square legs across all resizes.
+  const legIn = 0.068;
+  const legFront = Math.max(0.072, rOut + 0.004);
+  const legHalf = 0.021;
+  const zEndLeg = zF - legFront;
+  const drawerZ1 = zEndLeg - legHalf - 0.004;
+  const zoneSpan = Math.max(0.22, drawerZ1 - (icz + 0.012));
   const rawDw = typeof params?.drawerWidth === 'number' ? params.drawerWidth : 0.4;
   const dw = clamp(rawDw, Math.min(0.22, zoneSpan), Math.min(0.7, zoneSpan));
-  const rc = (retZone[0] + retZone[1]) / 2;
-  const rz: V2 = [rc - dw / 2, rc + dw / 2];
+  const rz: V2 = [drawerZ1 - dw, drawerZ1];
 
   const topT = 0.025;
   const yTop0 = ys - topT;
@@ -419,7 +422,37 @@ function softCurveGeo(size: Size3, params?: ParamValues) {
   const yApron1 = yTop0 - 0.002;
   const yApron0 = yApron1 - apronH;
 
-  return { w, d, effW, effD, ys, xL, xR, zB, zF, rd, rw, xi, zi, rOut, rBack, rIn, icx, icz, dw, rz, topT, yTop0, apronH, yApron1, yApron0 };
+  return {
+    w,
+    d,
+    effW,
+    effD,
+    ys,
+    xL,
+    xR,
+    zB,
+    zF,
+    rd,
+    rw,
+    xi,
+    zi,
+    rOut,
+    rBack,
+    rIn,
+    icx,
+    icz,
+    legIn,
+    legFront,
+    legHalf,
+    zEndLeg,
+    dw,
+    rz,
+    topT,
+    yTop0,
+    apronH,
+    yApron1,
+    yApron0,
+  };
 }
 
 const SOFT_CURVE_PARAMS: AssetParam[] = [
@@ -488,14 +521,14 @@ const SOFT_CURVE_PARAMS: AssetParam[] = [
     hint: 'Fixed width of the left-wing drawer (default 40 cm)',
     handle: (size, p) => {
       const g = softCurveGeo(size, p);
-      return { at: [g.xi + 0.01, (g.yApron0 + g.yApron1) / 2, g.rz[1]], dir: [0, 0, 1], per: 0.5 };
+      return { at: [g.xi + 0.01, (g.yApron0 + g.yApron1) / 2, g.rz[0]], dir: [0, 0, -1] };
     },
   },
 ];
 
 function softCurveAvocado(size: Size3, params?: ParamValues): Part[] {
   const g = softCurveGeo(size, params);
-  const { ys, xL, xR, zB, zF, xi, zi, rOut, rBack, rIn, icx, icz, rz, topT, yTop0, yApron1, yApron0 } = g;
+  const { ys, xL, xR, zB, zF, xi, zi, rOut, rBack, rIn, icx, icz, legIn, legFront, legHalf, zEndLeg, rz, topT, yTop0, yApron1, yApron0 } = g;
 
   const lOutline = (inset: number): V2[] => {
     const x0 = xL + inset;
@@ -556,23 +589,17 @@ function softCurveAvocado(size: Size3, params?: ParamValues): Part[] {
     span('body', [boxX0, boxX0 + wallT], [yApron0 + wallT, yApron1], [rz[0] + wallT, rz[1] - wallT], o),
   );
 
-  // Clean tapered white floor legs directly under the tabletop: 2 on the left return end, 1 back-left corner, 2 on the right end.
-  const legIn = 0.068;
-  const legFront = Math.max(0.072, rOut + 0.004);
+  // Clean square-section white floor legs directly under the tabletop: 2 aligned at the left return end (flush beside the drawer), 1 back-left corner, 2 on the right end.
   const legPositions: V2[] = [
     [xL + legIn, zB + legIn],
-    [xL + legIn, zF - legIn],
-    [xi - legFront, zF - legFront],
+    [xL + legIn, zEndLeg],
+    [xi - legFront, zEndLeg],
     [xR - legIn, zB + legIn],
     [xR - legFront, zi - legFront],
   ];
-  const footH = 0.006;
-  const shaftH = yTop0 + 0.004 - footH;
   for (const [lx, lz] of legPositions) {
     parts.push(
-      cyl('legs', [lx, footH / 2, lz], 0.0185, footH, { segments: 18, ...o }),
-      cyl('legs', [lx, footH + shaftH / 2, lz], 0.017, shaftH, { rTop: 0.022, segments: 20, ...o }),
-      cyl('legs', [lx, yTop0 - 0.006, lz], 0.031, 0.01, { segments: 20, ...o }),
+      span('legs', [lx - legHalf, lx + legHalf], [0, yTop0 + 0.004], [lz - legHalf, lz + legHalf], { bevel: 0.002, ...o }),
     );
   }
 
@@ -765,7 +792,7 @@ const items: PackItem[] = [
   ...lPair({
     id: 'soft-curve-avocado-l-desk',
     name: 'Soft-curve two-person L desk',
-    description: 'A pastel lacquered two-station L desk with rounded outer corners, a smooth curved inner corner, a single 40 cm under-desk drawer on the left return wing that keeps its 40 cm width when the desk is resized, a clean open underside on the right wing, and five tapered white floor legs (two at the left end, one back corner, two at the right end).',
+    description: 'A pastel lacquered two-station L desk with rounded outer corners, a smooth curved inner corner, a single 40 cm under-desk drawer anchored flush against the left-end square legs (keeping its 40 cm width and staying flush to the legs when resized), a clean open underside on the right wing, and five square white floor legs (two at the left end, one back corner, two at the right end).',
     tags: [
       'sage green',
       'pastel',
