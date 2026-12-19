@@ -944,8 +944,9 @@
   line-height: 1;
   margin-right: 1px;
 }
+/* The style's name stays short (the full name is in the menu). */
 .style-switcher .option-switch-name {
-  max-width: 96px;
+  max-width: 72px;
 }
 .option-switch-name {
   max-width: 120px;

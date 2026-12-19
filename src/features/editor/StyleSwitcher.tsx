@@ -131,8 +131,7 @@ export function StyleSwitcher() {
           ›
         </span>
         <Palette size={13} aria-hidden />
-        {/* With a single (implicit) look the button stays a compact icon until styles exist. */}
-        {styles.length > 1 && <span className="option-switch-name">{active.name}</span>}
+        <span className="option-switch-name">{active.name}</span>
         {people(active.id, 3)}
         {styles.length > 1 && <span className="option-count">{styles.length}</span>}
         <ChevronDown size={13} aria-hidden />

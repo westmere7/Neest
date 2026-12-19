@@ -207,9 +207,16 @@ function TeamSaveIndicator() {
   const error = useLiveStore((s) => s.error);
   const team = teamSaveState({ status, pending, error });
   return (
-    <span className={`save-indicator state-${team.ok ? 'saved' : 'error'}`} role="status" aria-live="polite" title={team.detail} data-testid="save-indicator">
+    <span
+      className={`save-indicator state-${team.ok ? 'saved' : 'error'}`}
+      role="status"
+      aria-live="polite"
+      title={team.detail ? `${team.label} · ${team.detail}` : team.label}
+      data-testid="save-indicator"
+    >
       {pending > 0 && status === 'live' ? <Loader2 size={13} className="spin" /> : team.ok ? <Check size={13} /> : <AlertTriangle size={13} />}
-      <span className="save-label">{team.label}</span>
+      {/* Icon only on screen; the words are in the tooltip and read out by screen readers. */}
+      <span className="save-label sr-only">{team.label}</span>
     </span>
   );
 }
@@ -247,15 +254,15 @@ function FileSaveIndicator() {
       className={`save-indicator state-${state}`}
       role="status"
       aria-live="polite"
-      title={
+      title={`${label}${repoLabel}. ${
         state === 'error'
           ? `Changes could not be saved: ${error}. Export a .neest file to keep a copy.`
           : repo === 'off'
-            ? 'Projects are stored in this browser'
+            ? 'Projects are stored in this browser.'
             : repo === 'saved'
-              ? 'Kept in this browser as you work; the project file in the repo folder holds this version'
-              : 'Kept in this browser as you work; press Save (Ctrl+S) to write the project file in the repo folder'
-      }
+              ? 'Kept in this browser as you work; the project file in the repo folder holds this version.'
+              : 'Kept in this browser as you work; press Save (Ctrl+S) to write the project file in the repo folder.'
+      }`}
       data-testid="save-indicator"
     >
       {state === 'saving' || state === 'pending' ? (
@@ -265,7 +272,7 @@ function FileSaveIndicator() {
       ) : (
         <Check size={13} />
       )}
-      <span className="save-label">
+      <span className="save-label sr-only">
         {label}
         {repoLabel}
       </span>

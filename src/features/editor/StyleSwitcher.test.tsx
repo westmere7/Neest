@@ -18,12 +18,12 @@ const shown = () => {
 };
 
 describe('style switcher', () => {
-  it('is a compact icon until there are styles; adds, switches and names the option they belong to', () => {
+  it('shows the style name, adds, switches and names the option the styles belong to', () => {
     useProjectStore.getState().load(buildDemoProject());
     render(<StyleSwitcher />);
     const button = screen.getByTestId('style-switch');
-    // One implicit look: no name on the button.
-    expect(button.textContent).not.toContain('Style 1');
+    // One implicit look: its name is on the button.
+    expect(button.textContent).toContain('Style 1');
     fireEvent.click(button);
     const menu = screen.getByTestId('style-menu');
     expect(menu.textContent).toContain('Styles of Option A');
