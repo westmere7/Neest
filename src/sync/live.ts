@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Project } from '@/domain/model/schema';
 import type { Op } from '@/domain/sync/ops';
 import { diffProjects, fromDoc, liftMissingPlanKeys, missingPlanKeys, notePlanKeys, toDoc, viewedOption, type ProjectDoc } from '@/domain/sync/doc';
+import { viewedStyles } from '@/domain/commands/styles';
 import { MAX_MESSAGE_BYTES, type ClientMessage, type Peer, type Presence, type ServerMessage, type WireOp } from '@/domain/sync/protocol';
 import { preferenceRepository } from '@/storage/indexeddb/db';
 import { useProjectStore } from '@/state/projectStore';
@@ -507,6 +508,7 @@ class LiveSession {
         cursor: ed.cursor ? { x: Math.round(ed.cursor.x * 1000) / 1000, y: Math.round(ed.cursor.y * 1000) / 1000 } : null,
         sel: ed.selection.map((s) => s.id).slice(0, 200),
         view: project ? viewedOption(project) : undefined,
+        style: project ? viewedStyles(project)[viewedOption(project)] : undefined,
       };
       const text = JSON.stringify(p);
       if (text === this.lastPresence) return;

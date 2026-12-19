@@ -921,6 +921,32 @@
   background: var(--surface-3);
   color: var(--text);
 }
+/* The option and its style as one joined control (option › style): a style belongs to its option. */
+.option-style-group {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.option-style-group > .option-switcher:first-child .option-switch {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 6px;
+}
+.option-style-group > .style-switcher .option-switch {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 0;
+  padding-left: 4px;
+}
+.style-of {
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 1;
+  margin-right: 1px;
+}
+.style-switcher .option-switch-name {
+  max-width: 96px;
+}
 .option-switch-name {
   max-width: 120px;
   overflow: hidden;

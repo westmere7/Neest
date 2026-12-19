@@ -79,9 +79,16 @@ export interface GuestNote {
   at?: [number, number, number];
 }
 
-/** One layout option (phương án): everything that differs between options. Its model is GLB group `neestOption`. */
+/**
+ * One layout option (phương án) in one of its styles: everything that differs between them. Its model is GLB group
+ * `neestOption` (its index). Styles of one option share `group`; `style` names the style (absent: the option has one
+ * look); `main` marks the style the option opens on.
+ */
 export interface GuestOption {
   name: string;
+  style?: string;
+  group?: number;
+  main?: boolean;
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
   lamps: GuestLamp[];
   layers: GuestItemLayer[];
@@ -749,34 +756,73 @@ function start(data: GuestData) {
   title.append(el('span', 'ng-title-text', data.title));
   title.title = data.title;
   side.append(title);
-  // Layout options: a drop-down (the file opens on the option that was active). A native select, so
-  // phones get their own picker and long option names never crowd the panel.
-  let optionBox: HTMLElement | null = null;
-  let optionSelect: HTMLSelectElement | null = null;
-  if (data.options.length > 1) {
-    const box = el('label', 'ng-opts');
-    optionBox = box;
+  // Layout options and their styles: drop-downs (the file opens on the option and style that were shown). Native
+  // selects, so phones get their own picker and long names never crowd the panel. `data.options` holds every look
+  // (an option in one of its styles); looks of one option share `group`.
+  const groupOf = (i: number) => data.options[i]?.group ?? i;
+  /** The first look of each option, in order. */
+  const firstLooks: number[] = [];
+  data.options.forEach((_, i) => {
+    if (!firstLooks.some((j) => groupOf(j) === groupOf(i))) firstLooks.push(i);
+  });
+  /** The looks of option group `g`. */
+  const looksOf = (g: number) => data.options.map((_, i) => i).filter((i) => groupOf(i) === g);
+  /** The look an option opens on: its own style, else its first. */
+  const openLook = (g: number) => looksOf(g).find((i) => data.options[i].main) ?? looksOf(g)[0];
+  const picker = (label: string, extra: string) => {
+    const box = el('label', `ng-opts${extra}`);
     const select = el('select', 'ng-opts-select');
-    optionSelect = select;
-    select.setAttribute('aria-label', 'Option');
-    data.options.forEach((o, i) => {
-      const opt = el('option', '', o.name);
-      opt.value = String(i);
-      select.append(opt);
-    });
-    select.onchange = () => {
-      setOption(Number(select.value));
-      select.blur();
-    };
+    select.setAttribute('aria-label', label);
     // Arrow keys and letters belong to the select while it has focus.
     select.addEventListener('keydown', (e) => e.stopPropagation());
     const wrap = el('span', 'ng-opts-wrap');
     wrap.append(select, el('span', 'ng-opts-caret', '▾'));
-    box.append(el('span', 'ng-opts-label', 'Option'), wrap);
+    box.append(el('span', 'ng-opts-label', label), wrap);
     side.append(box);
+    return { box, select };
+  };
+  let optionBox: HTMLElement | null = null;
+  let optionSelect: HTMLSelectElement | null = null;
+  if (firstLooks.length > 1) {
+    const { box, select } = picker('Option', '');
+    optionBox = box;
+    optionSelect = select;
+    for (const i of firstLooks) {
+      const opt = el('option', '', data.options[i].name);
+      opt.value = String(groupOf(i));
+      select.append(opt);
+    }
+    select.onchange = () => {
+      setOption(openLook(Number(select.value)));
+      select.blur();
+    };
+  }
+  let styleBox: HTMLElement | null = null;
+  let styleSelect: HTMLSelectElement | null = null;
+  if (data.options.some((o) => o.style)) {
+    const { box, select } = picker('Style', ' ng-styles');
+    styleBox = box;
+    styleSelect = select;
+    select.onchange = () => {
+      setOption(Number(select.value));
+      select.blur();
+    };
   }
   const markOption = () => {
-    if (optionSelect) optionSelect.value = String(cur);
+    if (optionSelect) optionSelect.value = String(groupOf(cur));
+    if (styleSelect && styleBox) {
+      // The styles of the option shown (hidden when it has one look).
+      const looks = looksOf(groupOf(cur));
+      styleBox.style.display = looks.length > 1 ? '' : 'none';
+      styleSelect.replaceChildren(
+        ...looks.map((i) => {
+          const opt = el('option', '', data.options[i].style ?? data.options[i].name);
+          opt.value = String(i);
+          return opt;
+        }),
+      );
+      styleSelect.value = String(cur);
+    }
   };
   markOption();
   const lightBtn = el('button', 'ng-btn ng-light-switch');
@@ -1054,7 +1100,7 @@ function start(data: GuestData) {
         insets: {
           l: side.offsetHeight > 90 && w > 900 ? side.offsetWidth + 24 : 0,
           r: 0,
-          t: title.offsetHeight + (optionBox ? optionBox.offsetHeight + 8 : 0) + 24,
+          t: title.offsetHeight + (optionBox ? optionBox.offsetHeight + 8 : 0) + (styleBox && styleBox.style.display !== 'none' ? styleBox.offsetHeight + 8 : 0) + 24,
           b: bar.offsetHeight + 24,
         },
       },

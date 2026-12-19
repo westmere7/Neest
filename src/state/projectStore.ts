@@ -3,7 +3,8 @@ import { produce, setAutoFreeze, type Draft } from 'immer';
 import type { Project } from '@/domain/model/schema';
 import { reconcileRooms } from '@/domain/commands/entities';
 import { applyOps, getAt, invert, type Op } from '@/domain/sync/ops';
-import { diffProjects, fromDoc, toDoc, touchesPlans, viewedOption } from '@/domain/sync/doc';
+import { diffProjects, fromDoc, toDoc, touchesPlans, viewedOption, type StyleView } from '@/domain/sync/doc';
+import { viewedStyles } from '@/domain/commands/styles';
 
 // Projects are treated as immutable snapshots; freezing them costs time on
 // every edit without adding safety beyond what the command layer provides.
@@ -22,6 +23,9 @@ export interface HistoryEntry {
   /** Option shown before / after the step (undo and redo go back to where a plan change was made). */
   viewBefore: string;
   viewAfter: string;
+  /** Style each option showed before / after the step (undo and redo go back to the style a change was made in). */
+  stylesBefore?: StyleView;
+  stylesAfter?: StyleView;
   label: string;
   /** Coalescing key of the step (see `ExecuteOptions.coalesce`) and when it was last extended. */
   key?: string;
@@ -112,10 +116,19 @@ function finalize(prev: Project, next: Project): Project {
   });
 }
 
-/** Applies ops to a view's document and shows option `show` (structure shared with `prev`). */
-function applyToView(prev: Project, ops: Op[], mode: 'force' | 'checked', show = viewedOption(prev)) {
+const sameStyleView = (a: StyleView, b: StyleView): boolean => {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+};
+
+/**
+ * Applies ops to a view's document and shows option `show` and, per option, the styles in `styles` (the view's
+ * own by default; structure shared with `prev`).
+ */
+function applyToView(prev: Project, ops: Op[], mode: 'force' | 'checked', show = viewedOption(prev), styles?: StyleView) {
   const { doc, applied } = applyOps(toDoc(prev), ops, mode);
-  return { project: applied.length || show !== viewedOption(prev) ? fromDoc(doc, show, prev) : prev, applied };
+  const restyle = !!styles && !sameStyleView(styles, viewedStyles(prev));
+  return { project: applied.length || show !== viewedOption(prev) || restyle ? fromDoc(doc, show, prev, styles) : prev, applied };
 }
 
 /** A project store. The app uses one (`useProjectStore`); tests make several to play several people. */
@@ -162,7 +175,7 @@ export function createProjectStore() {
           return {
             project: final,
             tx: null,
-            past: [...s.past.slice(0, -1), { ...last, ops: [...last.ops, ...ops], viewAfter: viewedOption(final), at: now }],
+            past: [...s.past.slice(0, -1), { ...last, ops: [...last.ops, ...ops], viewAfter: viewedOption(final), stylesAfter: viewedStyles(final), at: now }],
             revision: s.revision + 1,
           };
         return {
@@ -170,7 +183,15 @@ export function createProjectStore() {
           tx: null,
           past: [
             ...s.past,
-            { ops, label, viewBefore: viewedOption(base), viewAfter: viewedOption(final), ...(key ? { key, at: now } : {}) },
+            {
+              ops,
+              label,
+              viewBefore: viewedOption(base),
+              viewAfter: viewedOption(final),
+              stylesBefore: viewedStyles(base),
+              stylesAfter: viewedStyles(final),
+              ...(key ? { key, at: now } : {}),
+            },
           ].slice(-HISTORY_LIMIT),
           future: [],
           revision: s.revision + 1,
@@ -278,9 +299,10 @@ export function createProjectStore() {
         if (!project || past.length === 0) return;
         if (get().readOnly) return refuse();
         const entry = past[past.length - 1];
-        // Back to the option where the change was made, when it changed a plan.
-        const show = touchesPlans(entry.ops) ? entry.viewBefore : viewedOption(project);
-        const { project: next, applied } = applyToView(project, invert(entry.ops), 'checked', show);
+        // Back to the option (and style) where the change was made, when it changed a plan or a style.
+        const back = touchesPlans(entry.ops);
+        const show = back ? entry.viewBefore : viewedOption(project);
+        const { project: next, applied } = applyToView(project, invert(entry.ops), 'checked', show, back ? entry.stylesBefore : undefined);
         set((s) => ({
           project: next,
           past: s.past.slice(0, -1),
@@ -297,8 +319,9 @@ export function createProjectStore() {
         if (!project || future.length === 0) return;
         if (get().readOnly) return refuse();
         const entry = future[0];
-        const show = touchesPlans(entry.ops) ? entry.viewAfter : viewedOption(project);
-        const { project: next, applied } = applyToView(project, entry.ops, 'checked', show);
+        const back = touchesPlans(entry.ops);
+        const show = back ? entry.viewAfter : viewedOption(project);
+        const { project: next, applied } = applyToView(project, entry.ops, 'checked', show, back ? entry.stylesAfter : undefined);
         set((s) => ({
           project: next,
           future: s.future.slice(1),
@@ -318,7 +341,10 @@ export function createProjectStore() {
         set((s) => ({
           project,
           past: ops.length
-            ? [...s.past, { ops, label, viewBefore: viewedOption(before), viewAfter: viewedOption(project) }].slice(-HISTORY_LIMIT)
+            ? [
+                ...s.past,
+                { ops, label, viewBefore: viewedOption(before), viewAfter: viewedOption(project), stylesBefore: viewedStyles(before), stylesAfter: viewedStyles(project) },
+              ].slice(-HISTORY_LIMIT)
             : s.past,
           future: ops.length ? [] : s.future,
         }));

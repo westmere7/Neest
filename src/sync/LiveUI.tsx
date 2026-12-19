@@ -10,6 +10,7 @@ import { derivePlan } from '@/domain/geometry/derive';
 import { rectPolygon } from '@/domain/geometry/polygon';
 import { viewedOption } from '@/domain/sync/doc';
 import { listOptions } from '@/domain/commands/options';
+import { listStyles } from '@/domain/commands/styles';
 import type { Project } from '@/domain/model/schema';
 import type { Peer } from '@/domain/sync/protocol';
 import { polyPath } from '@/features/plan-2d/PlanDrawing';
@@ -73,6 +74,31 @@ export function peerOption(project: Project, peer: Pick<Peer, 'p'>): { id: strin
   if (options.length < 2 || !view) return null;
   const o = options.find((x) => x.id === view);
   return o ? { id: o.id, name: o.name, same: o.id === activeId } : null;
+}
+
+/**
+ * Which style someone is looking at, when the option they are on has more than one: its name and whether it is
+ * the one shown here (same option and style). Null otherwise.
+ */
+export function peerStyle(project: Project, peer: Pick<Peer, 'p'>): { name: string; same: boolean } | null {
+  const sid = peer.p?.style;
+  if (!sid) return null;
+  const { options, activeId } = listOptions(project);
+  const view = peer.p?.view ?? activeId;
+  const o = options.find((x) => x.id === view);
+  if (!o?.styles || o.styles.length < 2) return null;
+  const s = o.styles.find((x) => x.id === sid);
+  if (!s) return null;
+  return { name: s.name, same: view === activeId && listStyles(project).activeId === sid };
+}
+
+/** Where someone is ("on Option B · Warm") and whether it is what is shown here; null when there is nothing to say. */
+export function peerWhere(project: Project, peer: Pick<Peer, 'p'>): { label: string; same: boolean } | null {
+  const o = peerOption(project, peer);
+  const s = peerStyle(project, peer);
+  if (!o && !s) return null;
+  const label = [o?.name, s?.name].filter(Boolean).join(' · ');
+  return { label, same: (o ? o.same : true) && (s ? s.same : true) };
 }
 
 /** Name + password, for the team's accounts. */
@@ -162,7 +188,7 @@ export function LiveButton() {
   return (
     <div className="live-button">
       {list.slice(0, 4).map((p) => {
-        const where = project ? peerOption(project, p) : null;
+        const where = project ? peerWhere(project, p) : null;
         const who = peerName(p, me);
         return (
           <Avatar
@@ -170,7 +196,7 @@ export function LiveButton() {
             name={p.name}
             color={p.color}
             dim={where ? !where.same : false}
-            title={where ? `${who} · on ${where.name}${where.same ? ' (same as you)' : ''}` : who}
+            title={where ? `${who} · on ${where.label}${where.same ? ' (same as you)' : ''}` : who}
           />
         );
       })}
@@ -295,12 +321,12 @@ export function LiveDialog({ onClose }: { onClose: () => void }) {
                 </span>
               </div>
               {Object.values(peers).map((p) => {
-                const where = peerOption(project, p);
+                const where = peerWhere(project, p);
                 return (
                   <div className="live-person" key={p.id}>
                     <Avatar name={p.name} color={p.color} />
                     <span>{peerName(p, user)}</span>
-                    <span className="live-state">{where ? `on ${where.name}${where.same ? ' (same as you)' : ''}` : ''}</span>
+                    <span className="live-state">{where ? `on ${where.label}${where.same ? ' (same as you)' : ''}` : ''}</span>
                   </div>
                 );
               })}

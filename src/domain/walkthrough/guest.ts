@@ -1,5 +1,6 @@
 import type { CameraPreset, GuestSettings, Project, RenderSettings } from '@/domain/model/schema';
 import { listOptions, projectWithOption } from '@/domain/commands/options';
+import { optionStyles, projectWithStyle } from '@/domain/commands/styles';
 
 /** Saved views offered to guests, in the chosen order (all of them, in project order, when none were chosen). */
 export function guestViews(project: Pick<Project, 'cameras' | 'guest'>): CameraPreset[] {
@@ -72,6 +73,45 @@ export function guestOptions(project: Project): { options: { id: string; name: s
     options: shown.map((o) => ({ id: o.id, name: o.name, project: projectWithOption(project, o.id) })),
     start,
   };
+}
+
+/** One look a guest can show: a layout option in one of its styles (`style` null when the option has one look). */
+export interface GuestLook {
+  optionId: string;
+  /** The option's name. */
+  name: string;
+  /** The style's name, or null when the option has a single look. */
+  style: string | null;
+  /** Index of the option among the shown ones (looks of one option share it). */
+  group: number;
+  /** The option's own style (the one shown in the editor): what picking the option shows first. */
+  main: boolean;
+  project: Project;
+}
+
+/**
+ * The looks in the guest file: every shown option (see `guestOptions`) in each of its styles, options in order and
+ * styles in their order. `start` is the look of the start option in its shown style.
+ */
+export function guestLooks(project: Project): { looks: GuestLook[]; start: number } {
+  const { options, start } = guestOptions(project);
+  const all = listOptions(project).options;
+  const looks: GuestLook[] = [];
+  let startLook = 0;
+  options.forEach((o, group) => {
+    const entry = all.find((x) => x.id === o.id);
+    const { styles, activeId } = entry ? optionStyles(entry) : { styles: [], activeId: '' };
+    if (styles.length < 2) {
+      if (group === start) startLook = looks.length;
+      looks.push({ optionId: o.id, name: o.name, style: null, group, main: true, project: o.project });
+      return;
+    }
+    for (const s of styles) {
+      if (group === start && s.id === activeId) startLook = looks.length;
+      looks.push({ optionId: o.id, name: o.name, style: s.name, group, main: s.id === activeId, project: projectWithStyle(o.project, s.id) });
+    }
+  });
+  return { looks, start: startLook };
 }
 
 /** Item layers guests can toggle: id ('' = Unassigned), name, colour and whether it starts shown. */

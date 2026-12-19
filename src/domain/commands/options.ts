@@ -81,7 +81,7 @@ export function projectWithOption(p: Project, id: string): Project {
 }
 
 /** Turns the implicit single layout into an explicit "Option A". */
-function ensureOptions(d: D): LayoutOption[] {
+export function ensureOptions(d: D): LayoutOption[] {
   if (!d.options?.length) {
     const id = newId('opt');
     d.options = [{ id, name: 'Option A', createdAt: d.createdAt, plan: null }];
@@ -118,7 +118,10 @@ export function addOption(d: D, mode: NewOptionMode, name?: string): string {
   const plan: OptionPlan =
     mode === 'duplicate' ? cur : mode === 'shell' ? { ...cur, objects: {}, groups: {}, callouts: {} } : emptyPlan();
   const id = newId('opt');
-  options.push({ id, name: name?.trim() || nextOptionName(options), createdAt: Date.now(), plan });
+  // A copy (or shell) keeps the option's styles: they refer to the same walls, rooms, doors and items.
+  const from = options.find((o) => o.id === d.activeOptionId);
+  const styles = mode !== 'blank' && from?.styles?.length ? { styles: structuredClone(snapshot(from.styles)), activeStyleId: from.activeStyleId ?? null } : {};
+  options.push({ id, name: name?.trim() || nextOptionName(options), createdAt: Date.now(), plan, ...styles });
   switchOption(d, id);
   return id;
 }

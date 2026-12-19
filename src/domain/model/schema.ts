@@ -743,14 +743,44 @@ export const OptionPlanSchema = z.object({
 });
 
 /**
+ * One element's material choices in a parked style: slot key → material id. Walls use `left`, `right`, `top`,
+ * `style` (glass/railing infill; null = none) and `<side>.<skirting|cornice|rail|band>`; openings `frame` and
+ * `panel`; rooms `floor` and `ceiling`; placed items their material slots (the whole `materials` map).
+ */
+export const StyleSlotsSchema = z.record(z.string(), Id.nullable());
+
+/** A style's look while it is not shown: every element's material choices, by element id. */
+export const StyleLookSchema = z.object({
+  walls: z.record(Id, StyleSlotsSchema).default({}),
+  openings: z.record(Id, StyleSlotsSchema).default({}),
+  rooms: z.record(Id, StyleSlotsSchema).default({}),
+  objects: z.record(Id, StyleSlotsSchema).default({}),
+});
+
+/**
+ * One style of a layout option ("Style 1", "Style 2"…): only the look (every material choice), never the
+ * geometry. The shown style's choices live in the plan's own fields and its `look` is null; the others keep
+ * theirs here until switched to.
+ */
+export const LayoutStyleSchema = z.object({
+  id: Id,
+  name: z.string().min(1).max(60),
+  createdAt: num,
+  look: StyleLookSchema.nullable().default(null),
+});
+
+/**
  * One layout option of the project ("Option A", "Option B"…). The active option's plan lives in the
- * project's own fields and its `plan` is null; the others keep theirs here until switched to.
+ * project's own fields and its `plan` is null; the others keep theirs here until switched to. `styles` are
+ * the option's looks (none = one implicit look); `activeStyleId` is the one its plan shows.
  */
 export const LayoutOptionSchema = z.object({
   id: Id,
   name: z.string().min(1).max(60),
   createdAt: num,
   plan: OptionPlanSchema.nullable().default(null),
+  styles: z.array(LayoutStyleSchema).optional(),
+  activeStyleId: Id.nullable().optional(),
 });
 
 /** A copy of a saved library group kept in a collection, so the group places on any machine. */
@@ -886,6 +916,9 @@ export type Collection = z.infer<typeof CollectionSchema>;
 export type GroupSnapshot = z.infer<typeof GroupSnapshotSchema>;
 export type OptionPlan = z.infer<typeof OptionPlanSchema>;
 export type LayoutOption = z.infer<typeof LayoutOptionSchema>;
+export type LayoutStyle = z.infer<typeof LayoutStyleSchema>;
+export type StyleLook = z.infer<typeof StyleLookSchema>;
+export type StyleSlots = z.infer<typeof StyleSlotsSchema>;
 
 /**
  * Invisible room divider ('separator' style): splits a space into two rooms (each with its own floor,

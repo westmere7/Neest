@@ -25,6 +25,7 @@ import { deleteCallouts, detachCallouts, duplicateCallouts } from './callouts';
 import { deleteServices, duplicateServices } from './services';
 import { deleteWalls, type D } from './walls';
 import { inEveryOption } from './options';
+import { parkedStyleMaterialIds, remapParkedStyles, remapStyles } from './styles';
 
 const plain = (d: D): Project => (isDraft(d) ? (current(d) as Project) : (d as Project));
 const snap = <T,>(x: T): T => (isDraft(x) ? (current(x) as T) : x);
@@ -703,10 +704,10 @@ export function updateMaterial(d: D, id: string, patch: Partial<Omit<MaterialDef
 }
 
 /** Creates an independent copy of a material. */
-export function duplicateMaterial(d: D, id: string, opts: { name?: string; overrideOf?: string | null } = {}): string | null {
+export function duplicateMaterial(d: D, id: string, opts: { name?: string; overrideOf?: string | null; newId?: string } = {}): string | null {
   const src = d.materials[id] ?? MATERIAL_CATALOG_BY_ID[id];
   if (!src) return null;
-  const nid = newId('mat');
+  const nid = opts.newId ?? newId('mat');
   const base = snap(src);
   d.materials[nid] = {
     ...structuredClone(base),
@@ -728,14 +729,45 @@ export function createOverride(d: D, target: MaterialTarget, sourceId: string): 
   return nid;
 }
 
+/** Points every surface of the plan shown (its current style) that uses material `from` at `to` instead. */
+export function replaceMaterialInPlan(d: D, from: string, to: string): void {
+  for (const t of materialUsage(plain(d), from)) setTarget(d, t, to);
+}
+
+/**
+ * Splits material `id` off for the style shown: a copy named after the style takes over every surface of the plan
+ * shown (its current style) that used `id`, plus those of the styles in `alsoStyleIds` (parked styles of the same
+ * option), so editing the copy leaves every other style as it is. Returns the copy's id.
+ */
+export function forkMaterialForStyle(d: D, id: string, styleName: string, alsoStyleIds: string[] = [], copyId?: string): string | null {
+  const src = d.materials[id] ?? MATERIAL_CATALOG_BY_ID[id];
+  if (!src) return null;
+  const nid = duplicateMaterial(d, id, { name: `${src.name} (${styleName})`.slice(0, 80), newId: copyId });
+  if (!nid) return null;
+  replaceMaterialInPlan(d, id, nid);
+  if (alsoStyleIds.length) remapStyles(d, id, nid, alsoStyleIds);
+  return nid;
+}
+
+/**
+ * True when material `id` is used anywhere in the project: the plan shown, another layout option's plan, or a
+ * style that is not shown (of any option).
+ */
+export function materialInUse(p: Project, id: string): boolean {
+  if (materialUsage(p, id).length) return true;
+  for (const o of p.options ?? []) if (o.plan && materialUsage({ ...p, ...o.plan } as Project, id).length) return true;
+  return parkedStyleMaterialIds(p).has(id);
+}
+
 /** Deletes a material, reassigning every reference to `replacementId`. */
 export function deleteMaterial(d: D, id: string, replacementId: string): void {
   if (id === replacementId) return;
   ensureMaterial(d, replacementId);
-  // Every layout option, not just the one shown.
+  // Every layout option, not just the one shown, and every style that is not shown.
   inEveryOption(d, (p) => {
     for (const t of materialUsage(plain(p), id)) setTarget(p, t, replacementId);
   });
+  remapParkedStyles(d, id, replacementId);
   for (const m of Object.values(d.materials)) if (m.overrideOf === id) m.overrideOf = null;
   delete d.materials[id];
 }

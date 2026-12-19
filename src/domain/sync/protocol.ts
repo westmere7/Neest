@@ -13,6 +13,8 @@ export interface Presence {
   sel?: string[];
   /** The layout option this person is looking at. */
   view?: string;
+  /** The style of that option they are looking at (only when it has styles). */
+  style?: string;
 }
 
 export interface Peer {

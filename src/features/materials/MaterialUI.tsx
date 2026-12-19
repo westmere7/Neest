@@ -33,12 +33,17 @@ import {
   deleteMaterial,
   duplicateMaterial,
   expandScope,
+  forkMaterialForStyle,
+  materialInUse,
   materialUsage,
   updateMaterial,
   type MaterialScope,
   type MaterialTarget,
 } from '@/domain/commands/entities';
+import type { Draft } from 'immer';
+import { newId } from '@/domain/model/ids';
 import { MATERIAL_CATALOG, MATERIAL_CATALOG_BY_ID, MATERIAL_CATEGORY_LABELS } from '@/data/materials/catalog';
+import { listStyles, otherStylesUsing, parkedStyleMaterialIds } from '@/domain/commands/styles';
 import { allPatternIds, patternInfo } from '@/data/materials/patterns';
 import { PHOTO_SETS, PHOTO_SETS_BY_ID, PHOTO_SOURCE_NAMES, photoSetUrl } from '@/data/materials/photoSets';
 import { assetSlotDefault, getAsset, getObjectAsset, resolveMaterial } from '@/data/assets/registry';
@@ -159,6 +164,8 @@ export function projectUsedMaterialIds(project: Project, target?: MaterialTarget
       for (const s of getObjectAsset(project, o)?.slots ?? []) ids.add(s.defaultMaterial);
     }
   }
+  // Styles that are not shown (of every option).
+  for (const m of parkedStyleMaterialIds(project)) ids.add(m);
   if (target?.kind === 'object-slot') {
     const o = project.objects[target.objectId];
     const def = o ? assetSlotDefault(o.assetId, target.slot) : undefined;
@@ -172,13 +179,24 @@ export function projectUsedMaterialIds(project: Project, target?: MaterialTarget
 // The open gesture is the store's own transaction (not a flag here): if anything else ends it first
 // (another edit, undo), the next preview starts a new one and the commit still lands.
 const LIVE_LABEL = 'Edit material';
-function livePreview(id: string, patch: Partial<MaterialDefinition>) {
-  useProjectStore.getState().livePreview(LIVE_LABEL, (d) => updateMaterial(d, id, patch));
+/**
+ * Live material edits. `prepare` runs first in the same step (splitting a material off for the style shown), so
+ * the split and the edit are one undo step, and cancelling a drag takes the split back too.
+ */
+function livePreview(id: string, patch: Partial<MaterialDefinition>, prepare?: (d: Draft<Project>) => void) {
+  useProjectStore.getState().livePreview(LIVE_LABEL, (d) => {
+    prepare?.(d);
+    updateMaterial(d, id, patch);
+  });
 }
-function liveCommit(id: string, patch: Partial<MaterialDefinition>) {
+function liveCommit(id: string, patch: Partial<MaterialDefinition>, prepare?: (d: Draft<Project>) => void) {
   const store = useProjectStore.getState();
-  if (store.tx?.label === LIVE_LABEL) store.commit((d) => updateMaterial(d, id, patch));
-  else store.execute(LIVE_LABEL, (d) => updateMaterial(d, id, patch));
+  const recipe = (d: Draft<Project>) => {
+    prepare?.(d);
+    updateMaterial(d, id, patch);
+  };
+  if (store.tx?.label === LIVE_LABEL) store.commit(recipe);
+  else store.execute(LIVE_LABEL, recipe);
 }
 
 // ───────────── Slot row + picker ─────────────
@@ -616,13 +634,50 @@ export function MaterialEditor({ material, inPanel = false }: { material: Materi
   const usage = useMemo(() => materialUsage(project, material.id), [project, material.id]);
   const inProject = !!project.materials[material.id];
   const id = material.id;
-  const commit = (patch: Partial<MaterialDefinition>) => liveCommit(id, patch);
-  const preview = (patch: Partial<MaterialDefinition>) => livePreview(id, patch);
   const selection = useEditorStore((s) => s.selection);
   usePhotoVersion();
+  // Other styles of this option sharing the material. Edits change the style shown only (the first edit splits the
+  // material off for it, together with any styles picked under "Also apply to other styles").
+  const sharedWith = useMemo(() => (usage.length ? otherStylesUsing(project, id) : []), [project, id, usage.length]);
+  const [alsoOthers, setAlsoOthers] = useState(false);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const pickedIds = picked ?? sharedWith.map((x) => x.id);
+  const split = useRef<{ from: string; to: string; prepare: (d: Draft<Project>) => void } | null>(null);
+  /**
+   * Where an edit goes: this material, or its copy for the style shown (and the styles picked), made by `prepare` in
+   * the same step as the edit (its id is chosen up front so every step of a drag edits the same copy).
+   */
+  const editTarget = (): { id: string; prepare?: (d: Draft<Project>) => void } => {
+    if (split.current?.from === id) return { id: split.current.to, prepare: split.current.prepare };
+    const also = alsoOthers ? sharedWith.filter((x) => pickedIds.includes(x.id)).map((x) => x.id) : [];
+    // Every style sharing it takes the edit: edit the material itself.
+    if (!sharedWith.length || also.length === sharedWith.length) return { id };
+    const p = useProjectStore.getState().project!;
+    const { styles, activeId } = listStyles(p);
+    const name = styles.find((x) => x.id === activeId)?.name ?? 'Style';
+    const to = newId('mat');
+    const from = id;
+    const prepare = (d: Draft<Project>) => {
+      if (!d.materials[to]) forkMaterialForStyle(d, from, name, also, to);
+    };
+    split.current = { from, to, prepare };
+    return { id: to, prepare };
+  };
+  const afterEdit = () => {
+    if (split.current?.from === id) useEditorStore.getState().set({ activeMaterialId: split.current.to });
+  };
+  const commit = (patch: Partial<MaterialDefinition>) => {
+    const t = editTarget();
+    liveCommit(t.id, patch, t.prepare);
+    afterEdit();
+  };
+  const preview = (patch: Partial<MaterialDefinition>) => {
+    const t = editTarget();
+    livePreview(t.id, patch, t.prepare);
+  };
 
   const onDelete = async () => {
-    if (usage.length) {
+    if (usage.length || materialInUse(project, id)) {
       useDialogStore.getState().open('replace-material', { materialId: id });
       return;
     }
@@ -686,6 +741,42 @@ export function MaterialEditor({ material, inPanel = false }: { material: Materi
         <Button size="sm" onClick={applyToSelection}>
           Apply to selection
         </Button>
+      )}
+      {sharedWith.length > 0 && (
+        <div className="mat-style-scope" data-testid="material-style-scope">
+          <label className="mat-style-toggle">
+            <input type="checkbox" checked={alsoOthers} onChange={(e) => setAlsoOthers(e.target.checked)} />
+            Also apply to other styles
+          </label>
+          {alsoOthers && (
+            <div className="mat-style-picks" role="group" aria-label="Styles to apply to">
+              <button
+                type="button"
+                className="mat-style-all"
+                onClick={() => setPicked(pickedIds.length === sharedWith.length ? [] : sharedWith.map((x) => x.id))}
+              >
+                {pickedIds.length === sharedWith.length ? 'None' : 'All'}
+              </button>
+              {sharedWith.map((x) => (
+                <label key={x.id} className="mat-style-pick">
+                  <input
+                    type="checkbox"
+                    checked={pickedIds.includes(x.id)}
+                    onChange={(e) => setPicked(e.target.checked ? [...pickedIds, x.id] : pickedIds.filter((v) => v !== x.id))}
+                  />
+                  {x.name}
+                </label>
+              ))}
+            </div>
+          )}
+          <p className="field-hint">
+            {!alsoOthers || !pickedIds.length
+              ? `Also used in ${sharedWith.map((x) => x.name).join(', ')}. Edits change this style only.`
+              : pickedIds.length === sharedWith.length
+                ? 'Edits change this style and every other style using it.'
+                : `Edits change this style and ${sharedWith.filter((x) => pickedIds.includes(x.id)).map((x) => x.name).join(', ')}.`}
+          </p>
+        </div>
       )}
       <ColorField label="Base colour" value={material.color} onPreview={(c) => preview({ color: c })} onCommit={(c) => commit({ color: c })} />
       <div className="quick-swatches" role="group" aria-label="Quick colours">
@@ -926,6 +1017,9 @@ export function ReplaceMaterialDialog({ materialId, onClose }: { materialId: str
   const [replacement, setReplacement] = useState(mats[0]?.id ?? 'solid-light-grey');
   const usage = materialUsage(project, materialId).length;
   const m = resolveMaterial(project, materialId);
+  const where = usage
+    ? `This material is used by ${usage} surface${usage > 1 ? 's' : ''}.`
+    : 'This material is used in another layout option or style.';
   return (
     <Dialog
       title={`Delete “${m.name}”`}
@@ -947,7 +1041,7 @@ export function ReplaceMaterialDialog({ materialId, onClose }: { materialId: str
       }
     >
       <p className="confirm-text">
-        This material is used by {usage} surface{usage > 1 ? 's' : ''}. Choose a replacement so nothing is left without a finish.
+        {where} Choose a replacement so nothing is left without a finish.
       </p>
       <div style={{ marginTop: 12 }}>
         <Select label="Replace with" value={replacement} onChange={setReplacement} options={mats.map((x) => ({ value: x.id, label: x.name }))} />

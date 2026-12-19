@@ -66,6 +66,7 @@ import { MaterialPanel } from '@/features/materials/MaterialPanel';
 import { LayersPanel } from './LayersPanel';
 import { EditorDialogs } from './EditorDialogs';
 import { OptionSwitcher } from './OptionSwitcher';
+import { StyleSwitcher } from './StyleSwitcher';
 import { useEditorShortcuts } from './useShortcuts';
 import { useItemClipboard } from './clipboard';
 import { useSaveStore } from '../projects/projectService';
@@ -399,7 +400,13 @@ function TopBar({ isMobile }: { isMobile: boolean }) {
           {!isMobile && <Logo size={22} />}
           <ProjectName />
           <ViewOnlyBadge />
-          {!shaping && <OptionSwitcher />}
+          {!shaping && (
+            // The style belongs to the option: one joined control, option › style.
+            <div className="option-style-group" data-testid="option-style-group">
+              <OptionSwitcher />
+              <StyleSwitcher />
+            </div>
+          )}
           <SaveIndicator />
         </div>
       </div>

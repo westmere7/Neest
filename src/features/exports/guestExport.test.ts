@@ -10,6 +10,7 @@ import { deleteCameraPreset } from '@/domain/commands/entities';
 import type { D } from '@/domain/commands/walls';
 import { addOption, deleteOption, projectWithOption, renameOption, switchOption } from '@/domain/commands/options';
 import { addCallout } from '@/domain/commands/callouts';
+import { addStyle, listStyles, switchStyle } from '@/domain/commands/styles';
 import { isCeilingItem } from '@/data/assets/catalog';
 import { guestSlug } from './guestShare';
 
@@ -301,6 +302,39 @@ describe('guest export data', () => {
     expect(html).toMatch(/\.ng-title\{[^}]*color:#fff[^}]*font-weight:700/);
     // The nest mark sits in front of the title, in the accent teal (the viewer draws it).
     expect(html).toMatch(/\.ng-mark\{[^}]*fill:#6fb3a0/);
+  });
+
+  it('carries every style of each option as its own look and opens on the option’s shown style', async () => {
+    let a = '';
+    let b = '';
+    const p = edit(buildDemoProject(), (d) => {
+      a = listStyles(d).optionId;
+      addStyle(d, 'Warm');
+      for (const r of Object.values(d.rooms)) r.floorMaterialId = 'wood-walnut';
+      b = addOption(d, 'blank', 'Empty');
+      void b;
+    });
+    // Back on the first option, showing Warm.
+    const q = edit(p, (d) => {
+      switchOption(d, p.options![0].id);
+      switchStyle(d, listStyles(d).styles.find((s) => s.name === 'Warm')!.id);
+    });
+    expect(a).toBeTruthy();
+    const data = await buildGuestData(q);
+    expect(data.options.map((o) => [o.name, o.style ?? null, o.group, o.main])).toEqual([
+      ['Option A', 'Style 1', 0, false],
+      ['Option A', 'Warm', 0, true],
+      ['Empty', null, 1, true],
+    ]);
+    // Opens on Option A in Warm.
+    expect(data.option).toBe(1);
+    // One model group per look; each look's model has its style's materials.
+    const [projects] = exportGlb.mock.lastCall!;
+    expect(projects).toHaveLength(3);
+    const floors = (x: Project) => [...new Set(Object.values(x.rooms).map((r) => r.floorMaterialId))];
+    expect(floors(projects[1])).toEqual(['wood-walnut']);
+    expect(floors(projects[0])).not.toContain('wood-walnut');
+    expect(Object.keys(projects[0].objects)).toEqual(Object.keys(projects[1].objects));
   });
 
   it('carries selected layout options and opens on the chosen default option', async () => {

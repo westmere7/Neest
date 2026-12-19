@@ -2,7 +2,7 @@ import type { Project } from '@/domain/model/schema';
 import { derivePlan } from '@/domain/geometry/derive';
 import { planOverview } from '@/domain/geometry/overview';
 import { formatArea, formatLength } from '@/domain/model/units';
-import { guestLayerId, guestLayers, guestOptions, guestSceneProject, guestSubtitle, guestTitle } from '@/domain/walkthrough/guest';
+import { guestLayerId, guestLayers, guestLooks, guestOptions, guestSceneProject, guestSubtitle, guestTitle } from '@/domain/walkthrough/guest';
 import { isObjectHidden } from '@/domain/commands/itemLayers';
 import { getAsset } from '@/data/assets/registry';
 import { LAMP_BUDGET, resolveObjectLights } from '@/data/assets/lights';
@@ -320,7 +320,8 @@ export function guestModel(project: Project): Promise<ArrayBuffer> {
   const key = glbKey(project);
   if (modelCache && modelCache.key.length === key.length && modelCache.key.every((k, i) => k === key[i])) return modelCache.raw;
   const g = project.guest;
-  const projects = guestOptions(project).options.map((o) => o.project);
+  // One model group per look: every shown option in each of its styles.
+  const projects = guestLooks(project).looks.map((o) => o.project);
   const raw = exportOptionsGlb(projects, { ceilings: true, furniture: true, cutaway: g.cutawayHeight, textureSize: g.textureSize, surfaceDetail: g.surfaceDetail, hiddenLayers: g.hiddenItems });
   const entry: NonNullable<typeof modelCache> = { key, raw };
   modelCache = entry;
@@ -389,8 +390,8 @@ export async function buildGuestData(source: Project, linked?: GuestData['model'
     const b = LAMP_BUDGET[q === 'fast' ? 'draft' : q];
     return { point: b.point, spot: b.spot, shadows: b.shadows };
   };
-  const opts = guestOptions(source);
-  const options = opts.options.map((o) => guestOption(o.name, o.project));
+  const opts = guestLooks(source);
+  const options = opts.looks.map((o) => ({ ...guestOption(o.name, o.project), ...(o.style ? { style: o.style } : {}), group: o.group, main: o.main }));
   // The sun's shadow area and built-in views cover every included option's plan.
   const bounds = options.reduce(
     (a, o) => ({ minX: Math.min(a.minX, o.bounds.minX), minY: Math.min(a.minY, o.bounds.minY), maxX: Math.max(a.maxX, o.bounds.maxX), maxY: Math.max(a.maxY, o.bounds.maxY) }),
